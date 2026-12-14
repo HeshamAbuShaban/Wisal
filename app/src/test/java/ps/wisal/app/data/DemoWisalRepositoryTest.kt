@@ -1,0 +1,88 @@
+package ps.wisal.app.data
+
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import ps.wisal.app.core.model.ContributionType
+import ps.wisal.app.core.model.PlaceFilters
+import ps.wisal.app.core.model.StatusValue
+
+class DemoWisalRepositoryTest {
+    @Test
+    fun `search returns the matching demo place`() = runTest {
+        val repository = DemoWisalRepository()
+
+        val result = repository.loadPlaces(PlaceFilters(query = "دار الكلمه"))
+            .getOrThrow()
+
+        assertEquals(listOf("demo-2"), result.map { it.id })
+    }
+
+    @Test
+    fun `favorites can be added and removed in demo mode`() = runTest {
+        val repository = DemoWisalRepository()
+        val initial = repository.favorites().getOrThrow().map { it.id }.toSet()
+        assertEquals(setOf("demo-2", "demo-5"), initial)
+
+        repository.setFavorite("demo-1", true).getOrThrow()
+        assertTrue(repository.favorites().getOrThrow().any { it.id == "demo-1" })
+        assertTrue(repository.getPlace("demo-1").getOrThrow().isFavorite)
+
+        repository.setFavorite("demo-1", false).getOrThrow()
+        assertTrue(repository.favorites().getOrThrow().none { it.id == "demo-1" })
+    }
+
+    @Test
+    fun `status update changes live status and records a contribution`() = runTest {
+        val repository = DemoWisalRepository()
+
+        val updated = repository.submitStatus(
+            id = "demo-3",
+            electricity = StatusValue.AVAILABLE,
+            internet = StatusValue.UNAVAILABLE,
+            seats = 4,
+            note = "الإنترنت انقطع للتو",
+        ).getOrThrow()
+
+        assertEquals(StatusValue.AVAILABLE, updated.liveStatus.electricity)
+        assertEquals(StatusValue.UNAVAILABLE, updated.liveStatus.internet)
+        assertEquals(4, updated.liveStatus.availableSeats)
+        assertTrue(!updated.liveStatus.isStale)
+
+        val contributions = repository.contributions().getOrThrow()
+        assertEquals(ContributionType.STATUS, contributions.first().type)
+        assertEquals("مقهى سُفرة", contributions.first().title)
+    }
+
+    @Test
+    fun `review updates rating count and appears in reviews`() = runTest {
+        val repository = DemoWisalRepository()
+        val before = repository.getPlace("demo-1").getOrThrow()
+
+        val updated = repository.submitReview("demo-1", 5, "تجربة ممتازة")
+            .getOrThrow()
+
+        assertEquals(before.rating.count + 1, updated.rating.count)
+        val reviews = repository.reviews("demo-1").getOrThrow()
+        assertEquals("تجربة ممتازة", reviews.first().comment)
+        assertEquals(5, reviews.first().rating)
+    }
+
+    @Test
+    fun `suggested place is queued for review`() = runTest {
+        val repository = DemoWisalRepository()
+
+        repository.suggestPlace(
+            ps.wisal.app.core.model.PlaceDraft(
+                name = "مكتبة اختبار",
+                category = ps.wisal.app.core.model.PlaceCategory.LIBRARY,
+                area = "الرمال",
+            ),
+        ).getOrThrow()
+
+        val contributions = repository.contributions().getOrThrow()
+        assertEquals(ContributionType.PLACE, contributions.first().type)
+        assertEquals("pending", contributions.first().status)
+    }
+}

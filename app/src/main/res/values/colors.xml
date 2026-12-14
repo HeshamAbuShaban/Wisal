@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="wisal_sand">#F5F1E8</color>
+    <color name="wisal_paper">#FFFCF5</color>
+    <color name="wisal_ink">#17201D</color>
+    <color name="wisal_teal">#0D5C4F</color>
+    <color name="wisal_clay">#B5622C</color>
+    <color name="ic_launcher_background">#F5F1E8</color>
+</resources>

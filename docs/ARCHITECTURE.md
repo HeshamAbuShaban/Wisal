@@ -1,0 +1,108 @@
+# Architecture
+
+## Shape
+
+```
+MainActivity
+  └─ WisalTheme + RTL
+      └─ WisalApp (Scaffold, bottom bar, back handling)
+          └─ WisalViewModel  ── StateFlow<WisalUiState>
+              └─ WisalRepository
+                  ├─ DemoWisalRepository   (local, default)
+                  └─ RemoteWisalRepository (ApiClient + SessionStore)
+```
+
+Single-activity, single-ViewModel, one immutable UI state. No Navigation Compose, no DI framework, no Room yet.
+
+## Why these choices
+
+| Decision | Reason |
+|---|---|
+| Manual navigation (`Screen` sealed interface + back stack list) | 8 screens, no deep links yet; avoids a dependency and keeps state in one place |
+| OkHttp + Gson instead of Retrofit | Small surface, defensive parsing, fewer plugins; API envelope is uniform |
+| One ViewModel | Screens share places/favorites/profile; avoids cross-ViewModel sync for a starter |
+| `AppContainer` | Explicit manual DI; easy to read, no Hilt setup cost |
+| Demo/remote repositories behind one interface | UI cannot tell (or accidentally depend on) the transport |
+| Schematic map | No API key, no Play Services, works offline; honest label in UI |
+| Forced RTL | Product is Arabic-first; avoids mixed-direction layout bugs |
+
+## Data flow
+
+1. `AppContainer` owns `SessionStore`, `SettingsStore`, `ApiClient` and both repositories.
+2. `WisalViewModel` picks the repository from `demoMode` on every call.
+3. Screens emit intent callbacks; the ViewModel updates `WisalUiState` and loads data.
+4. Repositories return `Result<T>`; `ApiClient` throws typed `ApiException` with Arabic messages.
+5. Remote favorites/status/reviews are followed by a re-fetch so server aggregates stay authoritative.
+
+## State model
+
+`WisalUiState` holds:
+
+- boot/session/mode (`bootstrapped`, `demoMode`, `session`)
+- navigation (`screen`, `backStack`)
+- data (`places`, `favorites`, `selectedPlace`, `reviews`, `contributions`, `stats`, `health`)
+- loading flags per area (`loading`, `detailLoading`, `favoritesLoading`, `profileLoading`, `submitting`)
+- filters (`PlaceFilters`) and transient `error` / `lastMessage`
+
+`lastMessage` drives a snackbar and is consumed. `error` stays inline so a failed action does not disappear.
+
+## Network layer
+
+- `ApiClient` builds URLs, attaches Bearer tokens, retries once after `/auth/refresh` on 401.
+- Envelope parsing is generic: `ApiEnvelope<T>`.
+- `parseError` extracts `error.code` / `error.message`, else falls back to Arabic status messages.
+- Timeouts: 15 s connect, 25 s read/write.
+- Tokens live in private `SharedPreferences` for the starter. **Production:** migrate to Keystore-backed storage.
+
+## DTO → domain mapping
+
+`Mappers.kt` is deliberately forgiving:
+
+- Missing id/name/category/address get Arabic defaults.
+- GeoJSON coordinates are `[longitude, latitude]`; both may be null.
+- Invalid ISO timestamps become `null` rather than throwing.
+- Missing `liveStatus` becomes `UNKNOWN` + stale.
+- Missing disclaimer uses the standard community-data disclaimer.
+
+This is required because the OpenAPI snapshot has incomplete schemas and examples.
+
+## Sorting and filtering
+
+`applyFilters` runs locally even after a server query, so server quirks cannot violate UI expectations:
+
+- Arabic normalization (hamza, ta marbuta, alef maqsura, diacritics).
+- category / area / service intersection.
+- `availableNow` requires a non-stale report and the relevant services available.
+
+Sort: distance ascending, then rating descending.
+
+## Navigation
+
+`Screen` covers tabs (`Home`, `Map`, `Favorites`, `Profile`) plus `Detail`, `Contribute`, `About`, `Auth`. `backStack` is a simple list of previous screens. Android back is handled by `BackHandler` when the stack is non-empty. Tab switches clear the stack.
+
+## Theming
+
+`WisalTheme` maps a custom sand/teal/clay palette to Material 3 light and dark schemes, bundles IBM Plex Sans Arabic, and sets shapes/spacing tokens in `Theme.kt`. `statusColor` centralizes available/unavailable/unknown semantics. All screens use logical start/end.
+
+## Testing
+
+Unit tests cover:
+
+- Arabic search normalization and filters
+- staleness rules
+- Arabic relative time and plurals
+- DTO mapping with missing/invalid fields
+- demo repository favorites, status, reviews, suggestions
+
+Instrumentation/UI tests are not written yet. The schematic map and Compose screens are verified manually.
+
+## Known technical debt
+
+1. No Room cache → process death loses remote data; favorites require network.
+2. Remote mode has not been exercised against a healthy database.
+3. Session refresh failure does not force logout/redirect yet.
+4. No pagination UI; the API cursor is ignored after the first page.
+5. Status/review submissions use the same 1–5 rating for all sub-scores.
+6. Map coordinates are approximated; no geocoding or user location permission.
+7. Manual navigation lacks deep links and saved state.
+8. Only debug signing is configured; release hardening/minify is pending.

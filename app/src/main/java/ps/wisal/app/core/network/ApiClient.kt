@@ -1,0 +1,340 @@
+package ps.wisal.app.core.network
+
+import android.os.Build
+import com.google.gson.Gson
+import com.google.gson.GsonBuilder
+import com.google.gson.JsonParser
+import com.google.gson.reflect.TypeToken
+import java.io.IOException
+import java.lang.reflect.Type
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import ps.wisal.app.BuildConfig
+import ps.wisal.app.core.network.dto.ApiEnvelope
+import ps.wisal.app.core.network.dto.AuthDataDto
+import ps.wisal.app.core.network.dto.ConstantsDataDto
+import ps.wisal.app.core.network.dto.ContributionsDataDto
+import ps.wisal.app.core.network.dto.FavoriteDataDto
+import ps.wisal.app.core.network.dto.HealthDataDto
+import ps.wisal.app.core.network.dto.LoginRequest
+import ps.wisal.app.core.network.dto.LogoutDataDto
+import ps.wisal.app.core.network.dto.LogoutRequest
+import ps.wisal.app.core.network.dto.MeDataDto
+import ps.wisal.app.core.network.dto.PlaceDataDto
+import ps.wisal.app.core.network.dto.PlacesPageDto
+import ps.wisal.app.core.network.dto.RefreshRequest
+import ps.wisal.app.core.network.dto.ReviewDataDto
+import ps.wisal.app.core.network.dto.ReviewRequest
+import ps.wisal.app.core.network.dto.ReviewsPageDto
+import ps.wisal.app.core.network.dto.StatusReportDataDto
+import ps.wisal.app.core.network.dto.StatusReportRequest
+import ps.wisal.app.core.network.dto.SuggestPlaceDataDto
+import ps.wisal.app.core.network.dto.SuggestPlaceRequest
+import ps.wisal.app.core.storage.SessionStore
+
+class ApiException(
+    val code: String,
+    override val message: String,
+    val httpStatus: Int? = null,
+) : Exception(message)
+
+class ApiClient(
+    baseUrl: String,
+    private val sessionStore: SessionStore,
+    private val gson: Gson = GsonBuilder().create(),
+    private val client: OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(25, TimeUnit.SECONDS)
+        .writeTimeout(25, TimeUnit.SECONDS)
+        .build(),
+) {
+    private val baseUrl = baseUrl.trimEnd('/') + "/"
+    private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
+    private val refreshLock = Any()
+
+    suspend fun health(): HealthDataDto =
+        publicGet("health", HealthDataDto::class.java)
+
+    suspend fun constants(): ConstantsDataDto =
+        publicGet("meta/constants", ConstantsDataDto::class.java)
+
+    suspend fun login(identifier: String, password: String): AuthDataDto =
+        publicPost(
+            path = "auth/login",
+            body = LoginRequest(
+                identifier = identifier.trim(),
+                password = password,
+                deviceInfo = deviceInfo(),
+            ),
+            type = AuthDataDto::class.java,
+        )
+
+    suspend fun logout(): Boolean {
+        val refreshToken = sessionStore.refreshToken ?: return true
+        return runCatching {
+            publicPost<LogoutDataDto>(
+                path = "auth/logout",
+                body = LogoutRequest(refreshToken = refreshToken),
+                type = LogoutDataDto::class.java,
+            ).loggedOut ?: true
+        }.getOrDefault(true)
+    }
+
+    suspend fun me(): MeDataDto =
+        authGet("users/me", MeDataDto::class.java)
+
+    suspend fun places(
+        query: String? = null,
+        category: String? = null,
+        area: String? = null,
+        service: String? = null,
+        availableNow: Boolean = false,
+        limit: Int = 20,
+        cursor: String? = null,
+    ): PlacesPageDto {
+        val params = mutableMapOf<String, String?>(
+            "limit" to limit.toString(),
+        )
+        query?.takeIf { it.isNotBlank() }?.let { params["q"] = it }
+        category?.takeIf { it.isNotBlank() }?.let { params["category"] = it }
+        area?.takeIf { it.isNotBlank() }?.let { params["area"] = it }
+        service?.takeIf { it.isNotBlank() }?.let { params["service"] = it }
+        if (availableNow) params["status"] = "available"
+        cursor?.takeIf { it.isNotBlank() }?.let { params["cursor"] = it }
+        return publicGet("places", PlacesPageDto::class.java, params)
+    }
+
+    suspend fun place(id: String): PlaceDataDto =
+        publicGet("places/$id", PlaceDataDto::class.java)
+
+    suspend fun favorites(): PlacesPageDto =
+        authGet(
+            path = "users/me/favorites",
+            type = PlacesPageDto::class.java,
+            query = mapOf("limit" to "50"),
+        )
+
+    suspend fun addFavorite(id: String): FavoriteDataDto =
+        authRequest("PUT", "places/$id/favorite", null, FavoriteDataDto::class.java)
+
+    suspend fun removeFavorite(id: String): FavoriteDataDto =
+        authRequest("DELETE", "places/$id/favorite", null, FavoriteDataDto::class.java)
+
+    suspend fun contributions(): ContributionsDataDto =
+        authGet("users/me/contributions", ContributionsDataDto::class.java)
+
+    suspend fun statusReport(id: String, request: StatusReportRequest): StatusReportDataDto =
+        authPost("places/$id/status-reports", request, StatusReportDataDto::class.java)
+
+    suspend fun confirmStatus(id: String): StatusReportDataDto =
+        authPost(
+            path = "places/$id/status-reports/confirm",
+            body = emptyMap<String, Any>(),
+            type = StatusReportDataDto::class.java,
+        )
+
+    suspend fun reviews(id: String, limit: Int = 20): ReviewsPageDto =
+        publicGet(
+            path = "places/$id/reviews",
+            type = ReviewsPageDto::class.java,
+            query = mapOf("limit" to limit.toString()),
+        )
+
+    suspend fun addReview(id: String, request: ReviewRequest): ReviewDataDto =
+        authPost("places/$id/reviews", request, ReviewDataDto::class.java)
+
+    suspend fun suggestPlace(request: SuggestPlaceRequest): SuggestPlaceDataDto =
+        authPost("places", request, SuggestPlaceDataDto::class.java)
+
+    private suspend fun <T> publicGet(
+        path: String,
+        type: Type,
+        query: Map<String, String?> = emptyMap(),
+    ): T = withContext(Dispatchers.IO) {
+        parse(perform(buildRequest("GET", path, null, auth = false, query = query)), type)
+    }
+
+    private suspend fun <T> publicPost(path: String, body: Any?, type: Type): T =
+        withContext(Dispatchers.IO) {
+            parse(perform(buildRequest("POST", path, body, auth = false)), type)
+        }
+
+    private suspend fun <T> authGet(
+        path: String,
+        type: Type,
+        query: Map<String, String?> = emptyMap(),
+    ): T = executeWithAuth({ buildRequest("GET", path, null, auth = true, query = query) }, type)
+
+    private suspend fun <T> authPost(path: String, body: Any?, type: Type): T =
+        executeWithAuth({ buildRequest("POST", path, body, auth = true) }, type)
+
+    private suspend fun <T> authRequest(
+        method: String,
+        path: String,
+        body: Any?,
+        type: Type,
+    ): T = executeWithAuth({ buildRequest(method, path, body, auth = true) }, type)
+
+    private suspend fun <T> executeWithAuth(builder: () -> Request, type: Type): T =
+        withContext(Dispatchers.IO) {
+            var response = perform(builder())
+            if (response.code == 401) {
+                val refreshed = refreshTokensBlocking()
+                if (refreshed) {
+                    response = perform(builder())
+                }
+            }
+            parse(response, type)
+        }
+
+    private fun refreshTokensBlocking(): Boolean = synchronized(refreshLock) {
+        val refreshToken = sessionStore.refreshToken ?: return@synchronized false
+        val response = perform(
+            buildRequest(
+                method = "POST",
+                path = "auth/refresh",
+                body = RefreshRequest(refreshToken),
+                auth = false,
+            ),
+        )
+        if (response.code !in 200..299) return@synchronized false
+
+        val envelope = runCatching {
+            @Suppress("UNCHECKED_CAST")
+            gson.fromJson(
+                response.body,
+                envelopeType(AuthDataDto::class.java),
+            ) as? ApiEnvelope<AuthDataDto>
+        }.getOrNull() ?: return@synchronized false
+
+        val tokens = envelope.data?.tokens ?: return@synchronized false
+        val accessToken = tokens.accessToken ?: return@synchronized false
+        sessionStore.saveTokens(accessToken, tokens.refreshToken ?: refreshToken)
+        true
+    }
+
+    private fun buildRequest(
+        method: String,
+        path: String,
+        body: Any?,
+        auth: Boolean,
+        query: Map<String, String?> = emptyMap(),
+    ): Request {
+        val builder = Request.Builder()
+            .url(url(path, query))
+            .header("Accept", "application/json")
+
+        if (auth) {
+            sessionStore.accessToken?.takeIf { it.isNotBlank() }?.let {
+                builder.header("Authorization", "Bearer $it")
+            }
+        }
+
+        val requestBody = body?.let { gson.toJson(it).toRequestBody(jsonMediaType) }
+        when (method) {
+            "GET" -> builder.get()
+            "DELETE" -> builder.delete()
+            "PUT" -> builder.put(requestBody ?: "{}".toRequestBody(jsonMediaType))
+            "PATCH" -> builder.patch(requestBody ?: "{}".toRequestBody(jsonMediaType))
+            "POST" -> builder.post(requestBody ?: "{}".toRequestBody(jsonMediaType))
+            else -> error("Unsupported HTTP method: $method")
+        }
+        return builder.build()
+    }
+
+    private fun url(path: String, query: Map<String, String?>): HttpUrl {
+        val builder = (baseUrl + path.trimStart('/')).toHttpUrl().newBuilder()
+        query.forEach { (key, value) ->
+            if (!value.isNullOrBlank()) builder.addQueryParameter(key, value)
+        }
+        return builder.build()
+    }
+
+    private fun perform(request: Request): RawResponse {
+        return try {
+            client.newCall(request).execute().use { response ->
+                RawResponse(response.code, response.body?.string().orEmpty())
+            }
+        } catch (error: IOException) {
+            throw ApiException(
+                code = "NETWORK_ERROR",
+                message = "تعذّر الاتصال بالخادم. تحقق من الشبكة وحاول مجدداً.",
+            )
+        }
+    }
+
+    private fun <T> parse(response: RawResponse, type: Type): T {
+        if (response.code !in 200..299) throw parseError(response)
+
+        val envelope = runCatching {
+            @Suppress("UNCHECKED_CAST")
+            gson.fromJson(response.body, envelopeType(type)) as? ApiEnvelope<T>
+        }.getOrNull() ?: throw ApiException(
+            code = "BAD_RESPONSE",
+            message = "وصل رد غير متوقع من الخادم.",
+            httpStatus = response.code,
+        )
+
+        if (!envelope.success) {
+            throw ApiException(
+                code = envelope.error?.code ?: "REQUEST_FAILED",
+                message = envelope.error?.message ?: "تعذّر إكمال الطلب.",
+                httpStatus = response.code,
+            )
+        }
+
+        return envelope.data ?: throw ApiException(
+            code = "EMPTY_RESPONSE",
+            message = "لم تصل بيانات من الخادم.",
+            httpStatus = response.code,
+        )
+    }
+
+    private fun parseError(response: RawResponse): ApiException {
+        val fallback = when (response.code) {
+            401 -> "انتهت الجلسة. سجّل الدخول من جديد."
+            403 -> "لا تملك صلاحية لهذا الإجراء."
+            404 -> "العنصر المطلوب غير موجود."
+            429 -> "طلبات كثيرة في وقت قصير. انتظر قليلاً."
+            in 500..599 -> "الخادم غير متاح حالياً. جرّب لاحقاً."
+            else -> "تعذّر إكمال الطلب."
+        }
+
+        return runCatching {
+            val root = JsonParser.parseString(response.body)
+            if (!root.isJsonObject) {
+                return@runCatching ApiException("HTTP_${response.code}", fallback, response.code)
+            }
+            val error = root.asJsonObject.getAsJsonObject("error")
+            val code = error?.get("code")?.takeIf { it.isJsonPrimitive }?.asString
+                ?: "HTTP_${response.code}"
+            val message = error?.get("message")?.takeIf { it.isJsonPrimitive }?.asString
+                ?: fallback
+            ApiException(code, message, response.code)
+        }.getOrElse {
+            ApiException("HTTP_${response.code}", fallback, response.code)
+        }
+    }
+
+    private fun envelopeType(payloadType: Type): Type =
+        TypeToken.getParameterized(ApiEnvelope::class.java, payloadType).type
+
+    private fun deviceInfo(): String {
+        val manufacturer = Build.MANUFACTURER
+            .replaceFirstChar { it.titlecase() }
+        val model = Build.MODEL
+        return "$manufacturer $model · Android ${Build.VERSION.RELEASE} · Wisal ${BuildConfig.VERSION_NAME}"
+    }
+
+    private data class RawResponse(
+        val code: Int,
+        val body: String,
+    )
+}

@@ -1,0 +1,80 @@
+# Roadmap
+
+Ordered by field-training value, not by technical novelty. Ship evidence first; refactor only when it unblocks something.
+
+## Done (foundation)
+
+- [x] Gradle/Compose project, package `ps.wisal.app`, minSdk 24 / target 36.
+- [x] Wisal identity: palette, bundled IBM Plex Sans Arabic, logo, light/dark.
+- [x] Domain models, Arabic search normalization, filters, staleness rules.
+- [x] DTOs + defensive mappers + OpenAPI snapshot.
+- [x] OkHttp client with envelope parsing, Bearer auth, refresh-on-401, Arabic errors.
+- [x] Session and settings stores.
+- [x] Repository contract, demo repository with local mutations, remote repository.
+- [x] ViewModel + state model + custom navigation + bottom bar.
+- [x] Screens: Auth, Home, Map (schematic), Detail, Favorites, Profile, Contribute, About.
+- [x] Components: cards, pills, tiles, banners, skeletons, empty states, filter sheet.
+- [x] Unit tests (models, time, mappers, demo repository).
+- [x] `assembleDebug` + `testDebugUnitTest` green.
+
+## Now — evidence and honesty (next 3 days)
+
+- [ ] Run the APK on a real device or emulator; fix visual/runtime issues found.
+- [ ] Capture 8–10 screenshots at a consistent size, light and dark where useful.
+- [ ] Recheck `/health` and `/places`; record date, result and screenshot (no tokens).
+- [ ] If healthy: test real login, list, detail, favorite, status report, review with the provided accounts. If not, document the blocker.
+- [ ] Record a 60–90 second screen capture of the demo flow for the portfolio.
+- [ ] Send the written approval request to the supervisor (see `FIELD_TRAINING_CONTEXT.md`).
+
+## Week 1 — reliability
+
+- [ ] Add Room: `places`, `favorites`, `pending_contributions`; repository reads cache first, then network.
+- [ ] Persist demo favorites/contributions across process death (DataStore or Room).
+- [ ] Handle expired refresh token: clear session and return to Auth with an Arabic message.
+- [ ] Add pagination: load more on scroll using `nextCursor`.
+- [ ] Add pull-to-refresh on Home/Favorites.
+- [ ] Split review sub-scores (internet speed, quietness, electricity reliability) in the UI.
+- [ ] Instrumented smoke test: launch → demo login → open first place → favorite.
+- [ ] Baseline profile or Macrobenchmark only if time allows; not required for the course.
+
+## Week 2 — product depth
+
+- [ ] Real map decision with the team: MapLibre/OSM (no key) or Google Maps (key + Play Services). Do not add a key to the repo.
+- [ ] Location permission + "near me" sort, with a clear privacy note and graceful denial.
+- [ ] Image upload for place suggestions (multipart + compression + retry).
+- [ ] Nearby status alerts only if the team agrees on notification policy; otherwise leave out.
+- [ ] Offline queue for status reports/reviews with explicit "will send later" state.
+- [ ] Moderation status polling for the user's own contributions.
+- [ ] Accessibility pass: TalkBack labels, 200% font scale, contrast.
+- [ ] Arabic copy review with a native speaker (Salwa/Marah).
+
+## Before release (not required for field training)
+
+- [ ] Move tokens to EncryptedSharedPreferences/Keystore.
+- [ ] Release signing, minify, shrink resources, baseline profile.
+- [ ] Crash reporting with consent and no PII.
+- [ ] Privacy policy and data-retention note.
+- [ ] CI: build + unit tests + lint on every push.
+- [ ] Versioning and changelog.
+
+## Explicitly not planned
+
+- Booking, payments, subscriptions, loyalty.
+- Chat between users.
+- Continuous background location tracking.
+- Reimplementing the admin dashboard in the app.
+- Automatic guarantees of internet speed or electricity.
+
+## QA checklist before sharing a build
+
+- [ ] Fresh install → demo login → home loads.
+- [ ] Arabic search with/without hamza works.
+- [ ] Filters combine; clear resets.
+- [ ] Detail status confirm and update survive navigation.
+- [ ] Review appears immediately and rating count increments.
+- [ ] Favorite toggles from list and detail; favorites tab agrees.
+- [ ] Suggest place validates empty name/area.
+- [ ] Logout returns to Auth; demo switch works both ways.
+- [ ] Dark theme legible; RTL never mirrors the map.
+- [ ] Airplane mode: demo works, real mode shows a clear Arabic error, no crash.
+- [ ] Back button never exits from a detail screen unexpectedly.

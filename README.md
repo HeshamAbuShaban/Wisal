@@ -1,0 +1,108 @@
+# وِصال — Android
+
+The Android client for **Wisal**, a community platform for finding workspaces, internet, electricity and charging points in Gaza. This repository is Hisham's mobile track inside the Wisal team project and his field-training artifact. It is **not** a replacement for the Wisal web app or the admin dashboard.
+
+> **Status:** foundation / starter. The app runs end-to-end in **demo mode** with local data. The real backend is wired but currently cannot be exercised because its database is disconnected.
+
+---
+
+## Quick start
+
+Requirements: JDK 17+, Android SDK with platform 36, an emulator or device.
+
+```bash
+# Build the debug APK
+./gradlew assembleDebug
+
+# Run unit tests
+./gradlew testDebugUnitTest
+
+# Install on the running emulator/device
+./gradlew installDebug
+# or
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+Open the project in any editor. The app has no IDE-specific files; Android Studio is optional.
+
+## Configuration
+
+`local.properties` (gitignored) or Gradle properties:
+
+```properties
+sdk.dir=/path/to/Android/Sdk
+WISAL_API_BASE_URL=https://wisal.midad.xyz/api/v1/
+WISAL_DEMO_MODE=true
+```
+
+- `WISAL_DEMO_MODE=true` is the default. The login screen offers **ابدأ التجربة** and never calls the network.
+- Set it to `false` to start in server mode. You can also switch at runtime from the login screen or **حسابي**.
+- The real API is Arabic-first, JWT Bearer, envelope `{ success, data, error, meta }`.
+
+Do not commit test accounts, tokens or `local.properties`.
+
+## What works
+
+| Area | Demo | Real server |
+|---|---|---|
+| Login / session restore | demo guest | implemented, untestable while DB is down |
+| Place list + Arabic search + filters | yes | implemented (HTTP 500 today) |
+| Place details, live status, confirmations | yes | implemented |
+| Favorites | local in-memory | implemented |
+| Status report + review | local, updates aggregates | implemented |
+| Suggest a place | local pending contribution | implemented |
+| Profile stats + contributions | computed locally | implemented |
+| Schematic map | yes | works with returned coordinates |
+| RTL + dark theme | yes | yes |
+
+Known gaps: no Room cache, no real map SDK, no push/nearby alerts, no image upload, no admin/moderation screens, no pagination UI. See `docs/ROADMAP.md`.
+
+## Stack
+
+- Kotlin 2.3.21, Jetpack Compose (BOM 2026.06.00), Material 3
+- AGP 8.13.2, Gradle 8.13, JDK 17, minSdk 24, target/compile 36
+- OkHttp + Gson (hand-written API layer)
+- Lightweight custom navigation (`Screen` sealed interface + ViewModel state)
+- IBM Plex Sans Arabic (OFL), bundled
+
+## Project layout
+
+```
+app/src/main/java/ps/wisal/app/
+├── MainActivity.kt          edge-to-edge entry, forced RTL
+├── WisalApplication.kt      owns AppContainer
+├── core/
+│   ├── AppContainer.kt      manual dependency wiring
+│   ├── model/               domain models, filters, Arabic normalization
+│   ├── network/             ApiClient, DTOs, defensive mappers
+│   ├── storage/             SessionStore, SettingsStore
+│   └── util/                Arabic time and plural formatting
+├── data/                    repository contract, demo + remote implementations
+└── ui/
+    ├── WisalApp.kt          scaffold, bottom bar, navigation
+    ├── WisalViewModel.kt    single state holder
+    ├── components/          design-system pieces
+    ├── screens/             Auth, Home, Map, Detail, Favorites, Profile, Contribute, About
+    └── theme/               colors, type, shapes, spacing
+app/src/test/                model, mapper, time and demo-repository tests
+docs/                        brief, API, architecture, design, field training, roadmap
+```
+
+## Documentation
+
+Read in this order:
+
+1. [`START_HERE.md`](START_HERE.md) — orientation and current state
+2. [`docs/PROJECT_BRIEF.md`](docs/PROJECT_BRIEF.md) — product scope and team
+3. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — how the code is organized
+4. [`docs/API.md`](docs/API.md) — endpoints, auth, backend caveats
+5. [`docs/DESIGN.md`](docs/DESIGN.md) — visual language and UI rules
+6. [`docs/FIELD_TRAINING_CONTEXT.md`](docs/FIELD_TRAINING_CONTEXT.md) — course constraints
+7. [`docs/ROADMAP.md`](docs/ROADMAP.md) — what to build next
+8. [`docs/HANDOFF_PROMPT.md`](docs/HANDOFF_PROMPT.md) — copy-paste prompt for a new agent
+
+## Source material
+
+- `docs/source/Wisal_Project.pdf` — original 7-page team brief
+- `docs/source/openapi.json` — backend contract snapshot (2026-12-14)
+- `docs/licenses/IBMPlexSansArabic-OFL.txt` — font license

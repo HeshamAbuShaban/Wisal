@@ -1,0 +1,41 @@
+package ps.wisal.app.data
+
+import ps.wisal.app.core.model.Contribution
+import ps.wisal.app.core.model.GazaArea
+import ps.wisal.app.core.model.Health
+import ps.wisal.app.core.model.Place
+import ps.wisal.app.core.model.PlaceDraft
+import ps.wisal.app.core.model.PlaceFilters
+import ps.wisal.app.core.model.Review
+import ps.wisal.app.core.model.StatusValue
+import ps.wisal.app.core.model.User
+
+interface WisalRepository {
+    val areas: List<GazaArea>
+
+    suspend fun health(): Result<Health>
+    suspend fun login(identifier: String, password: String): Result<User>
+    suspend fun demoLogin(): Result<User>
+    suspend fun profile(): Result<User>
+    suspend fun logout(): Result<Unit>
+
+    suspend fun loadPlaces(filters: PlaceFilters): Result<List<Place>>
+    suspend fun getPlace(id: String): Result<Place>
+    suspend fun favorites(): Result<List<Place>>
+    suspend fun setFavorite(id: String, favorite: Boolean): Result<Boolean>
+
+    suspend fun confirmStatus(id: String): Result<Place>
+    suspend fun submitStatus(
+        id: String,
+        electricity: StatusValue,
+        internet: StatusValue,
+        seats: Int?,
+        note: String?,
+    ): Result<Place>
+
+    suspend fun reviews(id: String): Result<List<Review>>
+    suspend fun submitReview(id: String, rating: Int, comment: String?): Result<Place>
+
+    suspend fun contributions(): Result<List<Contribution>>
+    suspend fun suggestPlace(draft: PlaceDraft): Result<String>
+}

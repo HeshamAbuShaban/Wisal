@@ -1,0 +1,50 @@
+# AGENTS.md — Wisal Android
+
+Instructions for any AI agent working in this repository.
+
+## Mission
+
+Maintain and extend the Android client for **Wisal**, Hisham's field-training mobile track on a team project. The app must remain a credible, honest complement to the web platform: Arabic-first, RTL, offline-tolerant, and clear about community data limits.
+
+## Hard rules
+
+1. **Never submit coursework or forms on Hisham's behalf.** Prepare artifacts; he presses Submit.
+2. **Never commit or print secrets.** This includes test accounts, JWTs, `local.properties`, keystores, `.env` files and screenshots containing credentials.
+3. **Do not touch the backend, database or admin dashboard.** The Android app consumes the API. Coordinate contract changes with Mohammed (backend) instead of editing server code.
+4. **Do not fabricate backend status.** If the database is disconnected, say so and use demo mode. Do not report real-mode flows as tested when they are not.
+5. **Keep demo data labeled.** The `DemoBadge` and demo-mode copy must remain visible wherever local data could be mistaken for live community data.
+6. **Do not delete user work.** Investigate unfamiliar files before changing them. Only remove obviously temporary artifacts you created.
+7. **Preserve the design direction.** Read `docs/DESIGN.md` before restyling. No purple gradients, glassmorphism, emoji labels or generic Material demo looks.
+8. **Arabic product copy.** Code identifiers and docs can be English. User-facing strings are Arabic and must read naturally, not translated word-by-word.
+
+## Engineering conventions
+
+- Kotlin + Compose + Material 3. Package `ps.wisal.app`.
+- Keep the repository boundary: UI depends on `WisalRepository`, never on `ApiClient` or DTOs directly.
+- Keep state in `WisalViewModel`; screens are stateless apart from local form/sheet state.
+- Defensive DTOs: every field is nullable, mappers supply Arabic defaults, never crash on missing keys.
+- No new dependency without a reason. Current choices: OkHttp + Gson, Coil, manual navigation, no Room yet.
+- `minSdk 24` means use `coreLibraryDesugaring` for `java.time` (already enabled) and avoid APIs above 24 without guards.
+- Forced RTL is intentional. Use logical start/end, not left/right.
+- Run `./gradlew testDebugUnitTest assembleDebug` before declaring work complete.
+- If you change behavior, add or update a unit test.
+
+## Useful entry points
+
+| File | Why |
+|---|---|
+| `README.md` | build and config |
+| `START_HERE.md` | current state and next steps |
+| `docs/ARCHITECTURE.md` | layers and data flow |
+| `docs/API.md` | endpoints and backend caveats |
+| `docs/DESIGN.md` | visual system |
+| `docs/FIELD_TRAINING_CONTEXT.md` | course constraints |
+| `docs/ROADMAP.md` | planned work |
+
+## Definition of done
+
+- Builds and tests pass.
+- Demo mode still works without network.
+- Real mode fails with a human Arabic error, never a crash.
+- Screens remain usable at 360 dp width and with long Arabic text.
+- No secrets, no fake data claims, no silent scope expansion.

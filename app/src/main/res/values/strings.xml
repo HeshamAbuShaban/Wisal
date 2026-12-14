@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">وِصال</string>
+    <string name="app_tagline">دليلك إلى مساحات العمل والخدمات في غزة</string>
+
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_map">الخريطة</string>
+    <string name="nav_favorites">المفضلة</string>
+    <string name="nav_profile">حسابي</string>
+
+    <string name="action_back">رجوع</string>
+    <string name="action_retry">إعادة المحاولة</string>
+    <string name="action_refresh">تحديث</string>
+    <string name="action_clear">مسح</string>
+    <string name="action_apply">تم</string>
+    <string name="action_save">حفظ</string>
+    <string name="action_cancel">إلغاء</string>
+
+    <string name="state_loading">جارٍ التحميل…</string>
+    <string name="state_empty">لا توجد نتائج</string>
+    <string name="state_error">تعذّر إكمال الطلب</string>
+
+    <string name="demo_badge">وضع تجريبي</string>
+    <string name="demo_notice">بيانات محلية للتجربة — لا تُرسل إلى الخادم.</string>
+</resources>

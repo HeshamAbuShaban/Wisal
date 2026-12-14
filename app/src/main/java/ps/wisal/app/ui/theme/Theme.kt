@@ -1,0 +1,240 @@
+package ps.wisal.app.ui.theme
+
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import ps.wisal.app.R
+import ps.wisal.app.core.model.StatusValue
+
+val Sand = Color(0xFFF5F1E8)
+val Paper = Color(0xFFFFFCF5)
+val Ink = Color(0xFF17201D)
+val Teal = Color(0xFF0D5C4F)
+val Clay = Color(0xFFB5622C)
+val Sky = Color(0xFF2F628C)
+val Moss = Color(0xFF2F6B4F)
+val Amber = Color(0xFF9A6A1C)
+val Danger = Color(0xFFA64035)
+
+private val LightColors = lightColorScheme(
+    primary = Teal,
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFD2E8E0),
+    onPrimaryContainer = Color(0xFF073B33),
+    inversePrimary = Color(0xFF8FD3C3),
+    secondary = Clay,
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFF3DFCE),
+    onSecondaryContainer = Color(0xFF4A2410),
+    tertiary = Sky,
+    onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFD7E4F0),
+    onTertiaryContainer = Color(0xFF17344A),
+    background = Sand,
+    onBackground = Ink,
+    surface = Paper,
+    onSurface = Ink,
+    surfaceVariant = Color(0xFFEAE4D8),
+    onSurfaceVariant = Color(0xFF56544C),
+    surfaceTint = Teal,
+    inverseSurface = Color(0xFF2D332F),
+    inverseOnSurface = Color(0xFFF0EEE6),
+    error = Danger,
+    onError = Color.White,
+    errorContainer = Color(0xFFF6DAD7),
+    onErrorContainer = Color(0xFF5A1712),
+    outline = Color(0xFFC9C2B4),
+    outlineVariant = Color(0xFFE2DCCF),
+    scrim = Color.Black,
+)
+
+private val DarkColors = darkColorScheme(
+    primary = Color(0xFF8FD3C3),
+    onPrimary = Color(0xFF00382F),
+    primaryContainer = Color(0xFF0B4A40),
+    onPrimaryContainer = Color(0xFFC9EFE5),
+    inversePrimary = Teal,
+    secondary = Color(0xFFE7B183),
+    onSecondary = Color(0xFF4A2410),
+    secondaryContainer = Color(0xFF63391D),
+    onSecondaryContainer = Color(0xFFFFDCC2),
+    tertiary = Color(0xFFA8C8E4),
+    onTertiary = Color(0xFF0E2D42),
+    tertiaryContainer = Color(0xFF23465F),
+    onTertiaryContainer = Color(0xFFD3E6F7),
+    background = Color(0xFF111714),
+    onBackground = Color(0xFFECE7DC),
+    surface = Color(0xFF171E1A),
+    onSurface = Color(0xFFECE7DC),
+    surfaceVariant = Color(0xFF2A322D),
+    onSurfaceVariant = Color(0xFFC4C0B5),
+    surfaceTint = Color(0xFF8FD3C3),
+    inverseSurface = Color(0xFFECE7DC),
+    inverseOnSurface = Color(0xFF2D332F),
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF690005),
+    errorContainer = Color(0xFF93000A),
+    onErrorContainer = Color(0xFFFFDAD6),
+    outline = Color(0xFF5A625C),
+    outlineVariant = Color(0xFF3B443E),
+    scrim = Color.Black,
+)
+
+val WisalFontFamily = FontFamily(
+    Font(R.font.ibmplexsansarabic_regular, FontWeight.Normal),
+    Font(R.font.ibmplexsansarabic_medium, FontWeight.Medium),
+    Font(R.font.ibmplexsansarabic_semibold, FontWeight.SemiBold),
+    Font(R.font.ibmplexsansarabic_bold, FontWeight.Bold),
+)
+
+val WisalTypography = Typography(
+    displayLarge = TextStyle(
+        fontFamily = WisalFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 40.sp,
+        lineHeight = 50.sp,
+    ),
+    displayMedium = TextStyle(
+        fontFamily = WisalFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 34.sp,
+        lineHeight = 44.sp,
+    ),
+    displaySmall = TextStyle(
+        fontFamily = WisalFontFamily,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 30.sp,
+        lineHeight = 40.sp,
+    ),
+    headlineLarge = TextStyle(
+        fontFamily = WisalFontFamily,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 30.sp,
+        lineHeight = 40.sp,
+    ),
+    headlineMedium = TextStyle(
+        fontFamily = WisalFontFamily,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 26.sp,
+        lineHeight = 36.sp,
+    ),
+    headlineSmall = TextStyle(
+        fontFamily = WisalFontFamily,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 22.sp,
+        lineHeight = 32.sp,
+    ),
+    titleLarge = TextStyle(
+        fontFamily = WisalFontFamily,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 20.sp,
+        lineHeight = 30.sp,
+    ),
+    titleMedium = TextStyle(
+        fontFamily = WisalFontFamily,
+        fontWeight = FontWeight.Medium,
+        fontSize = 16.sp,
+        lineHeight = 25.sp,
+    ),
+    titleSmall = TextStyle(
+        fontFamily = WisalFontFamily,
+        fontWeight = FontWeight.Medium,
+        fontSize = 14.sp,
+        lineHeight = 22.sp,
+    ),
+    bodyLarge = TextStyle(
+        fontFamily = WisalFontFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 16.sp,
+        lineHeight = 27.sp,
+    ),
+    bodyMedium = TextStyle(
+        fontFamily = WisalFontFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 14.sp,
+        lineHeight = 23.sp,
+    ),
+    bodySmall = TextStyle(
+        fontFamily = WisalFontFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 12.sp,
+        lineHeight = 19.sp,
+    ),
+    labelLarge = TextStyle(
+        fontFamily = WisalFontFamily,
+        fontWeight = FontWeight.Medium,
+        fontSize = 14.sp,
+        lineHeight = 21.sp,
+    ),
+    labelMedium = TextStyle(
+        fontFamily = WisalFontFamily,
+        fontWeight = FontWeight.Medium,
+        fontSize = 12.sp,
+        lineHeight = 18.sp,
+    ),
+    labelSmall = TextStyle(
+        fontFamily = WisalFontFamily,
+        fontWeight = FontWeight.Medium,
+        fontSize = 11.sp,
+        lineHeight = 17.sp,
+    ),
+)
+
+val WisalShapes = Shapes(
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(32.dp),
+)
+
+object Spacing {
+    val xxs = 4.dp
+    val xs = 8.dp
+    val sm = 12.dp
+    val md = 16.dp
+    val lg = 20.dp
+    val xl = 24.dp
+    val xxl = 32.dp
+    val xxxl = 44.dp
+
+    val screenHorizontal = 20.dp
+    val cardPadding = 16.dp
+    val sectionGap = 24.dp
+}
+
+@Composable
+fun WisalTheme(
+    darkTheme: Boolean = isSystemInDarkTheme(),
+    content: @Composable () -> Unit,
+) {
+    MaterialTheme(
+        colorScheme = if (darkTheme) DarkColors else LightColors,
+        typography = WisalTypography,
+        shapes = WisalShapes,
+        content = content,
+    )
+}
+
+@Composable
+fun statusColor(value: StatusValue, stale: Boolean = false): Color {
+    if (stale) return MaterialTheme.colorScheme.onSurfaceVariant
+    val dark = isSystemInDarkTheme()
+    return when (value) {
+        StatusValue.AVAILABLE -> if (dark) Color(0xFF8AD6B4) else Color(0xFF2E7D5B)
+        StatusValue.UNAVAILABLE -> if (dark) Color(0xFFF0A39A) else Color(0xFFB3453A)
+        StatusValue.UNKNOWN -> if (dark) Color(0xFFE8C27A) else Color(0xFF8A5F18)
+    }
+}
