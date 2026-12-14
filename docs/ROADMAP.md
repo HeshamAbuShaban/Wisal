@@ -19,12 +19,13 @@ Ordered by field-training value, not by technical novelty. Ship evidence first; 
 
 ## Now — evidence and honesty (next 3 days)
 
-- [ ] Run the APK on a real device or emulator; fix visual/runtime issues found.
-- [ ] Capture 8–10 screenshots at a consistent size, light and dark where useful.
-- [ ] Recheck `/health` and `/places`; record date, result and screenshot (no tokens).
-- [ ] If healthy: test real login, list, detail, favorite, status report, review with the provided accounts. If not, document the blocker.
+- [x] Run the APK on an emulator (API 36); demo flow exercised end-to-end, no crashes; dark theme fixed for contrast.
+- [x] Capture screenshots at a consistent size (12 in `docs/screenshots/`, light + dark).
+- [x] Recheck `/health` and `/places`; recorded: 2026-12-14 degraded / HTTP 500 (recheck each session).
+- [x] Git initialized; starter committed.
 - [ ] Record a 60–90 second screen capture of the demo flow for the portfolio.
-- [ ] Send the written approval request to the supervisor (see `FIELD_TRAINING_CONTEXT.md`).
+- [ ] Send the written approval request to the supervisor (see `FIELD_TRAINING_CONTEXT.md`) — **highest priority; blocks the portfolio cover**.
+- [ ] Build the portfolio skeleton in `docs/portfolio/` from the official structure.
 
 ## Week 1 — reliability
 

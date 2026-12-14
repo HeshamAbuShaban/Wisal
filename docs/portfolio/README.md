@@ -1,0 +1,40 @@
+# Portfolio — التدريب الميداني (source workspace)
+
+This folder holds the source material for the official final portfolio
+document. It is **not** the submitted document itself; Hisham reviews the
+rendered PDF before submitting.
+
+## Official required structure (from `field_final_requirements.pdf`)
+
+Ordered documents: official letter → attendance sheet → company evaluation →
+portfolio. The portfolio itself must be a **designed document, not a diary**:
+
+1. Cover page — college logo in header, student data, company/entity data,
+   supervisor data, consistent typography.
+2. One section per project, each with: Introduction / Problem Statement /
+   Work Description / Work Link.
+3. Screenshots and working links throughout.
+4. Page numbers, consistent fonts, no private data.
+
+## Placeholders policy
+
+Anything not confirmed in writing carries a visible `⚠ غير مؤكد` placeholder
+and is filled only after Hisham confirms. Never invent:
+
+- Entity/company name (waiting for the supervisor's written answer).
+- Attendance, hours, dates of "training days".
+- Signatures, stamps, evaluations.
+
+## Contents
+
+| File | Purpose |
+|---|---|
+| `portfolio.html` | the portfolio document source (single file, print-ready) |
+| `assets/` | screenshots and evidence referenced by the document |
+| `evidence.md` | raw evidence log: build output, test output, API checks |
+
+## Workflow
+
+1. Update this folder; never paste credentials here.
+2. Render `portfolio.html` to PDF (browser print) when ready.
+3. Hisham reviews, then submits himself.

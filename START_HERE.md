@@ -6,24 +6,26 @@ You are picking up the **Android client for Wisal** (`ps.wisal.app`), built by H
 
 Wisal is a web platform that helps people in Gaza find places to work/study and check community-reported electricity, internet, charging and seating. Salwa owns frontend, Marah owns UI/UX, Mohammed owns backend. Hisham owns this Android client. The app is a **complementary mobile client**, not a replacement for the web app or admin dashboard. The backend database is currently disconnected (`/api/v1/health` = `degraded`, `/places` = HTTP 500), so the app defaults to a clearly labeled **demo mode** with local data. Do not fake a working server.
 
-## Current verified state (2026-12-14)
+## Current verified state (2026-12-15)
 
 - `./gradlew testDebugUnitTest` passes.
 - `./gradlew assembleDebug` produces `app/build/outputs/apk/debug/app-debug.apk`.
-- Demo flow is complete: login → home/search/filters → detail → confirm/update status → review → favorite → contribute → profile.
-- RTL is forced; Arabic-first copy; light and dark themes; bundled IBM Plex Sans Arabic.
+- Demo flow is complete and was exercised on an emulator (API 36) with no crashes: login → home/search/filters → map (clustered markers) → detail → confirm/update status → review → favorite → contribute → profile → logout.
+- Light and dark themes verified visually; hero surfaces adapt for dark contrast.
+- Screenshots for the portfolio are in `docs/screenshots/01..12`.
+- Git is initialized; the whole starter is the first commit.
 - Remote repository and API client compile and are wired, but real-mode flows are **untested** because the server database is down.
 - The map is a deliberate **schematic** canvas, not Google Maps. The UI says so.
 
 ## What to do next
 
-Pick the smallest item that unblocks the field-training portfolio:
+The app foundation is done; the binding constraint is course paperwork, then evidence, then reliability. Follow `docs/HANDOFF_PROMPT.md` (the mission brief). In order:
 
-1. **Run it on a device/emulator** and capture 6–8 clean screenshots (home, filters, detail, status sheet, review, favorites, contribute, profile).
-2. **Check the real API again.** If `/health` is healthy and `/places` returns data, test login → list → detail → favorite with the provided test accounts (never commit them).
-3. **Add Room caching** for places and favorites so the app survives offline/restarts. Keep the repository interface unchanged.
-4. **Improve the map** only if the team agrees on a map provider/key; do not hardcode a key.
-5. **Write the portfolio evidence page** from real work: API snapshot, screenshots, architecture decisions, test results, known limitations. No diary entries.
+1. **Unblock the field-training entity**: has Hisham sent the written approval request to م. فراس? (Draft in `docs/FIELD_TRAINING_CONTEXT.md`.) Wait for the written answer before any cover page names an entity.
+2. **Build the portfolio skeleton** (`docs/portfolio/`) with the official structure and the existing screenshots; fill placeholders as answers arrive.
+3. **Reliability work as scoped commits**: Room caching, session hardening, pagination, review sub-scores, one instrumented smoke test.
+4. **Re-check the real API** each session; only test real-mode flows when the database is connected. Until then real mode stays labeled unverified.
+5. **Improve the map** only if the team agrees on a provider/key; do not hardcode a key.
 
 ## Rules
 
