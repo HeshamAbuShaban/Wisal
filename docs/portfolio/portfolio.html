@@ -134,18 +134,18 @@
 <section class="page">
   <h2>المحتويات</h2>
   <ul class="toc">
-    <li><span class="lbl">1. المقدمة</span><span>3</span></li>
-    <li><span class="lbl">2. تحديد المشكلة</span><span>4</span></li>
-    <li><span class="lbl">3. وصف العمل</span><span>5</span></li>
+    <li><span class="lbl">1. المقدمة (Introduction)</span><span>3</span></li>
+    <li><span class="lbl">2. بيان المشكلة (Problem Statement)</span><span>4</span></li>
+    <li><span class="lbl">3. وصف العمل (Work Description)</span><span>5</span></li>
     <li><span class="lbl">3.1 البنية التقنية وحدود الطبقات</span><span>6</span></li>
     <li><span class="lbl">3.2 الشاشات والتدفق الوظيفي</span><span>7</span></li>
     <li><span class="lbl">3.3 استراتيجية البيانات والوضع التجريبي</span><span>8</span></li>
     <li><span class="lbl">3.4 الجودة: الاختبارات والتوثيق</span><span>9</span></li>
-    <li><span class="lbl">4. رابط العمل</span><span>10</span></li>
+    <li><span class="lbl">4. رابط العمل (Work Link)</span><span>10</span></li>
     <li><span class="lbl">5. الأدلة المصوّرة</span><span>11</span></li>
     <li><span class="lbl">6. الأدلة التقنية</span><span>17</span></li>
     <li><span class="lbl">7. الحدود المعروفة وما لم يُنفَّذ</span><span>18</span></li>
-    <li><span class="lbl">8. السجل الأسبوعي</span><span>19</span></li>
+    <li><span class="lbl">8. السجل الأسبوعي (قسم ثانوي)</span><span>19</span></li>
     <li><span class="lbl">9. الخاتمة وما بعد التدريب</span><span>20</span></li>
   </ul>
 
@@ -163,7 +163,7 @@
 <!-- ============ 1. INTRO ============ -->
 <section class="page">
   <div class="kicker">1</div>
-  <h2>المقدمة</h2>
+  <h2>المقدمة (Introduction)</h2>
   <p class="lead">
     «وِصال» منصة مجتمعية تجيب سؤالاً واحداً يتكرر يومياً في غزة: أين أستطيع أن أجلس
     وأدرس أو أعمل الآن، بإنترنت يعمل، ومقبس كهرباء، وهدوء نسبي؟
@@ -195,7 +195,7 @@
 <!-- ============ 2. PROBLEM ============ -->
 <section class="page">
   <div class="kicker">2</div>
-  <h2>تحديد المشكلة</h2>
+  <h2>بيان المشكلة (Problem Statement)</h2>
   <p>
     معلومات الأماكن الصالحة للدراسة موجودة اليوم، لكنها موزّعة ومتعارضة وقديمة:
     منشور في مجموعة، تعليق عند صديق، أو معلومة صحيحة قبل أسبوعين. من يصل إلى المكان
@@ -232,7 +232,7 @@
 <!-- ============ 3. WORK ============ -->
 <section class="page">
   <div class="kicker">3</div>
-  <h2>وصف العمل</h2>
+  <h2>وصف العمل (Work Description)</h2>
   <p>
     تطبيق أندرويد أصلي، مكتوب بالكامل بـ Kotlin وواجهة Jetpack Compose، بنحو
     8,000 سطر موزّعة على 33 ملفاً، ويستهدف Android 7.0 فأحدث (minSdk 24) مع بناء
@@ -244,6 +244,7 @@
     <tr><th>البناء</th><td>Gradle 8.13 · AGP 8.13.2 · JDK 17 · coreLibraryDesugaring</td></tr>
     <tr><th>الشبكة</th><td>OkHttp 4.12 · Gson 2.11 · تغليف موحّد للاستجابات وأخطاء عربية</td></tr>
     <tr><th>الصور</th><td>Coil 2.5</td></tr>
+    <tr><th>التخزين المحلي</th><td>Room 2.8 (KSP) خلف واجهة <code>PlaceCache</code></td></tr>
     <tr><th>الخطوط</th><td>IBM Plex Sans Arabic مضمّن في التطبيق (4 أوزان)</td></tr>
     <tr><th>العرض</th><td>RTL إجباري · وضع فاتح وداكن · قابل للاستخدام على 360dp</td></tr>
     <tr><th>الحزمة</th><td><code>ps.wisal.app</code></td></tr>
@@ -280,9 +281,10 @@ UI (Compose)  ──▶  WisalViewModel  ──▶  WisalRepository  ──▶  
         شاشات) ولا تحتاج تبعية إضافية.</li>
   </ul>
   <div class="note">
-    قرار واعٍ: لا DAO ولا قاعدة بيانات محلية في النسخة الحالية. النقطة التي توقف عندها
-    العمل موثّقة في <code>docs/ARCHITECTURE.md</code> مع سبب التوقف وما الذي سيُضاف
-    أولاً (تخزين مؤقت بـ Room).
+    التخزين المحلي (Room) خلف واجهة <code>PlaceCache</code> لا خلف الشاشات: المفضلة
+    والمساهمات وحالة الأماكن تبقى بعد إغلاق التطبيق. أما قراءة أماكن الوضع الحقيقي من
+    الكاش فمؤجّلة عمداً حتى يظهر تنبيه «بيانات محفوظة» — عرض حالة قديمة كأنها حالية
+    يخالف مبدأ المشروع. التفصيل في <code>docs/ARCHITECTURE.md</code>.
   </div>
 
   <div class="pfoot"><span>وِصال — ملف الإنجاز</span><span class="num"></span></div>
@@ -380,16 +382,21 @@ UI (Compose)  ──▶  WisalViewModel  ──▶  WisalRepository  ──▶  
 <!-- ============ 4. LINK ============ -->
 <section class="page">
   <div class="kicker">4</div>
-  <h2>رابط العمل</h2>
+  <h2>رابط العمل (Work Link)</h2>
   <p>
-    الرابط الذي سيفتحه المشرف يجب أن يعمل خارج حسابي: مستودع عام أو مجلد مشترك
-    بصلاحية قراءة. يُختبر في نافذة تصفّح خاصة قبل كتابته هنا.
+    الرابط الذي سيفتحه المشرف مباشرة: Google Drive أو استضافة عامة، وبصلاحية قراءة
+    تعمل خارج حسابي. يُختبر في نافذة تصفّح خاصة قبل كتابته هنا.
   </p>
   <table class="data">
+    <tr><th>مكان الاستضافة</th><td><span class="tag">⚠ غير مؤكد</span> يُحدَّد بعد قرار هشام: Drive أم استضافة أخرى</td></tr>
     <tr><th>المستودع</th><td><span class="tag">⚠ غير مؤكد</span> <span class="blank">&nbsp;</span></td></tr>
     <tr><th>حزمة التطبيق (APK)</th><td><span class="tag">⚠ غير مؤكد</span> رابط تنزيل يُضاف بعد رفعه</td></tr>
     <tr><th>تحقّق الرابط</th><td>لم يُختبر بعد في نافذة خاصة</td></tr>
   </table>
+  <div class="note">
+    يُستكمل الرابط في هذا الجدول بعد أن يقرّر هشام مكان الاستضافة. الخانات الأربع
+    أعلاه جاهزة للكتابة، ولم يُكتب فيها شيء بعد تجنّباً لرابط غير مُتحقَّق منه.
+  </div>
   <div class="note warn">
     لا يُكتب رابط لم يُفتح فعلياً بصلاحية عامة. الرابط المكسور في ملف التسليم أسوأ من
     رابط مؤجَّل.
@@ -502,7 +509,12 @@ app/build/outputs/apk/debug/app-debug.apk   (14,387 KB, debug build)</pre>
 <!-- ============ 8. WEEKLY LOG ============ -->
 <section class="page">
   <div class="kicker">8</div>
-  <h2>السجل الأسبوعي</h2>
+  <h2>السجل الأسبوعي (قسم ثانوي)</h2>
+  <p>
+    هذا القسم ملحق لا جوهر: القسم الرئيسي في هذا الملف هو توثيق العمل والأدلة
+    (الفصلان 3 و5 و6). المتطلب الرسمي ينص أن ملفاً يقتصر على رصد يوميات التدريب
+    غير مقبول، لذلك لا يُبنى الملف على هذا الجدول ولا يُعتمد عليه كدليل إنجاز.
+  </p>
   <div class="note warn">
     <span class="tag">⚠ غير مؤكد</span>
     يُملأ هذا الجدول من بيانات هشام الفعلية فقط: التاريخ، الساعات، وما أُنجز.
@@ -534,7 +546,7 @@ app/build/outputs/apk/debug/app-debug.apk   (14,387 KB, debug build)</pre>
   </p>
   <h3>الخطوات التالية بالترتيب</h3>
   <ol>
-    <li>تخزين مؤقت محلي (Room): قراءة فورية بلا شبكة، ومفضلة تبقى بعد إغلاق التطبيق.</li>
+    <li>عرض الأماكن المحفوظة في الوضع الحقيقي مع تنبيه «بيانات محفوظة» ووقت آخر تحديث.</li>
     <li>إصلاح الجلسة: انتهاء صلاحية الرمز يعيد المستخدم إلى شاشة الدخول برسالة عربية.</li>
     <li>ترقيم الصفحات وسحب للتحديث على الرئيسية والمفضلة.</li>
     <li>اختبار واجهة آلي صغير للتدفق الأساسي.</li>
