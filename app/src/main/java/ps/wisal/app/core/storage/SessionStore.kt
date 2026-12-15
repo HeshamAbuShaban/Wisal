@@ -5,6 +5,17 @@ import com.google.gson.Gson
 import ps.wisal.app.core.model.User
 
 /**
+ * The token surface [ps.wisal.app.core.network.ApiClient] needs. Keeping it an
+ * interface lets network tests run on the JVM with an in-memory fake instead of
+ * SharedPreferences.
+ */
+interface TokenStore {
+    val accessToken: String?
+    val refreshToken: String?
+    fun saveTokens(accessToken: String, refreshToken: String?)
+}
+
+/**
  * Small, synchronous session store. Tokens are kept in private SharedPreferences
  * for the starter. Before a production release, move them to
  * EncryptedSharedPreferences or a Keystore-backed DataStore.
@@ -12,13 +23,13 @@ import ps.wisal.app.core.model.User
 class SessionStore(
     context: Context,
     private val gson: Gson = Gson(),
-) {
+) : TokenStore {
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    val accessToken: String?
+    override val accessToken: String?
         get() = prefs.getString(KEY_ACCESS_TOKEN, null)
 
-    val refreshToken: String?
+    override val refreshToken: String?
         get() = prefs.getString(KEY_REFRESH_TOKEN, null)
 
     val hasSession: Boolean
@@ -37,7 +48,7 @@ class SessionStore(
             .apply()
     }
 
-    fun saveTokens(accessToken: String, refreshToken: String?) {
+    override fun saveTokens(accessToken: String, refreshToken: String?) {
         prefs.edit()
             .putString(KEY_ACCESS_TOKEN, accessToken)
             .putString(KEY_REFRESH_TOKEN, refreshToken)

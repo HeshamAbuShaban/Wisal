@@ -15,6 +15,7 @@ import ps.wisal.app.core.model.User
 import ps.wisal.app.core.model.applyFilters
 import ps.wisal.app.core.network.ApiClient
 import ps.wisal.app.core.network.ApiException
+import ps.wisal.app.core.network.SessionExpiredException
 import ps.wisal.app.core.network.dto.ReviewRequest
 import ps.wisal.app.core.network.dto.StatusReportRequest
 import ps.wisal.app.core.network.toContribution
@@ -130,6 +131,9 @@ class RemoteWisalRepository(
             cache.saveFavorites(remote.getOrThrow())
             return remote
         }
+        // An expired session is not a network problem: let it reach the ViewModel
+        // so the user is sent back to Auth instead of silently seeing old data.
+        if (remote.exceptionOrNull() is SessionExpiredException) return remote
         val cached = cache.favorites().sortedBy { it.distanceMeters ?: Int.MAX_VALUE }
         return if (cached.isEmpty()) remote else Result.success(cached)
     }

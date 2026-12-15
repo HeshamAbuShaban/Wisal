@@ -20,6 +20,7 @@ import ps.wisal.app.core.model.StatusValue
 import ps.wisal.app.core.model.User
 import ps.wisal.app.core.model.UserStats
 import ps.wisal.app.core.network.ApiException
+import ps.wisal.app.core.network.SessionExpiredException
 import ps.wisal.app.data.WisalRepository
 import ps.wisal.app.ui.navigation.MainTab
 import ps.wisal.app.ui.navigation.Screen
@@ -300,6 +301,7 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
                     loadProfile()
                 }
                 .onFailure { error ->
+                    if (expireIfNeeded(error)) return@onFailure
                     _ui.update { current ->
                         current.copy(
                             places = current.places.map {
@@ -338,6 +340,7 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
                     loadProfile()
                 }
                 .onFailure { error ->
+                    if (expireIfNeeded(error)) return@onFailure
                     _ui.update {
                         it.copy(submitting = false, error = error.userMessage())
                     }
@@ -367,6 +370,7 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
                     loadProfile()
                 }
                 .onFailure { error ->
+                    if (expireIfNeeded(error)) return@onFailure
                     _ui.update {
                         it.copy(submitting = false, error = error.userMessage())
                     }
@@ -392,6 +396,7 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
                     loadProfile()
                 }
                 .onFailure { error ->
+                    if (expireIfNeeded(error)) return@onFailure
                     _ui.update {
                         it.copy(submitting = false, error = error.userMessage())
                     }
@@ -416,6 +421,7 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
                     loadProfile()
                 }
                 .onFailure { error ->
+                    if (expireIfNeeded(error)) return@onFailure
                     _ui.update {
                         it.copy(submitting = false, error = error.userMessage())
                     }
@@ -514,6 +520,7 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
                 .onFailure { error ->
+                    if (expireIfNeeded(error)) return@onFailure
                     _ui.update {
                         it.copy(
                             loading = false,
@@ -537,7 +544,8 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
                         )
                     }
                 }
-                .onFailure {
+                .onFailure { error ->
+                    if (expireIfNeeded(error)) return@onFailure
                     _ui.update { it.copy(favoritesLoading = false) }
                 }
         }
@@ -549,6 +557,9 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
             repository.contributions()
                 .onSuccess { contributions ->
                     _ui.update { it.copy(contributions = contributions) }
+                }
+                .onFailure { error ->
+                    expireIfNeeded(error)
                 }
         }
     }
@@ -567,7 +578,8 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
                         )
                     }
                 }
-                .onFailure {
+                .onFailure { error ->
+                    if (expireIfNeeded(error)) return@onFailure
                     _ui.update { it.copy(profileLoading = false) }
                 }
         }
@@ -586,6 +598,7 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
                 .onFailure { error ->
+                    if (expireIfNeeded(error)) return@onFailure
                     _ui.update {
                         it.copy(
                             detailLoading = false,
@@ -602,6 +615,9 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
             repository.reviews(placeId)
                 .onSuccess { reviews ->
                     _ui.update { it.copy(reviews = reviews) }
+                }
+                .onFailure { error ->
+                    expireIfNeeded(error)
                 }
         }
     }
@@ -652,6 +668,7 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun showError(error: Throwable) {
+        if (expireIfNeeded(error)) return
         _ui.update {
             it.copy(
                 submitting = false,
@@ -659,6 +676,23 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
                 error = error.userMessage(),
             )
         }
+    }
+
+    /**
+     * Handles [SessionExpiredException] once: clears tokens and user, returns to
+     * Auth and shows the Arabic message through `lastMessage`. Any later failure
+     * sees a logged-out state and does nothing.
+     */
+    private fun expireIfNeeded(error: Throwable): Boolean {
+        if (error !is SessionExpiredException) return false
+        val current = _ui.value
+        val next = SessionExpiry.apply(
+            state = current,
+            areas = container.repository(current.demoMode).areas,
+            clearSession = sessionStore::clear,
+        )
+        if (next !== current) _ui.value = next
+        return true
     }
 
     private fun Throwable.userMessage(): String = when (this) {

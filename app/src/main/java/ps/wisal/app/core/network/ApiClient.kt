@@ -37,17 +37,28 @@ import ps.wisal.app.core.network.dto.StatusReportDataDto
 import ps.wisal.app.core.network.dto.StatusReportRequest
 import ps.wisal.app.core.network.dto.SuggestPlaceDataDto
 import ps.wisal.app.core.network.dto.SuggestPlaceRequest
-import ps.wisal.app.core.storage.SessionStore
+import ps.wisal.app.core.storage.TokenStore
 
-class ApiException(
+open class ApiException(
     val code: String,
     override val message: String,
     val httpStatus: Int? = null,
 ) : Exception(message)
 
+/**
+ * The session can no longer be repaired: the refresh token was rejected, the
+ * refresh call failed, or its answer could not be read. The UI must clear the
+ * session and send the user back to Auth.
+ */
+class SessionExpiredException : ApiException(
+    code = "SESSION_EXPIRED",
+    message = "انتهت صلاحية الجلسة. سجّل الدخول من جديد.",
+    httpStatus = 401,
+)
+
 class ApiClient(
     baseUrl: String,
-    private val sessionStore: SessionStore,
+    private val sessionStore: TokenStore,
     private val gson: Gson = GsonBuilder().create(),
     private val client: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
@@ -186,16 +197,24 @@ class ApiClient(
         withContext(Dispatchers.IO) {
             var response = perform(builder())
             if (response.code == 401) {
-                val refreshed = refreshTokensBlocking()
-                if (refreshed) {
-                    response = perform(builder())
-                }
+                if (!refreshTokensBlocking()) throw SessionExpiredException()
+                response = perform(builder())
+                if (response.code == 401) throw SessionExpiredException()
             }
             parse(response, type)
         }
 
+    /**
+     * Refreshes the session. Any failure (missing refresh token, network error,
+     * non-2xx answer, unparseable body, missing access token) returns false so
+     * the caller can surface [SessionExpiredException] instead of a generic error.
+     */
     private fun refreshTokensBlocking(): Boolean = synchronized(refreshLock) {
-        val refreshToken = sessionStore.refreshToken ?: return@synchronized false
+        runCatching { refreshTokensLocked() }.getOrDefault(false)
+    }
+
+    private fun refreshTokensLocked(): Boolean {
+        val refreshToken = sessionStore.refreshToken ?: return false
         val response = perform(
             buildRequest(
                 method = "POST",
@@ -204,7 +223,7 @@ class ApiClient(
                 auth = false,
             ),
         )
-        if (response.code !in 200..299) return@synchronized false
+        if (response.code !in 200..299) return false
 
         val envelope = runCatching {
             @Suppress("UNCHECKED_CAST")
@@ -212,12 +231,12 @@ class ApiClient(
                 response.body,
                 envelopeType(AuthDataDto::class.java),
             ) as? ApiEnvelope<AuthDataDto>
-        }.getOrNull() ?: return@synchronized false
+        }.getOrNull() ?: return false
 
-        val tokens = envelope.data?.tokens ?: return@synchronized false
-        val accessToken = tokens.accessToken ?: return@synchronized false
+        val tokens = envelope.data?.tokens ?: return false
+        val accessToken = tokens.accessToken ?: return false
         sessionStore.saveTokens(accessToken, tokens.refreshToken ?: refreshToken)
-        true
+        return true
     }
 
     private fun buildRequest(

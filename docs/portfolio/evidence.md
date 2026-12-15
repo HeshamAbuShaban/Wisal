@@ -61,6 +61,62 @@ above shows `database: connected` and a successful `/places` response.
 
 ---
 
+## 2026-12-16 — build, tests, backend (after session hardening)
+
+### Build + unit tests
+
+Command (repo root):
+
+```
+./gradlew testDebugUnitTest assembleDebug
+```
+
+Result:
+
+```
+BUILD SUCCESSFUL in 2m 10s
+48 actionable tasks: 11 executed, 37 up-to-date
+```
+
+Test result XML (`app/build/test-results/testDebugUnitTest/`), aggregated:
+
+| Metric | Value |
+|---|---|
+| tests | 41 |
+| failures + errors | 0 |
+| skipped | 0 |
+
+Test classes (8 files, all passing):
+
+- `core/model/ModelsTest` — Arabic normalization, filters, staleness rules (6)
+- `core/util/TimeTextTest` — Arabic time plurals (6)
+- `core/network/MappersTest` — defensive DTO → domain mapping (5)
+- `core/network/SessionRefreshTest` — refresh failure → `SessionExpiredException`; successful refresh retries (6)
+- `core/storage/cache/CacheMappersTest` — cache row ↔ domain round trips (5)
+- `data/DemoWisalRepositoryTest` — demo repository mutations (5)
+- `data/DemoCachePersistenceTest` — demo favorites/contributions survive restart (4)
+- `ui/SessionExpiryTest` — expiry transition to Auth with message once; no-op when logged out/demo (4)
+
+### APK
+
+| Item | Value |
+|---|---|
+| Path | `app/build/outputs/apk/debug/app-debug.apk` |
+| Size | 19,710,202 bytes (≈ 19.2 MB) |
+| Variant | debug, debug signing |
+| minSdk / target | 24 / 36 |
+
+### Backend snapshot
+
+| Endpoint | Result (2026-12-16) |
+|---|---|
+| `GET https://wisal.midad.xyz/api/v1/health` | HTTP 503, `status: degraded`, `database: disconnected`, `version: 1.0.0` |
+
+**Consequence:** real-mode flows remain ⚠️ UNVERIFIED. The new session-expiry path is covered by
+unit tests against a fake network only; it has not been run on a device or against the server.
+
+---
+
 ## Verified runtime evidence (from the previous work session)
 
 - Demo flow exercised end to end on an emulator (API 36), no crash:

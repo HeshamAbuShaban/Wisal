@@ -71,6 +71,19 @@ Single-activity, single-ViewModel, one immutable UI state. No Navigation Compose
 ## Network layer
 
 - `ApiClient` builds URLs, attaches Bearer tokens, retries once after `/auth/refresh` on 401.
+- If the refresh cannot repair the session (401/any non-2xx, network error, unparseable body,
+  or no refresh token), `ApiClient` throws `SessionExpiredException` (an `ApiException` with
+  code `SESSION_EXPIRED`) instead of a generic error. A second 401 after a successful refresh
+  is treated the same way.
+- `WisalViewModel` handles `SessionExpiredException` in one place (`expireIfNeeded`): it clears
+  `SessionStore` (tokens + user), resets to `Screen.Auth`, and shows
+  «انتهت صلاحية الجلسة. سجّل الدخول من جديد.» once via `lastMessage`. The transition itself is
+  the pure `SessionExpiry.apply` so it is unit-testable without Android. A logged-out or demo
+  state is a no-op, so repeated failures cannot loop or re-show the message.
+- `RemoteWisalRepository.favorites()` does not fall back to the cache on `SessionExpiredException`;
+  an expired session must reach the ViewModel instead of showing stale data.
+- `ApiClient` depends on the `TokenStore` interface (implemented by `SessionStore`) so refresh
+  tests run with an in-memory fake and a fake OkHttp interceptor.
 - Envelope parsing is generic: `ApiEnvelope<T>`.
 - `parseError` extracts `error.code` / `error.message`, else falls back to Arabic status messages.
 - Timeouts: 15 s connect, 25 s read/write.
@@ -117,6 +130,10 @@ Unit tests cover:
 - demo repository favorites, status, reviews, suggestions
 - cache row ↔ domain round trips, nullable fields, unknown enum fallbacks
 - demo favorites/contributions surviving a new repository instance over the same cache (restart)
+- token refresh failures (401, network error, unparseable body, missing token) surfacing as
+  `SessionExpiredException`, and a successful refresh saving tokens and retrying the request
+- the session-expiry state transition: session cleared, Auth screen, message shown once, no-op
+  when logged out or in demo mode
 
 Instrumentation/UI tests are not written yet. The schematic map and Compose screens are verified manually.
 
@@ -125,9 +142,8 @@ Instrumentation/UI tests are not written yet. The schematic map and Compose scre
 1. Remote places/statuses are cached but not read back yet: offline remote mode still shows an error
    instead of labelled cached data (needs the "بيانات محفوظة" banner).
 2. Remote mode has not been exercised against a healthy database.
-3. Session refresh failure does not force logout/redirect yet.
-4. No pagination UI; the API cursor is ignored after the first page.
-5. Status/review submissions use the same 1–5 rating for all sub-scores.
-6. Map coordinates are approximated; no geocoding or user location permission.
-7. Manual navigation lacks deep links and saved state.
-8. Only debug signing is configured; release hardening/minify is pending.
+3. No pagination UI; the API cursor is ignored after the first page.
+4. Status/review submissions use the same 1–5 rating for all sub-scores.
+5. Map coordinates are approximated; no geocoding or user location permission.
+6. Manual navigation lacks deep links and saved state.
+7. Only debug signing is configured; release hardening/minify is pending.
