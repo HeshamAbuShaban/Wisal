@@ -433,6 +433,10 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
         _ui.update { it.copy(lastMessage = null) }
     }
 
+    fun dismissCachedBanner() {
+        _ui.update { it.copy(cachedBannerDismissed = true) }
+    }
+
     fun clearError() {
         _ui.update { it.copy(error = null) }
     }
@@ -507,6 +511,7 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
             }
             repository.loadPlaces(_ui.value.filters)
                 .onSuccess { places ->
+                    val fromCache = repository.lastPlacesFromCache
                     _ui.update { current ->
                         val selected = current.selectedPlace?.let { previous ->
                             places.firstOrNull { it.id == previous.id } ?: previous
@@ -516,6 +521,12 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
                             selectedPlace = selected,
                             loading = false,
                             error = null,
+                            placesFromCache = fromCache,
+                            cachedBannerDismissed = if (fromCache) {
+                                current.cachedBannerDismissed
+                            } else {
+                                false
+                            },
                         )
                     }
                 }
@@ -524,6 +535,7 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
                     _ui.update {
                         it.copy(
                             loading = false,
+                            placesFromCache = false,
                             error = error.userMessage(),
                         )
                     }
@@ -590,10 +602,17 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
             _ui.update { it.copy(detailLoading = true, error = null) }
             repository.getPlace(placeId)
                 .onSuccess { place ->
+                    val fromCache = repository.lastPlaceFromCache
                     _ui.update {
                         it.copy(
                             selectedPlace = place,
                             detailLoading = false,
+                            placeDetailFromCache = fromCache,
+                            cachedBannerDismissed = if (fromCache) {
+                                it.cachedBannerDismissed
+                            } else {
+                                false
+                            },
                         )
                     }
                 }
@@ -602,6 +621,7 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
                     _ui.update {
                         it.copy(
                             detailLoading = false,
+                            placeDetailFromCache = false,
                             error = error.userMessage(),
                         )
                     }

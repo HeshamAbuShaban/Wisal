@@ -112,8 +112,54 @@ Test classes (8 files, all passing):
 |---|---|
 | `GET https://wisal.midad.xyz/api/v1/health` | HTTP 503, `status: degraded`, `database: disconnected`, `version: 1.0.0` |
 
-**Consequence:** real-mode flows remain ⚠️ UNVERIFIED. The new session-expiry path is covered by
+**Consequence:** real-mode flows remain ⚠️ UNVERIFIED. The session-expiry path is covered by
 unit tests against a fake network only; it has not been run on a device or against the server.
+
+---
+
+## 2026-12-16 — build, tests, backend (after «بيانات محفوظة» cached-places banner)
+
+### Build + unit tests
+
+Command (repo root):
+
+```
+./gradlew testDebugUnitTest assembleDebug
+```
+
+Result: `BUILD SUCCESSFUL` (exit code 0).
+
+Test result XML (`app/build/test-results/testDebugUnitTest/`), aggregated:
+
+| Metric | Value |
+|---|---|
+| tests | 54 |
+| failures + errors | 0 |
+| skipped | 0 |
+
+New test classes (all passing):
+
+- `data/CacheFallbackTest` — network success, failure with cache, failure without cache, expired session never falls back (4)
+- `data/RemoteCacheFallbackTest` — fake offline network: saved places/detail served and flagged, no cache → error, expired session not hidden by saved data (4)
+- `ui/CachedDataBannerTest` — shown only in real mode after a cached answer, hidden on fresh data, hidden after dismissal, never in demo mode (5)
+
+### APK
+
+| Item | Value |
+|---|---|
+| Path | `app/build/outputs/apk/debug/app-debug.apk` |
+| Size | 19,710,202 bytes (≈ 19.2 MB) |
+| Variant | debug, debug signing |
+
+### Backend snapshot
+
+| Endpoint | Result (2026-12-16 01:13 UTC) |
+|---|---|
+| `GET https://wisal.midad.xyz/api/v1/health` | HTTP 503, `status: degraded`, `database: disconnected`, `version: 1.0.0` |
+
+**Consequence:** real-mode flows remain ⚠️ UNVERIFIED. The cache fallback and the banner are covered
+by unit tests against a fake offline network only; the banner has not been seen on a device,
+because the backend database is still disconnected.
 
 ---
 

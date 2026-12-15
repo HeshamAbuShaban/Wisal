@@ -111,6 +111,7 @@ fun WisalApp(viewModel: WisalViewModel = viewModel()) {
                         onServiceToggle = viewModel::onServiceToggle,
                         onRefresh = viewModel::refresh,
                         onContribute = viewModel::openContribute,
+                        onDismissCachedBanner = viewModel::dismissCachedBanner,
                     )
 
                     Screen.Map -> MapScreen(
@@ -151,6 +152,7 @@ fun WisalApp(viewModel: WisalViewModel = viewModel()) {
                         onConfirmStatus = viewModel::confirmStatus,
                         onSubmitStatus = viewModel::submitStatus,
                         onSubmitReview = viewModel::submitReview,
+                        onDismissCachedBanner = viewModel::dismissCachedBanner,
                     )
 
                     Screen.Auth -> Unit

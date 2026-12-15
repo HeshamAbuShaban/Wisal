@@ -15,6 +15,15 @@ interface TokenStore {
     fun saveTokens(accessToken: String, refreshToken: String?)
 }
 
+/** The session surface the repositories need; fakeable on the JVM. */
+interface SessionHandle : TokenStore {
+    val hasSession: Boolean
+    fun currentUser(): User?
+    fun save(user: User, accessToken: String, refreshToken: String?)
+    fun saveUser(user: User)
+    fun clear()
+}
+
 /**
  * Small, synchronous session store. Tokens are kept in private SharedPreferences
  * for the starter. Before a production release, move them to
@@ -23,7 +32,7 @@ interface TokenStore {
 class SessionStore(
     context: Context,
     private val gson: Gson = Gson(),
-) : TokenStore {
+) : SessionHandle {
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     override val accessToken: String?
@@ -32,15 +41,15 @@ class SessionStore(
     override val refreshToken: String?
         get() = prefs.getString(KEY_REFRESH_TOKEN, null)
 
-    val hasSession: Boolean
+    override val hasSession: Boolean
         get() = !accessToken.isNullOrBlank()
 
-    fun currentUser(): User? =
+    override fun currentUser(): User? =
         prefs.getString(KEY_USER, null)?.let { raw ->
             runCatching { gson.fromJson(raw, User::class.java) }.getOrNull()
         }
 
-    fun save(user: User, accessToken: String, refreshToken: String?) {
+    override fun save(user: User, accessToken: String, refreshToken: String?) {
         prefs.edit()
             .putString(KEY_ACCESS_TOKEN, accessToken)
             .putString(KEY_REFRESH_TOKEN, refreshToken)
@@ -55,11 +64,11 @@ class SessionStore(
             .apply()
     }
 
-    fun saveUser(user: User) {
+    override fun saveUser(user: User) {
         prefs.edit().putString(KEY_USER, gson.toJson(user)).apply()
     }
 
-    fun clear() {
+    override fun clear() {
         prefs.edit().clear().apply()
     }
 

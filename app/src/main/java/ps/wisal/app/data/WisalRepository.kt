@@ -21,6 +21,15 @@ interface WisalRepository {
 
     suspend fun loadPlaces(filters: PlaceFilters): Result<List<Place>>
     suspend fun getPlace(id: String): Result<Place>
+
+    /**
+     * True when the latest [loadPlaces] answer was served from the local cache
+     * after a network failure. Demo and uncached answers keep it false.
+     */
+    val lastPlacesFromCache: Boolean get() = false
+
+    /** True when the latest [getPlace] answer came from the local cache. */
+    val lastPlaceFromCache: Boolean get() = false
     suspend fun favorites(): Result<List<Place>>
     suspend fun setFavorite(id: String, favorite: Boolean): Result<Boolean>
 

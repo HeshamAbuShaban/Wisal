@@ -21,17 +21,25 @@ import ps.wisal.app.core.network.dto.StatusReportRequest
 import ps.wisal.app.core.network.toContribution
 import ps.wisal.app.core.network.toDomain
 import ps.wisal.app.core.network.toRequest
-import ps.wisal.app.core.storage.SessionStore
+import ps.wisal.app.core.storage.SessionHandle
 
 class RemoteWisalRepository(
     private val api: ApiClient,
-    private val sessionStore: SessionStore,
+    private val sessionStore: SessionHandle,
     private val cache: PlaceCache = InMemoryPlaceCache(),
 ) : WisalRepository {
     override val areas: List<GazaArea> = DemoData.gazaAreas
 
     private val favoriteIds = mutableSetOf<String>()
     private var favoritesLoaded = false
+
+    @Volatile
+    override var lastPlacesFromCache: Boolean = false
+        private set
+
+    @Volatile
+    override var lastPlaceFromCache: Boolean = false
+        private set
 
     override suspend fun health(): Result<Health> = runApi {
         val data = api.health()
@@ -87,29 +95,60 @@ class RemoteWisalRepository(
         return Result.success(Unit)
     }
 
-    override suspend fun loadPlaces(filters: PlaceFilters): Result<List<Place>> = runApi {
-        ensureFavorites()
-        val page = api.places(
-            query = filters.query,
-            category = filters.category?.apiValue,
-            area = filters.area,
-            service = filters.services.firstOrNull()?.apiKey,
-            availableNow = filters.availableNow,
-        )
-        val result = page.items.orEmpty()
-            .map { dto -> dto.toDomain(isFavorite = dto.id?.let { it in favoriteIds } == true) }
+    override suspend fun loadPlaces(filters: PlaceFilters): Result<List<Place>> {
+        lastPlacesFromCache = false
+        val remote = runApi {
+            ensureFavorites()
+            val page = api.places(
+                query = filters.query,
+                category = filters.category?.apiValue,
+                area = filters.area,
+                service = filters.services.firstOrNull()?.apiKey,
+                availableNow = filters.availableNow,
+            )
+            val result = page.items.orEmpty()
+                .map { dto -> dto.toDomain(isFavorite = dto.id?.let { it in favoriteIds } == true) }
+                .applyFilters(filters)
+                .sortedWith(
+                    compareBy<Place> { it.distanceMeters ?: Int.MAX_VALUE }
+                        .thenByDescending { it.rating.average },
+                )
+            cache.savePlaces(result)
+            result
+        }
+        if (remote.isSuccess) return remote
+
+        val cached = cache.places()
             .applyFilters(filters)
             .sortedWith(
                 compareBy<Place> { it.distanceMeters ?: Int.MAX_VALUE }
                     .thenByDescending { it.rating.average },
             )
-        cache.savePlaces(result)
-        result
+        return when (CacheFallback.decide(remote.exceptionOrNull(), cached)) {
+            CacheFallback.Decision.CACHE -> {
+                lastPlacesFromCache = true
+                Result.success(cached)
+            }
+            else -> remote
+        }
     }
 
-    override suspend fun getPlace(id: String): Result<Place> = runApi {
-        ensureFavorites()
-        fetchPlace(id)
+    override suspend fun getPlace(id: String): Result<Place> {
+        lastPlaceFromCache = false
+        val remote = runApi {
+            ensureFavorites()
+            fetchPlace(id)
+        }
+        if (remote.isSuccess) return remote
+
+        val cached = cache.places().firstOrNull { it.id == id }
+        val fallback = CacheFallback.decide(remote.exceptionOrNull(), listOfNotNull(cached))
+        return if (fallback == CacheFallback.Decision.CACHE && cached != null) {
+            lastPlaceFromCache = true
+            Result.success(cached)
+        } else {
+            remote
+        }
     }
 
     override suspend fun favorites(): Result<List<Place>> {

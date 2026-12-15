@@ -46,8 +46,10 @@ import ps.wisal.app.core.model.Service
 import ps.wisal.app.core.model.StatusValue
 import ps.wisal.app.core.util.relativeTimeAr
 import ps.wisal.app.core.util.placesCountText
+import ps.wisal.app.ui.CachedDataBanner
 import ps.wisal.app.ui.WisalUiState
 import ps.wisal.app.ui.components.DemoBadge
+import ps.wisal.app.ui.components.InfoBanner
 import ps.wisal.app.ui.components.EmptyState
 import ps.wisal.app.ui.components.ErrorCard
 import ps.wisal.app.ui.components.PlaceCard
@@ -70,6 +72,7 @@ fun HomeScreen(
     onServiceToggle: (Service) -> Unit,
     onRefresh: () -> Unit,
     onContribute: () -> Unit,
+    onDismissCachedBanner: () -> Unit,
 ) {
     val places = state.places
     val availableNow = remember(places) {
@@ -98,6 +101,19 @@ fun HomeScreen(
                 onRefresh = onRefresh,
                 onContribute = onContribute,
             )
+        }
+
+        if (CachedDataBanner.forPlaces(state)) {
+            item {
+                InfoBanner(
+                    title = CachedDataBanner.TITLE,
+                    message = CachedDataBanner.MESSAGE,
+                    actionLabel = "إعادة المحاولة",
+                    onAction = onRefresh,
+                    onDismiss = onDismissCachedBanner,
+                    modifier = Modifier.padding(horizontal = Spacing.screenHorizontal),
+                )
+            }
         }
 
         item {

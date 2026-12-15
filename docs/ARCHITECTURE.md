@@ -46,12 +46,16 @@ Single-activity, single-ViewModel, one immutable UI state. No Navigation Compose
   (favorites, status reports, reviews, suggestions) go through the cache, so they survive process death.
   The seed guard is "cache has places", not "cache has favorites" — a user who removed every favorite
   must not get the demo favorites back on next launch.
-- **Remote mode writes through, and only favorites read back.** Successful place and favorite loads are
-  saved; a favorite toggle updates the cached row so the next load reflects it.
-- **Places and live statuses are deliberately never served from cache in remote mode.** The app's whole
-  promise is that a displayed status is a checked one; showing a cached status as current would need a
-  "بيانات محفوظة" banner first. That banner plus a stale-aware read path is the next increment, and
-  until it exists the list stays network-or-error.
+- **Remote mode writes through and reads back only after a failed read.** Successful place and favorite
+  loads are saved; a favorite toggle updates the cached row so the next load reflects it.
+- **Cached places and detail are labelled.** When a remote read fails (any failure except
+  `SessionExpiredException`) and the cache has data, `loadPlaces`/`getPlace` return the saved copy and
+  set `lastPlacesFromCache` / `lastPlaceFromCache`. The pure `CacheFallback.decide` holds the rule.
+  With no saved copy the error surfaces as before. An expired session never falls back.
+- **«بيانات محفوظة» banner.** The ViewModel copies the flags into `placesFromCache` /
+  `placeDetailFromCache`; `CachedDataBanner` (pure) decides visibility: real mode only, hidden after
+  dismissal, reset by the next fresh network answer. Home and Detail show a dismissible `InfoBanner`
+  with «إعادة المحاولة». Demo mode never shows it.
 - Room rows are flat snapshots, not normalised tables: the cache only rebuilds domain models and is
   never joined on. `CacheMappers.kt` maps enums by their API value and falls back to the same defaults
   as the DTO mappers, so a corrupted or older row cannot crash the app.
@@ -64,6 +68,7 @@ Single-activity, single-ViewModel, one immutable UI state. No Navigation Compose
 - navigation (`screen`, `backStack`)
 - data (`places`, `favorites`, `selectedPlace`, `reviews`, `contributions`, `stats`, `health`)
 - loading flags per area (`loading`, `detailLoading`, `favoritesLoading`, `profileLoading`, `submitting`)
+- cache-banner flags (`placesFromCache`, `placeDetailFromCache`, `cachedBannerDismissed`)
 - filters (`PlaceFilters`) and transient `error` / `lastMessage`
 
 `lastMessage` drives a snackbar and is consumed. `error` stays inline so a failed action does not disappear.
@@ -83,7 +88,8 @@ Single-activity, single-ViewModel, one immutable UI state. No Navigation Compose
 - `RemoteWisalRepository.favorites()` does not fall back to the cache on `SessionExpiredException`;
   an expired session must reach the ViewModel instead of showing stale data.
 - `ApiClient` depends on the `TokenStore` interface (implemented by `SessionStore`) so refresh
-  tests run with an in-memory fake and a fake OkHttp interceptor.
+  tests run with an in-memory fake and a fake OkHttp interceptor. `RemoteWisalRepository` depends on
+  `SessionHandle` (also implemented by `SessionStore`) for the same reason.
 - Envelope parsing is generic: `ApiEnvelope<T>`.
 - `parseError` extracts `error.code` / `error.message`, else falls back to Arabic status messages.
 - Timeouts: 15 s connect, 25 s read/write.
@@ -134,16 +140,18 @@ Unit tests cover:
   `SessionExpiredException`, and a successful refresh saving tokens and retrying the request
 - the session-expiry state transition: session cleared, Auth screen, message shown once, no-op
   when logged out or in demo mode
+- the cache-fallback rule (success, failure with cache, failure without cache, expired session) and
+  the remote repository falling back to saved places/detail from a fake offline network
+- the «بيانات محفوظة» banner rule: shown in real mode after a cached answer, hidden on fresh data,
+  stays hidden after dismissal, never shown in demo mode
 
 Instrumentation/UI tests are not written yet. The schematic map and Compose screens are verified manually.
 
 ## Known technical debt
 
-1. Remote places/statuses are cached but not read back yet: offline remote mode still shows an error
-   instead of labelled cached data (needs the "بيانات محفوظة" banner).
-2. Remote mode has not been exercised against a healthy database.
-3. No pagination UI; the API cursor is ignored after the first page.
-4. Status/review submissions use the same 1–5 rating for all sub-scores.
-5. Map coordinates are approximated; no geocoding or user location permission.
-6. Manual navigation lacks deep links and saved state.
-7. Only debug signing is configured; release hardening/minify is pending.
+1. Remote mode has not been exercised against a healthy database.
+2. No pagination UI; the API cursor is ignored after the first page.
+3. Status/review submissions use the same 1–5 rating for all sub-scores.
+4. Map coordinates are approximated; no geocoding or user location permission.
+5. Manual navigation lacks deep links and saved state.
+6. Only debug signing is configured; release hardening/minify is pending.

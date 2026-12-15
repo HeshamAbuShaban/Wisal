@@ -66,6 +66,7 @@ import ps.wisal.app.core.util.confirmationText
 import ps.wisal.app.core.util.relativeTimeAr
 import ps.wisal.app.core.util.ratingCountText
 import ps.wisal.app.core.util.seatsText
+import ps.wisal.app.ui.CachedDataBanner
 import ps.wisal.app.ui.WisalUiState
 import ps.wisal.app.ui.components.ErrorCard
 import ps.wisal.app.ui.components.FavoriteButton
@@ -91,6 +92,7 @@ fun DetailScreen(
     onConfirmStatus: () -> Unit,
     onSubmitStatus: (StatusValue, StatusValue, Int?, String?) -> Unit,
     onSubmitReview: (Int, String?) -> Unit,
+    onDismissCachedBanner: () -> Unit,
 ) {
     val place = state.selectedPlace
     var showStatusSheet by remember { mutableStateOf(false) }
@@ -136,6 +138,7 @@ fun DetailScreen(
                     onOpenStatusSheet = { showStatusSheet = true },
                     onOpenReviewSheet = { showReviewSheet = true },
                     onToggleFavorite = { onToggleFavorite(place.id) },
+                    onDismissCachedBanner = onDismissCachedBanner,
                 )
 
                 if (showStatusSheet) {
@@ -174,6 +177,7 @@ private fun DetailContent(
     onOpenStatusSheet: () -> Unit,
     onOpenReviewSheet: () -> Unit,
     onToggleFavorite: () -> Unit,
+    onDismissCachedBanner: () -> Unit,
 ) {
     val stale = place.liveStatus.isEffectivelyStale()
 
@@ -182,6 +186,23 @@ private fun DetailContent(
         contentPadding = PaddingValues(bottom = Spacing.xxl),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
+        if (CachedDataBanner.forDetail(state)) {
+            item {
+                InfoBanner(
+                    title = CachedDataBanner.TITLE,
+                    message = CachedDataBanner.MESSAGE,
+                    actionLabel = "إعادة المحاولة",
+                    onAction = onRetry,
+                    onDismiss = onDismissCachedBanner,
+                    modifier = Modifier.padding(
+                        start = Spacing.screenHorizontal,
+                        end = Spacing.screenHorizontal,
+                        top = Spacing.md,
+                    ),
+                )
+            }
+        }
+
         item {
             Box(
                 modifier = Modifier
