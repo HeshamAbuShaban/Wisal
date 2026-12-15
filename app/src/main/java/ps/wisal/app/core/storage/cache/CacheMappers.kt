@@ -1,0 +1,97 @@
+package ps.wisal.app.core.storage.cache
+
+import java.time.Instant
+import ps.wisal.app.core.model.Contribution
+import ps.wisal.app.core.model.ContributionType
+import ps.wisal.app.core.model.LiveStatus
+import ps.wisal.app.core.model.Place
+import ps.wisal.app.core.model.PlaceCategory
+import ps.wisal.app.core.model.Rating
+import ps.wisal.app.core.model.Services
+import ps.wisal.app.core.model.StatusValue
+
+/**
+ * Mapping between domain models and cache rows.
+ *
+ * Enums are stored by their stable API value, never by ordinal or label, so
+ * added enum entries and Arabic copy edits cannot corrupt existing rows.
+ * Missing or unknown values fall back to the same defaults the DTO mappers
+ * use, which keeps a corrupted cache from crashing the app.
+ */
+fun Place.toEntity(cachedAt: Instant = Instant.now()): PlaceEntity = PlaceEntity(
+    id = id,
+    name = name,
+    category = category.apiValue,
+    area = area,
+    landmark = landmark,
+    details = details,
+    latitude = latitude,
+    longitude = longitude,
+    distanceMeters = distanceMeters,
+    internet = services.internet,
+    electricity = services.electricity,
+    charging = services.charging,
+    workspace = services.workspace,
+    statusElectricity = liveStatus.electricity.apiValue,
+    statusInternet = liveStatus.internet.apiValue,
+    availableSeats = liveStatus.availableSeats,
+    reportedAtMillis = liveStatus.reportedAt?.toEpochMilli(),
+    isStale = liveStatus.isStale,
+    confirmations = liveStatus.confirmations,
+    hasConflict = liveStatus.hasConflict,
+    ratingAverage = rating.average,
+    ratingCount = rating.count,
+    primaryPhoto = primaryPhoto,
+    disclaimer = disclaimer,
+    isFavorite = isFavorite,
+    cachedAtMillis = cachedAt.toEpochMilli(),
+)
+
+fun PlaceEntity.toPlace(): Place = Place(
+    id = id,
+    name = name,
+    category = PlaceCategory.fromApi(category),
+    area = area,
+    landmark = landmark,
+    details = details,
+    latitude = latitude,
+    longitude = longitude,
+    distanceMeters = distanceMeters,
+    services = Services(
+        internet = internet,
+        electricity = electricity,
+        charging = charging,
+        workspace = workspace,
+    ),
+    liveStatus = LiveStatus(
+        electricity = StatusValue.fromApi(statusElectricity),
+        internet = StatusValue.fromApi(statusInternet),
+        availableSeats = availableSeats,
+        reportedAt = reportedAtMillis?.let { runCatching { Instant.ofEpochMilli(it) }.getOrNull() },
+        isStale = isStale,
+        confirmations = confirmations,
+        hasConflict = hasConflict,
+    ),
+    rating = Rating(average = ratingAverage, count = ratingCount),
+    primaryPhoto = primaryPhoto,
+    disclaimer = disclaimer,
+    isFavorite = isFavorite,
+)
+
+fun Contribution.toEntity(): ContributionEntity = ContributionEntity(
+    id = id,
+    type = type.name,
+    title = title,
+    subtitle = subtitle,
+    status = status,
+    createdAtMillis = createdAt?.toEpochMilli(),
+)
+
+fun ContributionEntity.toContribution(): Contribution = Contribution(
+    id = id,
+    type = runCatching { ContributionType.valueOf(type) }.getOrDefault(ContributionType.PLACE),
+    title = title,
+    subtitle = subtitle,
+    status = status,
+    createdAt = createdAtMillis?.let { runCatching { Instant.ofEpochMilli(it) }.getOrNull() },
+)

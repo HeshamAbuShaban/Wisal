@@ -25,6 +25,7 @@ import ps.wisal.app.core.storage.SessionStore
 class RemoteWisalRepository(
     private val api: ApiClient,
     private val sessionStore: SessionStore,
+    private val cache: PlaceCache = InMemoryPlaceCache(),
 ) : WisalRepository {
     override val areas: List<GazaArea> = DemoData.gazaAreas
 
@@ -94,13 +95,15 @@ class RemoteWisalRepository(
             service = filters.services.firstOrNull()?.apiKey,
             availableNow = filters.availableNow,
         )
-        page.items.orEmpty()
+        val result = page.items.orEmpty()
             .map { dto -> dto.toDomain(isFavorite = dto.id?.let { it in favoriteIds } == true) }
             .applyFilters(filters)
             .sortedWith(
                 compareBy<Place> { it.distanceMeters ?: Int.MAX_VALUE }
                     .thenByDescending { it.rating.average },
             )
+        cache.savePlaces(result)
+        result
     }
 
     override suspend fun getPlace(id: String): Result<Place> = runApi {
@@ -108,20 +111,34 @@ class RemoteWisalRepository(
         fetchPlace(id)
     }
 
-    override suspend fun favorites(): Result<List<Place>> = runApi {
-        val page = api.favorites()
-        favoriteIds.clear()
-        page.items.orEmpty().mapNotNullTo(favoriteIds) { it.id }
-        favoritesLoaded = true
-        page.items.orEmpty()
-            .map { it.toDomain(isFavorite = true) }
-            .sortedBy { it.distanceMeters ?: Int.MAX_VALUE }
+    override suspend fun favorites(): Result<List<Place>> {
+        val remote = runApi {
+            val page = api.favorites()
+            favoriteIds.clear()
+            page.items.orEmpty().mapNotNullTo(favoriteIds) { it.id }
+            favoritesLoaded = true
+            page.items.orEmpty()
+                .map { it.toDomain(isFavorite = true) }
+                .sortedBy { it.distanceMeters ?: Int.MAX_VALUE }
+        }
+
+        // Favorites are the user's own list, not a community report, so serving
+        // the last saved copy offline claims no freshness. Places and statuses are
+        // deliberately NOT served from cache here: showing a cached status as
+        // current would be the dishonest move the app exists to avoid.
+        if (remote.isSuccess) {
+            cache.saveFavorites(remote.getOrThrow())
+            return remote
+        }
+        val cached = cache.favorites().sortedBy { it.distanceMeters ?: Int.MAX_VALUE }
+        return if (cached.isEmpty()) remote else Result.success(cached)
     }
 
     override suspend fun setFavorite(id: String, favorite: Boolean): Result<Boolean> = runApi {
         val result = if (favorite) api.addFavorite(id) else api.removeFavorite(id)
         val isFavorite = result.isFavorite ?: favorite
         if (isFavorite) favoriteIds.add(id) else favoriteIds.remove(id)
+        cache.setFavorite(id, isFavorite)
         isFavorite
     }
 

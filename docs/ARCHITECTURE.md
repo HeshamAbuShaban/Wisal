@@ -8,11 +8,13 @@ MainActivity
       └─ WisalApp (Scaffold, bottom bar, back handling)
           └─ WisalViewModel  ── StateFlow<WisalUiState>
               └─ WisalRepository
-                  ├─ DemoWisalRepository   (local, default)
-                  └─ RemoteWisalRepository (ApiClient + SessionStore)
+                  ├─ DemoWisalRepository   (local, default)   ┐
+                  └─ RemoteWisalRepository (ApiClient + Session)├─→ PlaceCache
+                                                                 │     ├─ RoomPlaceCache → WisalDatabase
+                                                                 │     └─ InMemoryPlaceCache (tests)
 ```
 
-Single-activity, single-ViewModel, one immutable UI state. No Navigation Compose, no DI framework, no Room yet.
+Single-activity, single-ViewModel, one immutable UI state. No Navigation Compose, no DI framework. Room is used only as a cache behind `PlaceCache` — never as a source of truth the UI reads directly.
 
 ## Why these choices
 
@@ -23,16 +25,36 @@ Single-activity, single-ViewModel, one immutable UI state. No Navigation Compose
 | One ViewModel | Screens share places/favorites/profile; avoids cross-ViewModel sync for a starter |
 | `AppContainer` | Explicit manual DI; easy to read, no Hilt setup cost |
 | Demo/remote repositories behind one interface | UI cannot tell (or accidentally depend on) the transport |
+| Room behind a `PlaceCache` interface, not behind the UI | The cache is a persistence detail; swapping it for a no-op in tests needs no Android runtime |
+| Enums stored by API value in the cache | Adding an enum entry or editing Arabic labels cannot corrupt existing rows |
 | Schematic map | No API key, no Play Services, works offline; honest label in UI |
 | Forced RTL | Product is Arabic-first; avoids mixed-direction layout bugs |
 
 ## Data flow
 
-1. `AppContainer` owns `SessionStore`, `SettingsStore`, `ApiClient` and both repositories.
+1. `AppContainer` owns `SessionStore`, `SettingsStore`, `ApiClient`, the `WisalDatabase` and a `RoomPlaceCache` shared by both repositories.
 2. `WisalViewModel` picks the repository from `demoMode` on every call.
 3. Screens emit intent callbacks; the ViewModel updates `WisalUiState` and loads data.
 4. Repositories return `Result<T>`; `ApiClient` throws typed `ApiException` with Arabic messages.
 5. Remote favorites/status/reviews are followed by a re-fetch so server aggregates stay authoritative.
+
+## Local cache
+
+`PlaceCache` stores the last known places, favorites and contributions in Room (`wisal-cache.db`, v1).
+
+- **Demo mode is now cache-backed.** Demo data is seeded into the cache once per install, and writes
+  (favorites, status reports, reviews, suggestions) go through the cache, so they survive process death.
+  The seed guard is "cache has places", not "cache has favorites" — a user who removed every favorite
+  must not get the demo favorites back on next launch.
+- **Remote mode writes through, and only favorites read back.** Successful place and favorite loads are
+  saved; a favorite toggle updates the cached row so the next load reflects it.
+- **Places and live statuses are deliberately never served from cache in remote mode.** The app's whole
+  promise is that a displayed status is a checked one; showing a cached status as current would need a
+  "بيانات محفوظة" banner first. That banner plus a stale-aware read path is the next increment, and
+  until it exists the list stays network-or-error.
+- Room rows are flat snapshots, not normalised tables: the cache only rebuilds domain models and is
+  never joined on. `CacheMappers.kt` maps enums by their API value and falls back to the same defaults
+  as the DTO mappers, so a corrupted or older row cannot crash the app.
 
 ## State model
 
@@ -93,12 +115,15 @@ Unit tests cover:
 - Arabic relative time and plurals
 - DTO mapping with missing/invalid fields
 - demo repository favorites, status, reviews, suggestions
+- cache row ↔ domain round trips, nullable fields, unknown enum fallbacks
+- demo favorites/contributions surviving a new repository instance over the same cache (restart)
 
 Instrumentation/UI tests are not written yet. The schematic map and Compose screens are verified manually.
 
 ## Known technical debt
 
-1. No Room cache → process death loses remote data; favorites require network.
+1. Remote places/statuses are cached but not read back yet: offline remote mode still shows an error
+   instead of labelled cached data (needs the "بيانات محفوظة" banner).
 2. Remote mode has not been exercised against a healthy database.
 3. Session refresh failure does not force logout/redirect yet.
 4. No pagination UI; the API cursor is ignored after the first page.

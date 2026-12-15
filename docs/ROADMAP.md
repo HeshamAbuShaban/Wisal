@@ -29,8 +29,9 @@ Ordered by field-training value, not by technical novelty. Ship evidence first; 
 
 ## Week 1 — reliability
 
-- [ ] Add Room: `places`, `favorites`, `pending_contributions`; repository reads cache first, then network.
-- [ ] Persist demo favorites/contributions across process death (DataStore or Room).
+- [x] Add Room: `places`, `favorites`, `contributions` behind a `PlaceCache` interface (v1 schema, mapper tests).
+- [x] Persist demo favorites/contributions/status across process death (Room cache; seed guarded by "cache has places").
+- [ ] Read cached places in remote mode behind a visible "بيانات محفوظة" banner (deliberately not done silently).
 - [ ] Handle expired refresh token: clear session and return to Auth with an Arabic message.
 - [ ] Add pagination: load more on scroll using `nextCursor`.
 - [ ] Add pull-to-refresh on Home/Favorites.

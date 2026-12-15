@@ -2,8 +2,6 @@ package ps.wisal.app.data
 
 import java.time.Instant
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.update
 import ps.wisal.app.core.model.Contribution
 import ps.wisal.app.core.model.ContributionType
 import ps.wisal.app.core.model.GazaArea
@@ -17,17 +15,22 @@ import ps.wisal.app.core.model.User
 import ps.wisal.app.core.model.UserStats
 import ps.wisal.app.core.model.applyFilters
 
-class DemoWisalRepository : WisalRepository {
+/**
+ * Offline repository. Demo data is seeded into the [PlaceCache] the first time
+ * the repository is used, so favorites, status reports, reviews and suggested
+ * places survive process death instead of resetting with the process.
+ */
+class DemoWisalRepository(
+    private val cache: PlaceCache = InMemoryPlaceCache(),
+) : WisalRepository {
     override val areas: List<GazaArea> = DemoData.gazaAreas
 
-    private val places = MutableStateFlow(DemoData.places())
-    private val favoriteIds = MutableStateFlow(DemoData.favoriteIds)
-    private val contributions = MutableStateFlow(DemoData.contributions())
     private val reviewMap = DemoData.reviews()
         .mapValues { (_, items) -> items.toMutableList() }
         .toMutableMap()
     private var localSequence = 0
     private var reviewSequence = 100
+    private var seeded = false
 
     override suspend fun health(): Result<Health> {
         delay(120)
@@ -58,8 +61,7 @@ class DemoWisalRepository : WisalRepository {
 
     override suspend fun loadPlaces(filters: PlaceFilters): Result<List<Place>> {
         delay(220)
-        val result = places.value
-            .map { it.withFavorite(it.id in favoriteIds.value) }
+        val result = cachedPlaces()
             .applyFilters(filters)
             .sortedWith(
                 compareBy<Place> { it.distanceMeters ?: Int.MAX_VALUE }
@@ -70,25 +72,23 @@ class DemoWisalRepository : WisalRepository {
 
     override suspend fun getPlace(id: String): Result<Place> {
         delay(180)
-        val place = places.value.firstOrNull { it.id == id }
+        val place = cachedPlaces().firstOrNull { it.id == id }
             ?: return Result.failure(NoSuchElementException("المكان غير موجود."))
-        return Result.success(place.withFavorite(place.id in favoriteIds.value))
+        return Result.success(place)
     }
 
     override suspend fun favorites(): Result<List<Place>> {
         delay(180)
-        val result = places.value
-            .filter { it.id in favoriteIds.value }
-            .map { it.withFavorite(true) }
-            .sortedBy { it.distanceMeters ?: Int.MAX_VALUE }
-        return Result.success(result)
+        ensureSeeded()
+        return Result.success(cache.favorites().sortedBy { it.distanceMeters ?: Int.MAX_VALUE })
     }
 
     override suspend fun setFavorite(id: String, favorite: Boolean): Result<Boolean> {
         delay(120)
-        favoriteIds.update { current ->
-            if (favorite) current + id else current - id
-        }
+        ensureSeeded()
+        val known = cache.places().any { it.id == id }
+        if (!known) return Result.failure(NoSuchElementException("المكان غير موجود."))
+        cache.setFavorite(id, favorite)
         return Result.success(favorite)
     }
 
@@ -109,7 +109,7 @@ class DemoWisalRepository : WisalRepository {
             title = updated.name,
             subtitle = "تأكيد الحالة الحالية",
         )
-        return Result.success(updated.withFavorite(updated.id in favoriteIds.value))
+        return Result.success(updated)
     }
 
     override suspend fun submitStatus(
@@ -138,7 +138,7 @@ class DemoWisalRepository : WisalRepository {
             title = updated.name,
             subtitle = "كهرباء: ${electricity.label} · إنترنت: ${internet.label}",
         )
-        return Result.success(updated.withFavorite(updated.id in favoriteIds.value))
+        return Result.success(updated)
     }
 
     override suspend fun reviews(id: String): Result<List<Review>> {
@@ -152,7 +152,7 @@ class DemoWisalRepository : WisalRepository {
         }
         delay(300)
 
-        val current = places.value.firstOrNull { it.id == id }
+        val current = cachedPlaces().firstOrNull { it.id == id }
             ?: return Result.failure(NoSuchElementException("المكان غير موجود."))
 
         val newCount = current.rating.count + 1
@@ -175,14 +175,13 @@ class DemoWisalRepository : WisalRepository {
             title = updated.name,
             subtitle = "تقييم $rating نجوم",
         )
-        return Result.success(updated.withFavorite(updated.id in favoriteIds.value))
+        return Result.success(updated)
     }
 
     override suspend fun contributions(): Result<List<Contribution>> {
         delay(150)
-        return Result.success(
-            contributions.value.sortedByDescending { it.createdAt ?: Instant.EPOCH },
-        )
+        ensureSeeded()
+        return Result.success(cache.contributions())
     }
 
     override suspend fun suggestPlace(draft: PlaceDraft): Result<String> {
@@ -199,8 +198,9 @@ class DemoWisalRepository : WisalRepository {
         return Result.success("تم استلام اقتراح المكان وإرساله للمراجعة.")
     }
 
-    private fun demoUser(): User {
-        val items = contributions.value
+    private suspend fun demoUser(): User {
+        ensureSeeded()
+        val items = cache.contributions()
         val myReviews = reviewMap.values.sumOf { list ->
             list.count { it.authorName == DemoData.user.displayName }
         }
@@ -209,35 +209,54 @@ class DemoWisalRepository : WisalRepository {
                 placesAdded = items.count { it.type == ContributionType.PLACE },
                 statusReportsCount = items.count { it.type == ContributionType.STATUS },
                 reviewsCount = myReviews,
-                favoritesCount = favoriteIds.value.size,
+                favoritesCount = cache.favorites().size,
             ),
         )
     }
 
-    private fun updatePlace(id: String, transform: (Place) -> Place): Place? {
-        var updated: Place? = null
-        places.update { current ->
-            current.map { place ->
-                if (place.id == id) transform(place).also { updated = it } else place
-            }
-        }
+    private suspend fun cachedPlaces(): List<Place> {
+        ensureSeeded()
+        return cache.places()
+    }
+
+    /**
+     * Seeds the cache once per process. The guard is the presence of places, not
+     * of favorites: a user who removed every favorite must not get the demo
+     * favorites back on the next launch.
+     */
+    private suspend fun ensureSeeded() {
+        if (seeded) return
+        seeded = true
+        if (cache.places().isNotEmpty()) return
+
+        cache.savePlaces(DemoData.places())
+        cache.saveFavorites(DemoData.places().filter { it.id in DemoData.favoriteIds })
+        DemoData.contributions().forEach { cache.addContribution(it) }
+    }
+
+    private suspend fun updatePlace(id: String, transform: (Place) -> Place): Place? {
+        ensureSeeded()
+        val current = cache.places().firstOrNull { it.id == id } ?: return null
+        val updated = transform(current)
+        cache.savePlaces(listOf(updated))
         return updated
     }
 
-    private fun addContribution(
+    private suspend fun addContribution(
         type: ContributionType,
         title: String,
         subtitle: String?,
         status: String = "approved",
     ) {
+        ensureSeeded()
         val contribution = Contribution(
-            id = "local-${++localSequence}",
+            id = "local-${Instant.now().toEpochMilli()}-${++localSequence}",
             type = type,
             title = title,
             subtitle = subtitle,
             status = status,
             createdAt = Instant.now(),
         )
-        contributions.update { listOf(contribution) + it }
+        cache.addContribution(contribution)
     }
 }
