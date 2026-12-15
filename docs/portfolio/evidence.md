@@ -1,0 +1,99 @@
+# Evidence Log — وِصال (raw, dated)
+
+Raw, reproducible evidence for the portfolio. Every entry states **what was run**
+and **the date it was run**. Never add an entry here that was not observed.
+
+Legend: ✅ verified · ⚠️ unverified · 🚧 internal goal
+
+---
+
+## 2026-12-15 — build, tests, backend
+
+### Build + unit tests
+
+Command (repo root):
+
+```
+./gradlew testDebugUnitTest assembleDebug
+```
+
+Result:
+
+```
+BUILD SUCCESSFUL in 55s
+46 actionable tasks: 3 executed, 43 up-to-date
+```
+
+Test result XML (`app/build/test-results/testDebugUnitTest/`), aggregated:
+
+| Metric | Value |
+|---|---|
+| tests | 22 |
+| failures + errors | 0 |
+| skipped | 0 |
+
+Test classes (4 files, all passing):
+
+- `core/model/ModelsTest` — Arabic normalization, filters, staleness rules
+- `core/util/TimeTextTest` — Arabic time plurals
+- `core/network/MappersTest` — defensive DTO → domain mapping with Arabic defaults
+- `data/DemoWisalRepositoryTest` — demo repository mutations
+
+### APK
+
+| Item | Value |
+|---|---|
+| Path | `app/build/outputs/apk/debug/app-debug.apk` |
+| Size | 14,387 KB (≈ 14 MB) |
+| Variant | debug, debug signing |
+| minSdk / target | 24 / 36 |
+
+### Backend snapshot
+
+| Endpoint | Result (2026-12-15) |
+|---|---|
+| `GET https://wisal.midad.xyz/api/v1/health` | HTTP 503, `status: degraded`, `database: disconnected`, `version: 1.0.0` |
+| `GET https://wisal.midad.xyz/api/v1/places` | HTTP 500 |
+
+**Consequence:** real-mode flows remain ⚠️ UNVERIFIED. Only the demo path has been
+exercised. Do not claim real-mode testing anywhere in the portfolio until a table
+above shows `database: connected` and a successful `/places` response.
+
+---
+
+## Verified runtime evidence (from the previous work session)
+
+- Demo flow exercised end to end on an emulator (API 36), no crash:
+  demo login → home → filters → map (clustered markers + cluster sheet) → detail →
+  status update → review → favorites → contribute a place → profile → logout →
+  real-mode login screen (health pill shows «وضع محدود»).
+- Light and dark themes checked visually; hero surfaces switched to
+  `primaryContainer` in dark mode after a contrast fix.
+- 12 screenshots captured at a consistent size in `docs/screenshots/` (01–12).
+
+---
+
+## Pending evidence (not yet available)
+
+| Item | Status | Note |
+|---|---|---|
+| Supervisor's written answer on the training entity | ⚠️ | blocks the cover page entity field |
+| Working repository / APK link checked in incognito | ⚠️ | must open without Hisham's account |
+| Weekly log with dates and hours | ⚠️ | only from Hisham's confirmed records |
+| Real-mode flow against a healthy backend | ⚠️ | waiting on the database |
+| Screen recording (60–90 s) of the demo flow | 🚧 | planned, in `docs/ROADMAP.md` |
+| College logo asset for the cover header | ⚠️ | must come from the official college file |
+
+---
+
+## How to regenerate this log
+
+```bash
+./gradlew testDebugUnitTest assembleDebug
+ls -l app/build/outputs/apk/debug/app-debug.apk
+curl -s https://wisal.midad.xyz/api/v1/health
+curl -s -o /dev/null -w '%{http_code}\n' https://wisal.midad.xyz/api/v1/places
+```
+
+Do not commit screenshots or files that contain credentials, tokens, or
+`local.properties` content.

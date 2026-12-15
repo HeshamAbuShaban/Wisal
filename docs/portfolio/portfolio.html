@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>ملف الإنجاز — منصة وِصال — تدريب ميداني</title>
+<style>
+  @font-face{font-family:"Plex";src:url("../../app/src/main/res/font/ibmplexsansarabic_regular.ttf");font-weight:400}
+  @font-face{font-family:"Plex";src:url("../../app/src/main/res/font/ibmplexsansarabic_medium.ttf");font-weight:500}
+  @font-face{font-family:"Plex";src:url("../../app/src/main/res/font/ibmplexsansarabic_semibold.ttf");font-weight:600}
+  @font-face{font-family:"Plex";src:url("../../app/src/main/res/font/ibmplexsansarabic_bold.ttf");font-weight:700}
+
+  :root{
+    --sand:#F5F1E8; --paper:#FFFCF5; --ink:#17201D; --muted:#5C6661;
+    --teal:#0D5C4F; --clay:#B5622C; --sky:#2F628C; --line:#DCD5C6;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:#E7E2D6;color:var(--ink)}
+  body{font-family:"Plex",system-ui,sans-serif;font-size:11.5pt;line-height:1.85;
+       -webkit-print-color-adjust:exact;print-color-adjust:exact}
+
+  .page{position:relative;width:210mm;min-height:297mm;padding:22mm 20mm 24mm;
+        margin:0 auto 8mm;background:var(--paper);page-break-after:always;break-after:page;
+        counter-increment:page}
+  .page:last-of-type{page-break-after:auto;break-after:auto}
+  body{counter-reset:page}
+
+  .pfoot{position:absolute;inset-inline:20mm;bottom:10mm;display:flex;justify-content:space-between;
+         align-items:center;border-top:1px solid var(--line);padding-top:2.5mm;
+         font-size:8.5pt;color:var(--muted)}
+  .pfoot .num::after{content:counter(page)}
+
+  h1,h2,h3{font-weight:700;line-height:1.5;margin:0}
+  h1{font-size:22pt}
+  h2{font-size:15pt;color:var(--teal);margin-bottom:5mm;
+     border-inline-start:4px solid var(--clay);padding-inline-start:4mm}
+  h3{font-size:12pt;margin:6mm 0 2mm;color:var(--ink)}
+  p{margin:0 0 3.5mm}
+  ul,ol{margin:0 0 4mm;padding-inline-start:6mm}
+  li{margin-bottom:1.5mm}
+  a{color:var(--sky);text-decoration:none;border-bottom:1px dotted var(--sky)}
+
+  .kicker{font-size:9.5pt;letter-spacing:.02em;color:var(--clay);font-weight:600;margin-bottom:3mm}
+  .lead{font-size:12pt;color:var(--muted)}
+
+  /* cover */
+  .logobox{height:30mm;border:1px dashed var(--line);border-radius:2mm;display:flex;
+           align-items:center;justify-content:center;color:var(--muted);font-size:9pt;
+           margin-bottom:14mm;background:#fff}
+  .cover-title{text-align:center;margin:16mm 0 10mm}
+  .cover-title .brand{font-size:34pt;color:var(--teal);letter-spacing:.01em}
+  .cover-title .sub{font-size:13pt;color:var(--muted);margin-top:4mm}
+  .cover-rule{width:40mm;height:3px;background:var(--clay);margin:8mm auto}
+
+  table{width:100%;border-collapse:collapse;font-size:10.5pt}
+  .data th,.data td{text-align:start;padding:2.6mm 3mm;border-bottom:1px solid var(--line);vertical-align:top}
+  .data th{width:38%;color:var(--muted);font-weight:500}
+
+  .tag{display:inline-block;font-size:8.5pt;font-weight:600;padding:.6mm 2mm;border-radius:1.5mm;
+       border:1px solid var(--clay);color:var(--clay);background:#fff}
+  .tag.ok{border-color:var(--teal);color:var(--teal)}
+
+  .note{border-inline-start:3px solid var(--clay);background:var(--sand);
+        padding:4mm 5mm;margin:5mm 0;font-size:10.5pt;border-radius:0 2mm 2mm 0}
+  .note.warn{border-color:#A64035}
+  .note strong{color:var(--clay)}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:6mm}
+  .card{border:1px solid var(--line);border-radius:2mm;padding:4mm 5mm;background:#fff}
+  .card h4{margin:0 0 2mm;font-size:11pt;color:var(--teal)}
+  .card p{font-size:10pt;margin:0;color:var(--muted)}
+
+  figure{margin:0 0 6mm;break-inside:avoid}
+  figure img{width:100%;border:1px solid var(--line);border-radius:2mm;display:block}
+  figcaption{font-size:9pt;color:var(--muted);margin-top:2mm;text-align:center}
+  .shots{display:grid;grid-template-columns:1fr 1fr;gap:6mm}
+  .shots.small img{max-height:108mm;object-fit:contain;object-position:top;background:#fff}
+
+  .toc li{margin-bottom:2.5mm;display:flex;justify-content:space-between;
+          border-bottom:1px dotted var(--line);padding-bottom:1mm;list-style:none}
+  .toc{padding-inline-start:0}
+  .toc .lbl{color:var(--ink)}
+
+  code{font-family:ui-monospace,monospace;font-size:9.5pt;background:var(--sand);
+       padding:.4mm 1.5mm;border-radius:1mm;direction:ltr;display:inline-block}
+  pre{background:#111714;color:#E8E3D6;padding:4mm;border-radius:2mm;font-size:9pt;
+      direction:ltr;text-align:left;overflow:hidden;margin:0 0 4mm;white-space:pre-wrap}
+  .blank{border-bottom:1px dotted var(--muted);display:inline-block;min-width:38mm}
+
+  @page{size:A4;margin:0}
+  @media print{
+    html,body{background:#fff}
+    .page{margin:0;box-shadow:none;width:210mm;min-height:297mm}
+  }
+  @media screen{
+    .page{box-shadow:0 1mm 4mm rgba(23,32,29,.14)}
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ COVER ============ -->
+<section class="page">
+  <div class="logobox">⚠ شعار الكلية — يُدرج من الملف الرسمي (غير مُدرج بعد)</div>
+
+  <div class="cover-title">
+    <div class="brand">وِصال</div>
+    <div class="sub">تطبيق أندرويد لتبادل حالة أماكن الدراسة والعمل</div>
+    <div class="cover-rule"></div>
+    <div class="sub">ملف إنجاز التدريب الميداني</div>
+  </div>
+
+  <table class="data">
+    <tr><th>الطالب</th><td>هشام بكر هشام أبو شعبان</td></tr>
+    <tr><th>الرقم الجامعي</th><td>120237797</td></tr>
+    <tr><th>التخصص</th><td>تصميم وبرمجة تطبيقات الموبايل</td></tr>
+    <tr><th>المساق</th><td>ITMB 3329 — التدريب الميداني، الشعبة 101</td></tr>
+    <tr><th>الفصل</th><td>2026/2027 — الفصل الأول (20261)</td></tr>
+    <tr><th>جهة التدريب</th><td><span class="tag">⚠ غير مؤكد</span> بانتظار الموافقة الخطية من المشرف</td></tr>
+    <tr><th>المشرف الأكاديمي</th><td>م. فراس فؤاد محمد العجلة</td></tr>
+    <tr><th>فترة التدريب</th><td><span class="tag">⚠ غير مؤكد</span> تُكتب بعد اعتماد تاريخ البداية</td></tr>
+    <tr><th>تاريخ التسليم</th><td><span class="blank">&nbsp;</span></td></tr>
+  </table>
+
+  <div class="note warn" style="margin-top:12mm">
+    <strong>ملاحظة قبل التسليم:</strong> هذه مسودة عمل. كل خلية تحمل وسم «غير مؤكد»
+    تبقى فارغة حتى يصل تأكيد كتابي أو بيانات يزوّدني بها هشام. لا تُخترع أسماء جهات
+    ولا تواريخ ولا ساعات تدريب.
+  </div>
+
+  <div class="pfoot"><span>وِصال — ملف الإنجاز</span><span class="num"></span></div>
+</section>
+
+<!-- ============ TOC ============ -->
+<section class="page">
+  <h2>المحتويات</h2>
+  <ul class="toc">
+    <li><span class="lbl">1. المقدمة</span><span>3</span></li>
+    <li><span class="lbl">2. تحديد المشكلة</span><span>4</span></li>
+    <li><span class="lbl">3. وصف العمل</span><span>5</span></li>
+    <li><span class="lbl">3.1 البنية التقنية وحدود الطبقات</span><span>6</span></li>
+    <li><span class="lbl">3.2 الشاشات والتدفق الوظيفي</span><span>7</span></li>
+    <li><span class="lbl">3.3 استراتيجية البيانات والوضع التجريبي</span><span>8</span></li>
+    <li><span class="lbl">3.4 الجودة: الاختبارات والتوثيق</span><span>9</span></li>
+    <li><span class="lbl">4. رابط العمل</span><span>10</span></li>
+    <li><span class="lbl">5. الأدلة المصوّرة</span><span>11</span></li>
+    <li><span class="lbl">6. الأدلة التقنية</span><span>17</span></li>
+    <li><span class="lbl">7. الحدود المعروفة وما لم يُنفَّذ</span><span>18</span></li>
+    <li><span class="lbl">8. السجل الأسبوعي</span><span>19</span></li>
+    <li><span class="lbl">9. الخاتمة وما بعد التدريب</span><span>20</span></li>
+  </ul>
+
+  <h3>كيف يُقرأ هذا الملف</h3>
+  <p>كل ادعاء في هذا الملف مصنّف تحت واحد من ثلاثة:</p>
+  <ul>
+    <li><span class="tag ok">مؤكد</span> — تحقّقتُ منه بنفسي: بناء ناجح، اختبار يعمل، أو تشغيل فعلي على المحاكي.</li>
+    <li><span class="tag">غير مؤكد</span> — لم أستطع التحقق منه بعد (مثلاً الوضع الحقيقي والخادم متوقف).</li>
+    <li><span class="tag">هدف داخلي</span> — خطة عمل، ليست إنجازاً.</li>
+  </ul>
+
+  <div class="pfoot"><span>وِصال — ملف الإنجاز</span><span class="num"></span></div>
+</section>
+
+<!-- ============ 1. INTRO ============ -->
+<section class="page">
+  <div class="kicker">1</div>
+  <h2>المقدمة</h2>
+  <p class="lead">
+    «وِصال» منصة مجتمعية تجيب سؤالاً واحداً يتكرر يومياً في غزة: أين أستطيع أن أجلس
+    وأدرس أو أعمل الآن، بإنترنت يعمل، ومقبس كهرباء، وهدوء نسبي؟
+  </p>
+  <p>
+    المشروع عمل فريق من ثلاثة طلاب: واجهة الويب، وتصميم تجربة المستخدم، وخادم الـ API،
+    وأنا مسؤول عن تطبيق أندرويد بالكامل — من القرارات المعمارية إلى الشاشات إلى
+    الاختبارات والتوثيق.
+  </p>
+  <p>
+    سبب بناء تطبيق مستقل بدل الاكتفاء بالموقع ليس الترف التقني: من يبحث عن مكان للجلوس
+    يكون غالباً في الشارع، على جهاز محمول، بإنترنت متقطّع. التطبيق أسرع وأخف، ويستطيع
+    أن يعمل بجزء من المحتوى دون شبكة، وأن يرسل تنبيهاً عند تغيّر حالة مكان قريب.
+  </p>
+
+  <h3>نطاق عملي داخل الفريق</h3>
+  <div class="grid2">
+    <div class="card"><h4>ما أنجزته أنا</h4>
+      <p>تطبيق الأندرويد: Kotlin + Compose، نظام تصميم عربي RTL، طبقة بيانات،
+      تكامل مع API الفريق، اختبارات وحدة، توثيق القرارات والقيود.</p></div>
+    <div class="card"><h4>ما ليس من عملي</h4>
+      <p>الخادم وقاعدة البيانات ولوحة الإدارة — يملكها زميل الفريق. تطبيق الموبايل
+      يستهلك الـ API فقط، وأي تغيير في العقد يُنسَّق معه.</p></div>
+  </div>
+
+  <div class="pfoot"><span>وِصال — ملف الإنجاز</span><span class="num"></span></div>
+</section>
+
+<!-- ============ 2. PROBLEM ============ -->
+<section class="page">
+  <div class="kicker">2</div>
+  <h2>تحديد المشكلة</h2>
+  <p>
+    معلومات الأماكن الصالحة للدراسة موجودة اليوم، لكنها موزّعة ومتعارضة وقديمة:
+    منشور في مجموعة، تعليق عند صديق، أو معلومة صحيحة قبل أسبوعين. من يصل إلى المكان
+    يكتشف أن الإنترنت تعطّل أو أن الكهرباء مقطوعة، فيضيع وقتاً ومواصلات.
+  </p>
+
+  <h3>الفجوات الثلاث</h3>
+  <ul>
+    <li><strong>المعلومة قديمة:</strong> لا أحد يعرف متى كانت آخر مرة تحقّق أحد من حالة المكان،
+        فتُقدَّم معلومة عمرها أسابيع كأنها اللحظة.</li>
+    <li><strong>المساهمة صعبة:</strong> من يعرف الحالة الآن لا يجد طريقة سريعة لتسجيلها،
+        والمعلومة تبقى في رأسه.</li>
+    <li><strong>الأجهزة والظروف:</strong> البحث يجري على هاتف، بشبكة ضعيفة، وبيد واحدة أحياناً،
+        فيحتاج واجهة عربية سريعة وواضحة، لا نموذجاً طويلاً.</li>
+  </ul>
+
+  <h3>القرار الذي بُني عليه التصميم</h3>
+  <div class="note">
+    بدل أن نُخفي قِدَم المعلومة، نُظهرها. كل بطاقة تحمل عمر آخر تحديث، وتُصنَّف الحالة
+    «قديمة» تلقائياً بعد مدة محددة فتظهر بلون تحذيري. الاعتراف بأن المعلومة قد تكون
+    قديمة أصدق من ادعاء دقة لا نملكها — وهذا مبدأ حكم كل قرار لاحق في التطبيق.
+  </div>
+
+  <h3>من يستخدمه</h3>
+  <p>
+    طالب يبحث عن مقعد للدراسة، عامل حر يحتاج إنترنت مستقراً لساعات العمل، وفريق صغير
+    يريد اجتماعاً في مكان هادئ. الثلاثة يشتركون في شيء واحد: يقرّرون الآن، بمعلومة
+    ناقصة، ويريدون أن يعرفوا مستوى الثقة في تلك المعلومة.
+  </p>
+
+  <div class="pfoot"><span>وِصال — ملف الإنجاز</span><span class="num"></span></div>
+</section>
+
+<!-- ============ 3. WORK ============ -->
+<section class="page">
+  <div class="kicker">3</div>
+  <h2>وصف العمل</h2>
+  <p>
+    تطبيق أندرويد أصلي، مكتوب بالكامل بـ Kotlin وواجهة Jetpack Compose، بنحو
+    8,000 سطر موزّعة على 33 ملفاً، ويستهدف Android 7.0 فأحدث (minSdk 24) مع بناء
+    على API 36.
+  </p>
+
+  <table class="data">
+    <tr><th>اللغة والواجهة</th><td>Kotlin 2.3.21 · Jetpack Compose · Material 3</td></tr>
+    <tr><th>البناء</th><td>Gradle 8.13 · AGP 8.13.2 · JDK 17 · coreLibraryDesugaring</td></tr>
+    <tr><th>الشبكة</th><td>OkHttp 4.12 · Gson 2.11 · تغليف موحّد للاستجابات وأخطاء عربية</td></tr>
+    <tr><th>الصور</th><td>Coil 2.5</td></tr>
+    <tr><th>الخطوط</th><td>IBM Plex Sans Arabic مضمّن في التطبيق (4 أوزان)</td></tr>
+    <tr><th>العرض</th><td>RTL إجباري · وضع فاتح وداكن · قابل للاستخدام على 360dp</td></tr>
+    <tr><th>الحزمة</th><td><code>ps.wisal.app</code></td></tr>
+  </table>
+
+  <h3>مبدأ التقسيم</h3>
+  <p>
+    التطبيق مقسوم إلى أربع طبقات لا تتجاوز حدودها: النماذج (domain)، الشبكة والمستودعات،
+    حالة الواجهة، ثم الشاشات. الشاشات لا تعرف شيئاً عن HTTP ولا عن صيغة JSON؛ ترى
+    نموذجاً واحداً للحالة فقط. نتيجة هذا القرار أن تغيير مصدر البيانات — من الخادم إلى
+    ذاكرة محلية — لا يمسّ شاشة واحدة.
+  </p>
+
+  <div class="pfoot"><span>وِصال — ملف الإنجاز</span><span class="num"></span></div>
+</section>
+
+<!-- ============ 3.1 ARCH ============ -->
+<section class="page">
+  <h2>3.1 البنية التقنية وحدود الطبقات</h2>
+  <pre>
+UI (Compose)  ──▶  WisalViewModel  ──▶  WisalRepository  ──▶  ApiClient ──▶ REST
+   stateless        single state         interface only        OkHttp
+  </pre>
+  <ul>
+    <li><strong>WisalRepository</strong> عقد واحد له تنفيذان: <code>RemoteWisalRepository</code>
+        يتحدث إلى الخادم، و<code>DemoWisalRepository</code> بيانات محلية صالحة للعرض
+        دون شبكة. الواجهة لا تعرف أيّهما يعمل.</li>
+    <li><strong>WisalViewModel</strong> يملك كل الحالة (تحميل، خطأ، بيانات، صحة الخادم)
+        في كائن حالة واحد غير قابل للتغيير، والشاشات تستقبل قيماً وترسل أحداثاً.</li>
+    <li><strong>DTOs دفاعية:</strong> كل حقل في استجابة الخادم nullable، والـ mappers
+        توفّر قيماً افتراضية عربية. مفتاح ناقص أو نوع مختلف لا يُسقط التطبيق؛ يظهر
+        كنقص في البيانات لا كعطل.</li>
+    <li><strong>التنقّل يدوي</strong> فوق Compose بدل مكتبة، لأن الشجرة صغيرة (ثماني
+        شاشات) ولا تحتاج تبعية إضافية.</li>
+  </ul>
+  <div class="note">
+    قرار واعٍ: لا DAO ولا قاعدة بيانات محلية في النسخة الحالية. النقطة التي توقف عندها
+    العمل موثّقة في <code>docs/ARCHITECTURE.md</code> مع سبب التوقف وما الذي سيُضاف
+    أولاً (تخزين مؤقت بـ Room).
+  </div>
+
+  <div class="pfoot"><span>وِصال — ملف الإنجاز</span><span class="num"></span></div>
+</section>
+
+<!-- ============ 3.2 SCREENS ============ -->
+<section class="page">
+  <h2>3.2 الشاشات والتدفق الوظيفي</h2>
+  <table class="data">
+    <tr><th>الدخول</th><td>حساب أو وضع تجريبي بضغطة واحدة، مع إظهار حالة الخادم بوضوح</td></tr>
+    <tr><th>الرئيسية</th><td>بحث عربي يتجاهل الهمزات والتشكيل، فلاتر (إنترنت، كهرباء، مقاعد، هدوء)، وبطاقات تحمل عمر آخر تحديث</td></tr>
+    <tr><th>الخريطة</th><td>عرض تخطيطي بلا مفتاح API، مع تجميع النقاط المتقاربة وفتح قائمة الأماكن في لوحة سفلية</td></tr>
+    <tr><th>التفاصيل</th><td>الخدمات، آخر تقييمات، زر تحديث الحالة، وزر المفضلة</td></tr>
+    <tr><th>تحديث الحالة</th><td>ورقة سفلية: متاح / مزدحم / مغلق + ملاحظة قصيرة</td></tr>
+    <tr><th>التقييم</th><td>نجوم عامة مع ملاحظة</td></tr>
+    <tr><th>المفضلة</th><td>قائمة أماكن محفوظة، تُحدَّث مباشرة بعد التغيير</td></tr>
+    <tr><th>اقتراح مكان</th><td>نموذج مع تحقّق من الاسم والمنطقة قبل الإرسال</td></tr>
+    <tr><th>حسابي / عن وِصال</th><td>بيانات الحساب، تبديل الوضع التجريبي، شرح حدود المنصة</td></tr>
+  </table>
+
+  <h3>قرارات واجهة لها سبب</h3>
+  <ul>
+    <li><strong>RTL إجباري:</strong> ليس تفضيلاً بل قراراً — التطبيق عربي بالكامل،
+        وترك الاتجاه للجهاز ينتج واجهة مكسورة. استُخدمت بدايات منطقية (start/end)
+        فلا تنقلب الخريطة نفسها.</li>
+    <li><strong>حالة الخادم ظاهرة:</strong> شريحة صغيرة تقول «وضع محدود» حين تكون
+        قاعدة البيانات فاصلة، بدل تحميل لا ينتهي أو رسالة خطأ عامة.</li>
+    <li><strong>الوضع الداكن:</strong> خضع لمراجعة تباين فعلية؛ أُصلحت خلالها بطاقتان
+        كانتا غير مقروءتين.</li>
+  </ul>
+
+  <div class="pfoot"><span>وِصال — ملف الإنجاز</span><span class="num"></span></div>
+</section>
+
+<!-- ============ 3.3 DATA ============ -->
+<section class="page">
+  <h2>3.3 استراتيجية البيانات والوضع التجريبي</h2>
+  <p>
+    الخادم يتوقف. هذه ليست حالة طارئة بل واقع تشغيل متكرر، فبُني التطبيق على افتراضه:
+  </p>
+  <ul>
+    <li><strong>الوضع التجريبي افتراضي:</strong> يعمل بلا شبكة نهائياً، ومعه كل مسار
+        وظيفي — دخول، تصفح، مفضلة، تحديث حالة، تقييم، اقتراح مكان.</li>
+    <li><strong>البيانات التجريبية معلَّمة دائماً:</strong> شارة «تجريبي» ظاهرة عند أي
+        بيانات محلية، كي لا تُقرأ كأنها نشاط مجتمعي حقيقي. هذه ليست تفصيلاً جمالياً،
+        بل خط الفصل بين عرض وظيفي وأدعاء زائف.</li>
+    <li><strong>الفشل بصياغة عربية مفهومة:</strong> فقدان الشبكة أو خطأ من الخادم
+        يُترجَم إلى جملة يفهمها المستخدم، ولا يُسقط التطبيق ولا يعرض تفاصيل تقنية.</li>
+    <li><strong>حماية العقد:</strong> استجابة ناقصة أو بصيغة متغيّرة لا تُعطّل الشاشة؛
+        الـ mappers تعوّض وتستمر.</li>
+  </ul>
+
+  <div class="note">
+    <strong>مؤكد:</strong> مسار الوضع التجريبي جُرِّب كاملاً على محاكي API 36 دون أي
+    انهيار. <strong>غير مؤكد:</strong> مسار الوضع الحقيقي لم يُجرَّب بعد، لأن قاعدة
+    بيانات الفريق كانت فاصلة أثناء العمل (آخر فحص: 2026-12-15، الحالة
+    <code>degraded</code>، ونقطة الأماكن تُرجع 500). لا يُدَّعى نجاح ما لم يُجرَّب.
+  </div>
+
+  <div class="pfoot"><span>وِصال — ملف الإنجاز</span><span class="num"></span></div>
+</section>
+
+<!-- ============ 3.4 QUALITY ============ -->
+<section class="page">
+  <h2>3.4 الجودة: الاختبارات والتوثيق</h2>
+  <p>
+    نطاق الاختبار اختير بحسب الخطر، لا بحسب العدد: المنطق الذي يتلف بصمت هو ما اختُبر —
+    البحث العربي، تطبيق الفلاتر، قِدَم المعلومة، وتفسير استجابات الخادم.
+  </p>
+  <ul>
+    <li><strong>البحث العربي:</strong> الهمزات (أ إ آ ا)، التاء المربوطة، التشكيل،
+        والمسافات لا تمنع إيجاد المكان.</li>
+    <li><strong>الفلاتر:</strong> تعمل مجتمعة، والمسح يُعيد الحالة الأصلية.</li>
+    <li><strong>قِدَم المعلومة:</strong> العتبات تُصنّف الحالة قديمة في الوقت الصحيح.</li>
+    <li><strong>الـ mappers:</strong> استجابة ناقصة أو حقول null لا تُنتج انهياراً،
+        بل قيماً افتراضية عربية.</li>
+    <li><strong>المستودع التجريبي:</strong> المفضلة والحالة تتغير وتُقرأ كما هو متوقع.</li>
+  </ul>
+  <p>
+    التوثيق جزء من العمل لا ملحق: قرارات معمارية مع أسبابها، واجهات الـ API مع ملاحظات
+    الخادم، نظام التصميم، قائمة قيود معروفة، وخطة عمل مرتّبة. وهذا الملف نفسه أُخرج
+    من تلك المصادر.
+  </p>
+
+  <h3>قيد صريح</h3>
+  <p>
+    الاختبارات الحالية اختبارات وحدة وليست اختبارات واجهة آلية؛ التدفق الكامل تحقّق
+    بالتشغيل اليدوي على المحاكي. إضافة اختبار واجهة آلية صغيرة مدرجة في الخطة
+    ولم تُنفَّذ بعد.
+  </p>
+
+  <div class="pfoot"><span>وِصال — ملف الإنجاز</span><span class="num"></span></div>
+</section>
+
+<!-- ============ 4. LINK ============ -->
+<section class="page">
+  <div class="kicker">4</div>
+  <h2>رابط العمل</h2>
+  <p>
+    الرابط الذي سيفتحه المشرف يجب أن يعمل خارج حسابي: مستودع عام أو مجلد مشترك
+    بصلاحية قراءة. يُختبر في نافذة تصفّح خاصة قبل كتابته هنا.
+  </p>
+  <table class="data">
+    <tr><th>المستودع</th><td><span class="tag">⚠ غير مؤكد</span> <span class="blank">&nbsp;</span></td></tr>
+    <tr><th>حزمة التطبيق (APK)</th><td><span class="tag">⚠ غير مؤكد</span> رابط تنزيل يُضاف بعد رفعه</td></tr>
+    <tr><th>تحقّق الرابط</th><td>لم يُختبر بعد في نافذة خاصة</td></tr>
+  </table>
+  <div class="note warn">
+    لا يُكتب رابط لم يُفتح فعلياً بصلاحية عامة. الرابط المكسور في ملف التسليم أسوأ من
+    رابط مؤجَّل.
+  </div>
+
+  <div class="pfoot"><span>وِصال — ملف الإنجاز</span><span class="num"></span></div>
+</section>
+
+<!-- ============ 5. SCREENSHOTS ============ -->
+<section class="page">
+  <div class="kicker">5</div>
+  <h2>الأدلة المصوّرة</h2>
+  <p>لقطات من التطبيق أثناء العمل عليه، بالحجم نفسه، على محاكي API 36.</p>
+  <div class="shots small">
+    <figure><img src="../screenshots/01-auth-demo.png" alt="شاشة الدخول بالوضع التجريبي"><figcaption>الدخول — الوضع التجريبي بضغطة</figcaption></figure>
+    <figure><img src="../screenshots/02-home.png" alt="الشاشة الرئيسية"><figcaption>الرئيسية — أقرب الأماكن وحالة كل مكان</figcaption></figure>
+  </div>
+  <div class="pfoot"><span>وِصال — ملف الإنجاز</span><span class="num"></span></div>
+</section>
+
+<section class="page">
+  <div class="shots small">
+    <figure><img src="../screenshots/10-filters.png" alt="ورقة الفلاتر"><figcaption>الفلاتر — إنترنت، كهرباء، مقاعد، هدوء</figcaption></figure>
+    <figure><img src="../screenshots/03-map.png" alt="شاشة الخريطة"><figcaption>الخريطة التخطيطية مع تجميع النقاط</figcaption></figure>
+  </div>
+  <div class="pfoot"><span>وِصال — ملف الإنجاز</span><span class="num"></span></div>
+</section>
+
+<section class="page">
+  <div class="shots small">
+    <figure><img src="../screenshots/04-detail.png" alt="شاشة التفاصيل"><figcaption>التفاصيل — الخدمات وآخر التقييمات</figcaption></figure>
+    <figure><img src="../screenshots/05-status-sheet.png" alt="ورقة تحديث الحالة"><figcaption>تحديث الحالة من داخل المكان</figcaption></figure>
+  </div>
+  <div class="pfoot"><span>وِصال — ملف الإنجاز</span><span class="num"></span></div>
+</section>
+
+<section class="page">
+  <div class="shots small">
+    <figure><img src="../screenshots/06-review.png" alt="شاشة التقييم"><figcaption>التقييم — يظهر فوراً ويزيد عدد التقييمات</figcaption></figure>
+    <figure><img src="../screenshots/07-favorites.png" alt="المفضلة"><figcaption>المفضلة — تتزامن مع القائمة والتفاصيل</figcaption></figure>
+  </div>
+  <div class="pfoot"><span>وِصال — ملف الإنجاز</span><span class="num"></span></div>
+</section>
+
+<section class="page">
+  <div class="shots small">
+    <figure><img src="../screenshots/08-contribute.png" alt="اقتراح مكان"><figcaption>اقتراح مكان — تحقّق من الحقول قبل الإرسال</figcaption></figure>
+    <figure><img src="../screenshots/09-profile.png" alt="الحساب"><figcaption>حسابي — بيانات الحساب وتبديل الوضع</figcaption></figure>
+  </div>
+  <div class="pfoot"><span>وِصال — ملف الإنجاز</span><span class="num"></span></div>
+</section>
+
+<section class="page">
+  <div class="shots small">
+    <figure><img src="../screenshots/11-dark-home.png" alt="الوضع الداكن"><figcaption>الوضع الداكن — بعد تصحيح تباين البطاقات</figcaption></figure>
+    <figure><img src="../screenshots/12-real-login.png" alt="شاشة الدخول الحقيقي"><figcaption>الوضع الحقيقي — شريحة «وضع محدود» لأن قاعدة البيانات فاصلة</figcaption></figure>
+  </div>
+  <div class="pfoot"><span>وِصال — ملف الإنجاز</span><span class="num"></span></div>
+</section>
+
+<!-- ============ 6. TECHNICAL EVIDENCE ============ -->
+<section class="page">
+  <div class="kicker">6</div>
+  <h2>الأدلة التقنية</h2>
+  <p>ما يمكن إعادة إنتاجه من المستودع مباشرة، بأمر واحد:</p>
+  <pre>$ ./gradlew testDebugUnitTest assembleDebug
+BUILD SUCCESSFUL
+22 tests, 0 failures
+app/build/outputs/apk/debug/app-debug.apk   (14,387 KB, debug build)</pre>
+  <table class="data">
+    <tr><th>اختبارات الوحدة</th><td><span class="tag ok">مؤكد</span> ناجحة بالكامل</td></tr>
+    <tr><th>بناء الـ APK</th><td><span class="tag ok">مؤكد</span> يُنتج ملفاً قابلاً للتثبيت</td></tr>
+    <tr><th>التشغيل الكامل</th><td><span class="tag ok">مؤكد</span> على محاكي API 36، مسار تجريبي كامل بلا انهيار</td></tr>
+    <tr><th>الوضع الحقيقي</th><td><span class="tag">غير مؤكد</span> آخر فحص 2026-12-15: الحالة degraded، وقاعدة البيانات مفصولة</td></tr>
+    <tr><th>توقيع الإصدار</th><td>غير مُعدّ — بناء debug فقط، وهو كافٍ لنطاق التدريب</td></tr>
+  </table>
+  <p style="font-size:10pt;color:var(--muted);margin-top:6mm">
+    الأرقام أعلاه من تشغيل فعلي بتاريخ 2026-12-15؛ سجل الأدلة الكامل في
+    <code>docs/portfolio/evidence.md</code>، ويُعاد توليده بأمر واحد قبل التسليم.
+  </p>
+
+  <div class="pfoot"><span>وِصال — ملف الإنجاز</span><span class="num"></span></div>
+</section>
+
+<!-- ============ 7. LIMITS ============ -->
+<section class="page">
+  <div class="kicker">7</div>
+  <h2>الحدود المعروفة وما لم يُنفَّذ</h2>
+  <p>
+    كل ما يلي موثّق في المستودع نفسه، ويُذكر هنا لأن الملف الذي يُخفي حدوده يفقد
+    مصداقيته عند أول سؤال.
+  </p>
+  <ul>
+    <li>لا تخزين محلي بعد: إغلاق التطبيق يفقد المفضلة في الوضع التجريبي.</li>
+    <li>لا ترقيم صفحات: تُعرض الدفعة الأولى من الخادم فقط.</li>
+    <li>صلاحية الجلسة: فشل تحديث الرمز لا يُخرج المستخدم إلى شاشة الدخول تلقائياً.</li>
+    <li>الخريطة تخطيطية بلا SDK حقيقي ولا تحديد موقع، وهي قرار مؤجَّل مع الفريق.</li>
+    <li>لا رفع صور للأماكن المقترحة، ولا تنبيهات قريبة.</li>
+    <li>التراخيص محفوظة كنص عادي — كافٍ للتجربة، غير كافٍ لنسخة إنتاج.</li>
+    <li>التنقّل بلا روابط عميقة.</li>
+  </ul>
+  <div class="note">
+    هذا الاعتراف مقصود: الفارق بين مشروع طالب ومشروع منتج ليس إخفاء النواقص، بل
+    معرفتها وترتيبها. كل بند أعلاه له موضع في خطة العمل ومبرر في قراره.
+  </div>
+
+  <div class="pfoot"><span>وِصال — ملف الإنجاز</span><span class="num"></span></div>
+</section>
+
+<!-- ============ 8. WEEKLY LOG ============ -->
+<section class="page">
+  <div class="kicker">8</div>
+  <h2>السجل الأسبوعي</h2>
+  <div class="note warn">
+    <span class="tag">⚠ غير مؤكد</span>
+    يُملأ هذا الجدول من بيانات هشام الفعلية فقط: التاريخ، الساعات، وما أُنجز.
+    لا تُكتب ساعة ولا تاريخ لم أتحقق منه، ولا يُقدَّر عدد ساعات «تقديرياً».
+  </div>
+  <table class="data">
+    <tr><th>الأسبوع</th><td><span class="blank">&nbsp;</span></td></tr>
+    <tr><th>الفترة</th><td><span class="blank">&nbsp;</span></td></tr>
+    <tr><th>الساعات</th><td><span class="blank">&nbsp;</span></td></tr>
+    <tr><th>أعمال الأسبوع</th><td><span class="blank">&nbsp;</span></td></tr>
+  </table>
+  <p style="margin-top:6mm">
+    ما يمكن إثباته اليوم بلا تقدير: سجلّ الالتزامات في المستودع نفسه — كل تغيير
+    بوقته ووصفه. هذا سجل عمل حقيقي لا يحتاج تذكّراً.
+  </p>
+
+  <div class="pfoot"><span>وِصال — ملف الإنجاز</span><span class="num"></span></div>
+</section>
+
+<!-- ============ 9. CLOSING ============ -->
+<section class="page">
+  <div class="kicker">9</div>
+  <h2>الخاتمة وما بعد التدريب</h2>
+  <p>
+    أهم ما خرجت به من هذا العمل ليس عدد الشاشات، بل قاعدة واحدة: أن يكون ما يقوله
+    التطبيق صحيحاً. حين تعطّل الخادم لم أُخفِ ذلك ولم أملأ الشاشة ببيانات وهمية، بل
+    أظهرت «وضع محدود» ووسمت البيانات التجريبية. هذا القرار كلّف وقتاً، لكنه ما يجعل
+    الأرقام المعروضة قابلة للتصديق.
+  </p>
+  <h3>الخطوات التالية بالترتيب</h3>
+  <ol>
+    <li>تخزين مؤقت محلي (Room): قراءة فورية بلا شبكة، ومفضلة تبقى بعد إغلاق التطبيق.</li>
+    <li>إصلاح الجلسة: انتهاء صلاحية الرمز يعيد المستخدم إلى شاشة الدخول برسالة عربية.</li>
+    <li>ترقيم الصفحات وسحب للتحديث على الرئيسية والمفضلة.</li>
+    <li>اختبار واجهة آلي صغير للتدفق الأساسي.</li>
+    <li>التحقق من الوضع الحقيقي كاملاً عند عودة قاعدة البيانات، وتوثيق النتائج.</li>
+  </ol>
+  <p style="margin-top:8mm;color:var(--muted);font-size:10pt">
+    هشام بكر هشام أبو شعبان — 120237797 · ITMB 3329، الشعبة 101
+  </p>
+
+  <div class="pfoot"><span>وِصال — ملف الإنجاز</span><span class="num"></span></div>
+</section>
+
+</body>
+</html>

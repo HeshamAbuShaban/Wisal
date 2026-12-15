@@ -25,7 +25,7 @@ Ordered by field-training value, not by technical novelty. Ship evidence first; 
 - [x] Git initialized; starter committed.
 - [ ] Record a 60–90 second screen capture of the demo flow for the portfolio.
 - [ ] Send the written approval request to the supervisor (see `FIELD_TRAINING_CONTEXT.md`) — **highest priority; blocks the portfolio cover**.
-- [ ] Build the portfolio skeleton in `docs/portfolio/` from the official structure.
+- [x] Build the portfolio skeleton in `docs/portfolio/` from the official structure (`portfolio.html`, 20 A4 pages, print-ready; evidence in `evidence.md`). Remaining: fill placeholders (entity, links, weekly log), render PDF.
 
 ## Week 1 — reliability
 
