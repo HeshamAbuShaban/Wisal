@@ -216,6 +216,55 @@ device, because the backend database is still disconnected and no emulator is av
 
 ---
 
+## 2026-12-16 — build, tests, backend (after split review sub-scores)
+
+### Build + unit tests
+
+Command (repo root):
+
+```
+./gradlew testDebugUnitTest assembleDebug
+```
+
+Result: `BUILD SUCCESSFUL` (exit code 0).
+
+Test result XML (`app/build/test-results/testDebugUnitTest/`), aggregated:
+
+| Metric | Value |
+|---|---|
+| tests | 72 |
+| failures + errors | 0 |
+| skipped | 0 |
+
+New and updated test classes (all passing):
+
+- `core/model/ReviewRulesTest` — valid scores pass, overall score checked, each sub-score checked
+  separately with its own Arabic message (3)
+- `data/RemoteReviewTest` — fake OkHttp network: review POST body carries distinct
+  `rating` / `internetSpeed` / `quietness` / `electricityReliability` values; an invalid draft is
+  rejected before any network call (2)
+- `data/DemoWisalRepositoryTest` — review stores the three sub-scores on the local review; an
+  out-of-range sub-score is rejected with the Arabic message (7)
+
+### APK
+
+| Item | Value |
+|---|---|
+| Path | `app/build/outputs/apk/debug/app-debug.apk` |
+| Size | 19,710,202 bytes (≈ 19.2 MB) |
+| Variant | debug, debug signing |
+
+### Backend snapshot
+
+| Endpoint | Result (2026-12-16 01:39 UTC) |
+|---|---|
+| `GET https://wisal.midad.xyz/api/v1/health` | `status: degraded`, `database: disconnected`, `version: 1.0.0` (body timestamp 2026-12-16T01:39Z) |
+
+**Consequence:** real-mode review submission remains ⚠️ UNVERIFIED. The request payload is covered
+by a unit test against a fake network only; the new review sheet has not been seen on a device.
+
+---
+
 ## Verified runtime evidence (from the previous work session)
 
 - Demo flow exercised end to end on an emulator (API 36), no crash:

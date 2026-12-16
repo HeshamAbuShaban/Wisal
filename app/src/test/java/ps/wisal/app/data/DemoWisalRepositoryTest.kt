@@ -6,6 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import ps.wisal.app.core.model.ContributionType
 import ps.wisal.app.core.model.PlaceFilters
+import ps.wisal.app.core.model.ReviewDraft
 import ps.wisal.app.core.model.StatusValue
 
 class DemoWisalRepositoryTest {
@@ -69,13 +70,42 @@ class DemoWisalRepositoryTest {
         val repository = DemoWisalRepository()
         val before = repository.getPlace("demo-1").getOrThrow()
 
-        val updated = repository.submitReview("demo-1", 5, "تجربة ممتازة")
-            .getOrThrow()
+        val updated = repository.submitReview(
+            "demo-1",
+            ReviewDraft(
+                rating = 5,
+                internetSpeed = 4,
+                quietness = 2,
+                electricityReliability = 3,
+                comment = "تجربة ممتازة",
+            ),
+        ).getOrThrow()
 
         assertEquals(before.rating.count + 1, updated.rating.count)
-        val reviews = repository.reviews("demo-1").getOrThrow()
-        assertEquals("تجربة ممتازة", reviews.first().comment)
-        assertEquals(5, reviews.first().rating)
+        val review = repository.reviews("demo-1").getOrThrow().first()
+        assertEquals("تجربة ممتازة", review.comment)
+        assertEquals(5, review.rating)
+        assertEquals(4, review.internetSpeed)
+        assertEquals(2, review.quietness)
+        assertEquals(3, review.electricityReliability)
+    }
+
+    @Test
+    fun `review with an out-of-range sub-score is rejected`() = runTest {
+        val repository = DemoWisalRepository()
+
+        val result = repository.submitReview(
+            "demo-1",
+            ReviewDraft(
+                rating = 4,
+                internetSpeed = 4,
+                quietness = 0,
+                electricityReliability = 4,
+            ),
+        )
+
+        assertTrue(result.isFailure)
+        assertTrue(result.exceptionOrNull()?.message?.contains("الهدوء") == true)
     }
 
     @Test

@@ -10,6 +10,8 @@ import ps.wisal.app.core.model.Place
 import ps.wisal.app.core.model.PlaceDraft
 import ps.wisal.app.core.model.PlaceFilters
 import ps.wisal.app.core.model.Review
+import ps.wisal.app.core.model.ReviewDraft
+import ps.wisal.app.core.model.ReviewRules
 import ps.wisal.app.core.model.StatusValue
 import ps.wisal.app.core.model.User
 import ps.wisal.app.core.model.applyFilters
@@ -227,18 +229,18 @@ class RemoteWisalRepository(
         api.reviews(id).items.orEmpty().map { it.toDomain() }
     }
 
-    override suspend fun submitReview(id: String, rating: Int, comment: String?): Result<Place> = runApi {
-        if (rating !in 1..5) {
-            throw ApiException("VALIDATION", "اختر تقييماً من 1 إلى 5.")
+    override suspend fun submitReview(id: String, review: ReviewDraft): Result<Place> = runApi {
+        ReviewRules.firstError(review)?.let { message ->
+            throw ApiException("VALIDATION", message)
         }
         api.addReview(
             id = id,
             request = ReviewRequest(
-                rating = rating,
-                internetSpeed = rating,
-                quietness = rating,
-                electricityReliability = rating,
-                comment = comment?.takeIf { it.isNotBlank() },
+                rating = review.rating,
+                internetSpeed = review.internetSpeed,
+                quietness = review.quietness,
+                electricityReliability = review.electricityReliability,
+                comment = review.comment?.takeIf { it.isNotBlank() },
             ),
         )
         fetchPlace(id)

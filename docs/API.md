@@ -118,8 +118,8 @@ The client sends `limit=20` (favorites `50`). Local filtering is applied again a
 // status report
 { "electricity": "available", "internet": "unavailable", "availableSeats": 6, "note": "…" }
 
-// review
-{ "rating": 5, "internetSpeed": 5, "quietness": 5, "electricityReliability": 5, "comment": "…" }
+// review (each score is its own 1..5 input; values shown are an example)
+{ "rating": 4, "internetSpeed": 2, "quietness": 5, "electricityReliability": 1, "comment": "…" }
 
 // suggest place
 {
@@ -132,7 +132,7 @@ The client sends `limit=20` (favorites `50`). Local filtering is applied again a
 }
 ```
 
-Review sub-scores currently reuse the overall star rating. Split them only if the UI adds separate inputs.
+Review sub-scores are sent from separate inputs in the review sheet: overall rating, internet speed, quietness and electricity reliability. Each must be inside 1..5 or the client rejects the review before any request (`ReviewRules`).
 
 ## Defensive rules
 

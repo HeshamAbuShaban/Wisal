@@ -137,6 +137,17 @@ This is required because the OpenAPI snapshot has incomplete schemas and example
 
 Sort: distance ascending, then rating descending.
 
+## Reviews
+
+`ReviewDraft` carries the overall rating plus three separate scores (internet speed, quietness,
+electricity reliability) and an optional comment. The review sheet in Detail has one star row per
+score with Arabic labels (التقييم العام، سرعة الإنترنت، الهدوء، استقرار الكهرباء).
+`ReviewRules` (pure, JVM-tested) validates every score against 1..5 and returns the first Arabic
+error; both repositories reject an invalid draft, and the remote one does so before any network
+call. The remote repository sends the real values to `POST places/{id}/reviews` instead of
+repeating the overall rating. Demo mode stores the sub-scores on the local review and uses the
+overall rating for the place's rating average.
+
 ## Navigation
 
 `Screen` covers tabs (`Home`, `Map`, `Favorites`, `Profile`) plus `Detail`, `Contribute`, `About`, `Auth`. `backStack` is a simple list of previous screens. Android back is handled by `BackHandler` when the stack is non-empty. Tab switches clear the stack.
@@ -167,14 +178,16 @@ Unit tests cover:
 - pagination: `PlacePaging` fresh/append/complete rules and when load-more is blocked (demo, no cursor,
   loading, page in flight); remote cursor flow (first page without cursor, next page sends it, end
   of list clears it), failed later page never replaced by cached list; demo list is one complete page
+- review sub-scores: `ReviewRules` validates each score independently with Arabic messages; the
+  remote request body carries the four distinct scores; an invalid draft makes no network call;
+  demo stores the sub-scores on the local review
 
 Instrumentation/UI tests are not written yet. The schematic map and Compose screens are verified manually.
 
 ## Known technical debt
 
-1. Remote mode has not been exercised against a healthy database; pagination in particular has only
-   been tested against a fake OkHttp network, never against the live API.
-2. Status/review submissions use the same 1–5 rating for all sub-scores.
-3. Map coordinates are approximated; no geocoding or user location permission.
-4. Manual navigation lacks deep links and saved state.
-5. Only debug signing is configured; release hardening/minify is pending.
+1. Remote mode has not been exercised against a healthy database; pagination and the split review
+   payload have only been tested against a fake OkHttp network, never against the live API.
+2. Map coordinates are approximated; no geocoding or user location permission.
+3. Manual navigation lacks deep links and saved state.
+4. Only debug signing is configured; release hardening/minify is pending.

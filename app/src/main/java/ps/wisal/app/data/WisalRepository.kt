@@ -7,6 +7,7 @@ import ps.wisal.app.core.model.Place
 import ps.wisal.app.core.model.PlaceDraft
 import ps.wisal.app.core.model.PlaceFilters
 import ps.wisal.app.core.model.Review
+import ps.wisal.app.core.model.ReviewDraft
 import ps.wisal.app.core.model.StatusValue
 import ps.wisal.app.core.model.User
 
@@ -46,7 +47,7 @@ interface WisalRepository {
     ): Result<Place>
 
     suspend fun reviews(id: String): Result<List<Review>>
-    suspend fun submitReview(id: String, rating: Int, comment: String?): Result<Place>
+    suspend fun submitReview(id: String, review: ReviewDraft): Result<Place>
 
     suspend fun contributions(): Result<List<Contribution>>
     suspend fun suggestPlace(draft: PlaceDraft): Result<String>

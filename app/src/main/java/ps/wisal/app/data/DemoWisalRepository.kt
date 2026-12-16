@@ -10,6 +10,8 @@ import ps.wisal.app.core.model.Place
 import ps.wisal.app.core.model.PlaceDraft
 import ps.wisal.app.core.model.PlaceFilters
 import ps.wisal.app.core.model.Review
+import ps.wisal.app.core.model.ReviewDraft
+import ps.wisal.app.core.model.ReviewRules
 import ps.wisal.app.core.model.StatusValue
 import ps.wisal.app.core.model.User
 import ps.wisal.app.core.model.UserStats
@@ -150,9 +152,9 @@ class DemoWisalRepository(
         return Result.success(reviewMap[id].orEmpty().toList())
     }
 
-    override suspend fun submitReview(id: String, rating: Int, comment: String?): Result<Place> {
-        if (rating !in 1..5) {
-            return Result.failure(IllegalArgumentException("اختر تقييماً من 1 إلى 5."))
+    override suspend fun submitReview(id: String, draft: ReviewDraft): Result<Place> {
+        ReviewRules.firstError(draft)?.let { message ->
+            return Result.failure(IllegalArgumentException(message))
         }
         delay(300)
 
@@ -160,13 +162,16 @@ class DemoWisalRepository(
             ?: return Result.failure(NoSuchElementException("المكان غير موجود."))
 
         val newCount = current.rating.count + 1
-        val newAverage = ((current.rating.average * current.rating.count) + rating) / newCount
+        val newAverage = ((current.rating.average * current.rating.count) + draft.rating) / newCount
         val review = Review(
             id = "local-review-${++reviewSequence}",
             authorName = DemoData.user.displayName,
-            rating = rating,
-            comment = comment?.takeIf { it.isNotBlank() },
+            rating = draft.rating,
+            comment = draft.comment?.takeIf { it.isNotBlank() },
             createdAt = Instant.now(),
+            internetSpeed = draft.internetSpeed,
+            quietness = draft.quietness,
+            electricityReliability = draft.electricityReliability,
         )
         reviewMap.getOrPut(id) { mutableListOf() }.add(0, review)
 
@@ -177,7 +182,7 @@ class DemoWisalRepository(
         addContribution(
             type = ContributionType.REVIEW,
             title = updated.name,
-            subtitle = "تقييم $rating نجوم",
+            subtitle = "تقييم ${draft.rating} نجوم",
         )
         return Result.success(updated)
     }

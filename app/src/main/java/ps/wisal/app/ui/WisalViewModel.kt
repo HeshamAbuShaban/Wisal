@@ -15,6 +15,7 @@ import ps.wisal.app.core.model.Health
 import ps.wisal.app.core.model.Place
 import ps.wisal.app.core.model.PlaceDraft
 import ps.wisal.app.core.model.PlaceFilters
+import ps.wisal.app.core.model.ReviewDraft
 import ps.wisal.app.core.model.Service
 import ps.wisal.app.core.model.StatusValue
 import ps.wisal.app.core.model.User
@@ -389,12 +390,12 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun submitReview(rating: Int, comment: String?) {
+    fun submitReview(review: ReviewDraft) {
         val placeId = _ui.value.selectedPlace?.id ?: return
         if (_ui.value.submitting) return
         viewModelScope.launch {
             _ui.update { it.copy(submitting = true, error = null) }
-            repository.submitReview(placeId, rating, comment)
+            repository.submitReview(placeId, review)
                 .onSuccess { updated ->
                     updatePlaceEverywhere(updated)
                     _ui.update {

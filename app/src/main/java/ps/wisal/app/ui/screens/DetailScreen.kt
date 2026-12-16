@@ -60,6 +60,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ps.wisal.app.core.model.Place
 import ps.wisal.app.core.model.Review
+import ps.wisal.app.core.model.ReviewDraft
 import ps.wisal.app.core.model.Service
 import ps.wisal.app.core.model.StatusValue
 import ps.wisal.app.core.util.confirmationText
@@ -91,7 +92,7 @@ fun DetailScreen(
     onToggleFavorite: (String) -> Unit,
     onConfirmStatus: () -> Unit,
     onSubmitStatus: (StatusValue, StatusValue, Int?, String?) -> Unit,
-    onSubmitReview: (Int, String?) -> Unit,
+    onSubmitReview: (ReviewDraft) -> Unit,
     onDismissCachedBanner: () -> Unit,
 ) {
     val place = state.selectedPlace
@@ -157,9 +158,9 @@ fun DetailScreen(
                     ReviewSheet(
                         submitting = state.submitting,
                         onDismiss = { showReviewSheet = false },
-                        onSubmit = { rating, comment ->
+                        onSubmit = { review ->
                             showReviewSheet = false
-                            onSubmitReview(rating, comment)
+                            onSubmitReview(review)
                         },
                     )
                 }
@@ -777,10 +778,13 @@ private fun StatusSelector(
 private fun ReviewSheet(
     submitting: Boolean,
     onDismiss: () -> Unit,
-    onSubmit: (Int, String?) -> Unit,
+    onSubmit: (ReviewDraft) -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var rating by remember { mutableStateOf(5) }
+    var internetSpeed by remember { mutableStateOf(5) }
+    var quietness by remember { mutableStateOf(5) }
+    var electricityReliability by remember { mutableStateOf(5) }
     var comment by remember { mutableStateOf("") }
 
     ModalBottomSheet(
@@ -793,7 +797,7 @@ private fun ReviewSheet(
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
                 text = "أضف تقييمك",
@@ -805,26 +809,32 @@ private fun ReviewSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
-            ) {
-                repeat(5) { index ->
-                    val value = index + 1
-                    IconButton(onClick = { rating = value }) {
-                        Icon(
-                            imageVector = Icons.Filled.Star,
-                            contentDescription = "$value نجوم",
-                            modifier = Modifier.size(34.dp),
-                            tint = if (value <= rating) {
-                                Color(0xFFD99A2B)
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f)
-                            },
-                        )
-                    }
-                }
-            }
+            ReviewScoreRow(
+                label = "التقييم العام",
+                value = rating,
+                onChange = { rating = it },
+                emphasized = true,
+            )
+            Text(
+                text = "قيّم كل جانب على حدة:",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            ReviewScoreRow(
+                label = "سرعة الإنترنت",
+                value = internetSpeed,
+                onChange = { internetSpeed = it },
+            )
+            ReviewScoreRow(
+                label = "الهدوء",
+                value = quietness,
+                onChange = { quietness = it },
+            )
+            ReviewScoreRow(
+                label = "استقرار الكهرباء",
+                value = electricityReliability,
+                onChange = { electricityReliability = it },
+            )
 
             OutlinedTextField(
                 value = comment,
@@ -838,7 +848,17 @@ private fun ReviewSheet(
             )
 
             Button(
-                onClick = { onSubmit(rating, comment.takeIf { it.isNotBlank() }) },
+                onClick = {
+                    onSubmit(
+                        ReviewDraft(
+                            rating = rating,
+                            internetSpeed = internetSpeed,
+                            quietness = quietness,
+                            electricityReliability = electricityReliability,
+                            comment = comment.takeIf { it.isNotBlank() },
+                        ),
+                    )
+                },
                 enabled = !submitting,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -846,6 +866,49 @@ private fun ReviewSheet(
                 shape = RoundedCornerShape(16.dp),
             ) {
                 Text("نشر التقييم")
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReviewScoreRow(
+    label: String,
+    value: Int,
+    onChange: (Int) -> Unit,
+    emphasized: Boolean = false,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            text = label,
+            style = if (emphasized) {
+                MaterialTheme.typography.titleSmall
+            } else {
+                MaterialTheme.typography.labelLarge
+            },
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = if (emphasized) Arrangement.Center else Arrangement.Start,
+        ) {
+            repeat(5) { index ->
+                val score = index + 1
+                IconButton(
+                    onClick = { onChange(score) },
+                    modifier = if (emphasized) Modifier else Modifier.size(40.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Star,
+                        contentDescription = "$label: $score من 5",
+                        modifier = Modifier.size(if (emphasized) 34.dp else 26.dp),
+                        tint = if (score <= value) {
+                            Color(0xFFD99A2B)
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f)
+                        },
+                    )
+                }
             }
         }
     }
