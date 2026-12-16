@@ -42,6 +42,7 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
 
     private var searchJob: Job? = null
     private var loadJob: Job? = null
+    private var placesGeneration = 0
 
     init {
         bootstrap()
@@ -83,6 +84,7 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun logout() {
+        resetPaging()
         viewModelScope.launch {
             repository.logout()
             sessionStore.clear()
@@ -99,6 +101,7 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setDemoMode(enabled: Boolean) {
         if (_ui.value.demoMode == enabled) return
+        resetPaging()
         settings.setDemoMode(enabled)
         sessionStore.clear()
         _ui.value = WisalUiState(
@@ -120,7 +123,14 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
     fun switchToDemoMode() = setDemoMode(true)
 
     fun refresh() {
+        _ui.update { it.copy(refreshing = true) }
         refreshAll(showLoading = true)
+    }
+
+    fun refreshFavorites() {
+        if (_ui.value.session == null) return
+        _ui.update { it.copy(refreshing = true) }
+        loadFavorites(clearRefreshing = true)
     }
 
     fun retry() {
@@ -135,6 +145,7 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onQueryChange(query: String) {
         _ui.update { it.copy(filters = it.filters.copy(query = query)) }
+        resetPaging()
         searchJob?.cancel()
         searchJob = viewModelScope.launch {
             delay(280)
@@ -499,27 +510,45 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
         checkHealth()
     }
 
+    /**
+     * Loads the first page for the current filters. Cancels any list job in
+     * flight and drops any late answer through [placesGeneration], so a
+     * refresh or filter change can never mix with an older "load more".
+     */
     private fun loadPlaces(showLoading: Boolean = false) {
         if (_ui.value.session == null) return
         loadJob?.cancel()
+        placesGeneration++
+        val generation = placesGeneration
+        val filters = _ui.value.filters
+        _ui.update {
+            it.copy(
+                loading = true,
+                loadingMore = false,
+                placesNextCursor = null,
+                placesHasMore = false,
+                placesFromCache = false,
+                error = if (showLoading) null else it.error,
+            )
+        }
         loadJob = viewModelScope.launch {
-            _ui.update {
-                it.copy(
-                    loading = true,
-                    error = if (showLoading) null else it.error,
-                )
-            }
-            repository.loadPlaces(_ui.value.filters)
-                .onSuccess { places ->
+            repository.loadPlaces(filters)
+                .onSuccess { page ->
+                    if (generation != placesGeneration) return@onSuccess
                     val fromCache = repository.lastPlacesFromCache
+                    val paging = PlacePaging.fresh(page.items, page.hasMore, page.nextCursor)
                     _ui.update { current ->
                         val selected = current.selectedPlace?.let { previous ->
-                            places.firstOrNull { it.id == previous.id } ?: previous
+                            paging.places.firstOrNull { it.id == previous.id } ?: previous
                         }
                         current.copy(
-                            places = places,
+                            places = paging.places,
+                            placesNextCursor = paging.nextCursor,
+                            placesHasMore = paging.hasMore,
                             selectedPlace = selected,
                             loading = false,
+                            loadingMore = false,
+                            refreshing = false,
                             error = null,
                             placesFromCache = fromCache,
                             cachedBannerDismissed = if (fromCache) {
@@ -531,10 +560,15 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
                 .onFailure { error ->
+                    if (generation != placesGeneration) return@onFailure
                     if (expireIfNeeded(error)) return@onFailure
                     _ui.update {
                         it.copy(
                             loading = false,
+                            loadingMore = false,
+                            refreshing = false,
+                            placesNextCursor = null,
+                            placesHasMore = false,
                             placesFromCache = false,
                             error = error.userMessage(),
                         )
@@ -543,7 +577,77 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private fun loadFavorites() {
+    /**
+     * Appends the next page when the list is scrolled near its end. Refused
+     * while loading, while another page is in flight, in demo mode, or when
+     * the server said there is no more.
+     */
+    fun loadMorePlaces() {
+        val state = _ui.value
+        if (state.session == null) return
+        val cursor = state.placesNextCursor
+        val allowed = PlacePaging.canLoadMore(
+            demoMode = state.demoMode,
+            hasMore = state.placesHasMore,
+            nextCursor = cursor,
+            loading = state.loading,
+            loadingMore = state.loadingMore,
+        )
+        if (!allowed || cursor == null) return
+        val generation = placesGeneration
+        val filters = state.filters
+        _ui.update { it.copy(loadingMore = true, error = null) }
+        loadJob = viewModelScope.launch {
+            repository.loadPlaces(filters, cursor)
+                .onSuccess { page ->
+                    if (generation != placesGeneration) return@onSuccess
+                    _ui.update { current ->
+                        val paging = PlacePaging.append(
+                            current = PagingState(
+                                places = current.places,
+                                nextCursor = current.placesNextCursor,
+                                hasMore = current.placesHasMore,
+                            ),
+                            incoming = page.items,
+                            hasMore = page.hasMore,
+                            nextCursor = page.nextCursor,
+                        )
+                        current.copy(
+                            places = paging.places,
+                            placesNextCursor = paging.nextCursor,
+                            placesHasMore = paging.hasMore,
+                            loadingMore = false,
+                            error = null,
+                        )
+                    }
+                }
+                .onFailure { error ->
+                    if (generation != placesGeneration) return@onFailure
+                    if (expireIfNeeded(error)) return@onFailure
+                    _ui.update {
+                        it.copy(
+                            loadingMore = false,
+                            lastMessage = error.userMessage(),
+                        )
+                    }
+                }
+        }
+    }
+
+    /** Drops accumulated pages and cancels any list request in flight. */
+    private fun resetPaging() {
+        placesGeneration++
+        loadJob?.cancel()
+        _ui.update {
+            it.copy(
+                placesNextCursor = null,
+                placesHasMore = false,
+                loadingMore = false,
+            )
+        }
+    }
+
+    private fun loadFavorites(clearRefreshing: Boolean = false) {
         if (_ui.value.session == null) return
         viewModelScope.launch {
             _ui.update { it.copy(favoritesLoading = true) }
@@ -553,12 +657,18 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
                         it.copy(
                             favorites = favorites,
                             favoritesLoading = false,
+                            refreshing = if (clearRefreshing) false else it.refreshing,
                         )
                     }
                 }
                 .onFailure { error ->
                     if (expireIfNeeded(error)) return@onFailure
-                    _ui.update { it.copy(favoritesLoading = false) }
+                    _ui.update {
+                        it.copy(
+                            favoritesLoading = false,
+                            refreshing = if (clearRefreshing) false else it.refreshing,
+                        )
+                    }
                 }
         }
     }

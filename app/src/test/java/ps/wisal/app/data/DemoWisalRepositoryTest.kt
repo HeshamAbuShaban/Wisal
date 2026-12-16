@@ -13,10 +13,19 @@ class DemoWisalRepositoryTest {
     fun `search returns the matching demo place`() = runTest {
         val repository = DemoWisalRepository()
 
-        val result = repository.loadPlaces(PlaceFilters(query = "دار الكلمه"))
+        val page = repository.loadPlaces(PlaceFilters(query = "دار الكلمه"))
             .getOrThrow()
 
-        assertEquals(listOf("demo-2"), result.map { it.id })
+        assertEquals(listOf("demo-2"), page.items.map { it.id })
+    }
+
+    @Test
+    fun `demo list is complete in one page with no cursor`() = runTest {
+        val page = DemoWisalRepository().loadPlaces(PlaceFilters()).getOrThrow()
+
+        assertEquals(DemoData.places().size, page.items.size)
+        assertTrue(!page.hasMore)
+        assertEquals(null, page.nextCursor)
     }
 
     @Test

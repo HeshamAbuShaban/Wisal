@@ -18,19 +18,26 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -47,6 +54,7 @@ import ps.wisal.app.core.model.StatusValue
 import ps.wisal.app.core.util.relativeTimeAr
 import ps.wisal.app.core.util.placesCountText
 import ps.wisal.app.ui.CachedDataBanner
+import ps.wisal.app.ui.PlacePaging
 import ps.wisal.app.ui.WisalUiState
 import ps.wisal.app.ui.components.DemoBadge
 import ps.wisal.app.ui.components.InfoBanner
@@ -60,6 +68,7 @@ import ps.wisal.app.ui.components.SkeletonCard
 import ps.wisal.app.ui.components.WisalLogo
 import ps.wisal.app.ui.theme.Spacing
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     state: WisalUiState,
@@ -71,6 +80,7 @@ fun HomeScreen(
     onAvailableNow: () -> Unit,
     onServiceToggle: (Service) -> Unit,
     onRefresh: () -> Unit,
+    onLoadMore: () -> Unit,
     onContribute: () -> Unit,
     onDismissCachedBanner: () -> Unit,
 ) {
@@ -89,7 +99,33 @@ fun HomeScreen(
         places.count { !it.liveStatus.isEffectivelyStale() }
     }
 
+    val listState = rememberLazyListState()
+    val canLoadMore = PlacePaging.canLoadMore(
+        demoMode = state.demoMode,
+        hasMore = state.placesHasMore,
+        nextCursor = state.placesNextCursor,
+        loading = state.loading,
+        loadingMore = state.loadingMore,
+    )
+
+    LaunchedEffect(listState, canLoadMore) {
+        if (!canLoadMore) return@LaunchedEffect
+        snapshotFlow {
+            val info = listState.layoutInfo
+            val last = info.visibleItemsInfo.lastOrNull()?.index ?: -1
+            last >= 0 && last >= info.totalItemsCount - 3
+        }.collect { nearEnd ->
+            if (nearEnd) onLoadMore()
+        }
+    }
+
+    PullToRefreshBox(
+        isRefreshing = state.refreshing,
+        onRefresh = onRefresh,
+        modifier = Modifier.fillMaxSize(),
+    ) {
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = Spacing.xxl),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
@@ -194,6 +230,15 @@ fun HomeScreen(
             }
         }
 
+        if (!state.demoMode && places.isNotEmpty() && (state.loadingMore || canLoadMore)) {
+            item {
+                LoadMoreFooter(
+                    loading = state.loadingMore,
+                    onLoadMore = onLoadMore,
+                )
+            }
+        }
+
         item {
             ContributeCard(onContribute = onContribute)
         }
@@ -205,6 +250,31 @@ fun HomeScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = Spacing.screenHorizontal),
             )
+        }
+    }
+    }
+}
+
+@Composable
+private fun LoadMoreFooter(
+    loading: Boolean,
+    onLoadMore: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Spacing.screenHorizontal, vertical = 4.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (loading) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(24.dp),
+                strokeWidth = 2.dp,
+            )
+        } else {
+            TextButton(onClick = onLoadMore) {
+                Text("تحميل المزيد")
+            }
         }
     }
 }

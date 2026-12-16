@@ -19,7 +19,10 @@ interface WisalRepository {
     suspend fun profile(): Result<User>
     suspend fun logout(): Result<Unit>
 
-    suspend fun loadPlaces(filters: PlaceFilters): Result<List<Place>>
+    suspend fun loadPlaces(
+        filters: PlaceFilters,
+        cursor: String? = null,
+    ): Result<PlacePage>
     suspend fun getPlace(id: String): Result<Place>
 
     /**

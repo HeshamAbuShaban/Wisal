@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -20,6 +22,7 @@ import ps.wisal.app.ui.components.ScreenHeader
 import ps.wisal.app.ui.components.SkeletonCard
 import ps.wisal.app.ui.theme.Spacing
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FavoritesScreen(
     state: WisalUiState,
@@ -27,7 +30,13 @@ fun FavoritesScreen(
     onToggleFavorite: (String) -> Unit,
     onExplore: () -> Unit,
     onContribute: () -> Unit,
+    onRefresh: () -> Unit,
 ) {
+    PullToRefreshBox(
+        isRefreshing = state.refreshing,
+        onRefresh = onRefresh,
+        modifier = Modifier.fillMaxSize(),
+    ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = Spacing.xxl),
@@ -99,5 +108,6 @@ fun FavoritesScreen(
                 }
             }
         }
+    }
     }
 }

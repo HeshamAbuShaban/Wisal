@@ -59,7 +59,10 @@ class DemoWisalRepository(
         return Result.success(Unit)
     }
 
-    override suspend fun loadPlaces(filters: PlaceFilters): Result<List<Place>> {
+    override suspend fun loadPlaces(
+        filters: PlaceFilters,
+        cursor: String?,
+    ): Result<PlacePage> {
         delay(220)
         val result = cachedPlaces()
             .applyFilters(filters)
@@ -67,7 +70,8 @@ class DemoWisalRepository(
                 compareBy<Place> { it.distanceMeters ?: Int.MAX_VALUE }
                     .thenByDescending { it.rating.average },
             )
-        return Result.success(result)
+        // Demo data is a fixed local list: every place is returned in one page.
+        return Result.success(PlacePage(items = result, hasMore = false, nextCursor = null))
     }
 
     override suspend fun getPlace(id: String): Result<Place> {

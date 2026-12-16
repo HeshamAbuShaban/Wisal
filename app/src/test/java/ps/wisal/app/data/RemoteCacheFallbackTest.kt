@@ -76,9 +76,11 @@ class RemoteCacheFallbackTest {
             cache = cache,
         )
 
-        val places = repository.loadPlaces(PlaceFilters()).getOrThrow()
+        val page = repository.loadPlaces(PlaceFilters()).getOrThrow()
 
-        assertEquals(DemoData.places().size, places.size)
+        assertEquals(DemoData.places().size, page.items.size)
+        assertFalse(page.hasMore)
+        assertEquals(null, page.nextCursor)
         assertTrue(repository.lastPlacesFromCache)
     }
 

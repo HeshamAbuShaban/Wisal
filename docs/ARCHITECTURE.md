@@ -60,6 +60,25 @@ Single-activity, single-ViewModel, one immutable UI state. No Navigation Compose
   never joined on. `CacheMappers.kt` maps enums by their API value and falls back to the same defaults
   as the DTO mappers, so a corrupted or older row cannot crash the app.
 
+## Pagination and pull-to-refresh
+
+- `WisalRepository.loadPlaces(filters, cursor)` returns `Result<PlacePage>` where `PlacePage` holds
+  the page items plus `hasMore` / `nextCursor` from the API `pagination` object. Demo mode returns the
+  full local list as one complete page.
+- `PlacePaging` (pure, JVM-tested) owns the rules: how a fresh page or an appended page is built
+  (ids already shown are skipped), when a page counts as complete, and when «تحميل المزيد» may be
+  offered (real mode, `hasMore`, non-blank cursor, no request in flight).
+- Any filter or search change and any pull-to-refresh resets to a clean first page (`cursor = null`)
+  and replaces the list; it never appends. Home pull-to-refresh calls `refresh()` and Favorites calls
+  `refreshFavorites()`; both use the same `refreshing` flag for the Material 3 `PullToRefreshBox`.
+- Race handling: the ViewModel keeps one list job and a `placesGeneration` counter. Starting a
+  fresh load or changing the query cancels the job and increments the generation; a late load-more
+  answer is dropped when its generation no longer matches. Load-more is refused while loading or
+  while another page is in flight, so two different lists can never mix.
+- A failed later page is not replaced by the cached list (`CacheFallback.decide(..., firstPage = false)`
+  returns FAIL); the snackbar shows the error and the current list stays. First-page failures keep
+  the cached fallback and banner.
+
 ## State model
 
 `WisalUiState` holds:
@@ -67,7 +86,8 @@ Single-activity, single-ViewModel, one immutable UI state. No Navigation Compose
 - boot/session/mode (`bootstrapped`, `demoMode`, `session`)
 - navigation (`screen`, `backStack`)
 - data (`places`, `favorites`, `selectedPlace`, `reviews`, `contributions`, `stats`, `health`)
-- loading flags per area (`loading`, `detailLoading`, `favoritesLoading`, `profileLoading`, `submitting`)
+- loading flags per area (`loading`, `detailLoading`, `favoritesLoading`, `profileLoading`, `submitting`) plus `loadingMore` and `refreshing`
+- pagination (`placesNextCursor`, `placesHasMore`)
 - cache-banner flags (`placesFromCache`, `placeDetailFromCache`, `cachedBannerDismissed`)
 - filters (`PlaceFilters`) and transient `error` / `lastMessage`
 
@@ -144,14 +164,17 @@ Unit tests cover:
   the remote repository falling back to saved places/detail from a fake offline network
 - the «بيانات محفوظة» banner rule: shown in real mode after a cached answer, hidden on fresh data,
   stays hidden after dismissal, never shown in demo mode
+- pagination: `PlacePaging` fresh/append/complete rules and when load-more is blocked (demo, no cursor,
+  loading, page in flight); remote cursor flow (first page without cursor, next page sends it, end
+  of list clears it), failed later page never replaced by cached list; demo list is one complete page
 
 Instrumentation/UI tests are not written yet. The schematic map and Compose screens are verified manually.
 
 ## Known technical debt
 
-1. Remote mode has not been exercised against a healthy database.
-2. No pagination UI; the API cursor is ignored after the first page.
-3. Status/review submissions use the same 1–5 rating for all sub-scores.
-4. Map coordinates are approximated; no geocoding or user location permission.
-5. Manual navigation lacks deep links and saved state.
-6. Only debug signing is configured; release hardening/minify is pending.
+1. Remote mode has not been exercised against a healthy database; pagination in particular has only
+   been tested against a fake OkHttp network, never against the live API.
+2. Status/review submissions use the same 1–5 rating for all sub-scores.
+3. Map coordinates are approximated; no geocoding or user location permission.
+4. Manual navigation lacks deep links and saved state.
+5. Only debug signing is configured; release hardening/minify is pending.

@@ -110,6 +110,7 @@ fun WisalApp(viewModel: WisalViewModel = viewModel()) {
                         onAvailableNow = viewModel::onAvailableNowToggle,
                         onServiceToggle = viewModel::onServiceToggle,
                         onRefresh = viewModel::refresh,
+                        onLoadMore = viewModel::loadMorePlaces,
                         onContribute = viewModel::openContribute,
                         onDismissCachedBanner = viewModel::dismissCachedBanner,
                     )
@@ -125,6 +126,7 @@ fun WisalApp(viewModel: WisalViewModel = viewModel()) {
                         onToggleFavorite = viewModel::toggleFavorite,
                         onExplore = { viewModel.navigateTab(MainTab.HOME) },
                         onContribute = viewModel::openContribute,
+                        onRefresh = viewModel::refreshFavorites,
                     )
 
                     Screen.Profile -> ProfileScreen(

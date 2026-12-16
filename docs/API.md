@@ -65,7 +65,25 @@ Tokens are stored in private preferences. Test accounts are supplied out-of-band
 
 `q`, `category`, `area`, `service`, `status=available`, `limit`, `cursor`.
 
-The client sends `limit=20` (favorites `50`) and ignores `nextCursor` for now. Local filtering is applied again after the response.
+The client sends `limit=20` (favorites `50`). Local filtering is applied again after the response.
+
+### Pagination flow (as implemented)
+
+1. The first page is requested without `cursor`, with the current filters (`q`, `category`, `area`,
+   `service`, `status=available`). Fresh loads — first open, any filter or search change, and
+   pull-to-refresh — always start again from `cursor = null` and replace the list.
+2. If the response has `pagination.hasMore = true` and a non-blank `pagination.nextCursor`, the
+   Home list keeps that cursor and shows «تحميل المزيد» (also triggered near the end of the list).
+3. Loading more sends the same filters plus `cursor=<nextCursor>` and appends the new items below
+   the current list, skipping ids already shown. The new response's `pagination` replaces the cursor.
+4. The list is complete when `hasMore` is not `true` or `nextCursor` is missing/blank; no more
+   requests are made.
+5. A failed later page never falls back to the cached list (the user already sees the first page);
+   the error is shown as a snackbar and the list stays as it was. First-page failures keep the
+   «بيانات محفوظة» cache fallback and return a complete page with no cursor.
+6. Favorites pass only `limit=50` and ignore the cursor, as before.
+7. Demo mode has no cursor: the whole local list is returned as one complete page and no load-more
+   control is shown.
 
 ## Place payload (as mapped)
 

@@ -163,6 +163,59 @@ because the backend database is still disconnected.
 
 ---
 
+## 2026-12-16 — build, tests, backend (after pagination + pull-to-refresh)
+
+### Build + unit tests
+
+Command (repo root):
+
+```
+./gradlew testDebugUnitTest assembleDebug
+```
+
+Result: `BUILD SUCCESSFUL` (exit code 0).
+
+Test result XML (`app/build/test-results/testDebugUnitTest/`), aggregated:
+
+| Metric | Value |
+|---|---|
+| tests | 66 |
+| failures + errors | 0 |
+| skipped | 0 |
+
+New and updated test classes (all passing):
+
+- `ui/PlacePagingTest` — fresh page order and duplicate removal, a page is complete without a usable
+  cursor, append below existing items without duplicates, cursor kept when more pages exist,
+  load-more blocked in demo mode and while loading / while a page is in flight (6)
+- `data/RemotePlacePagingTest` — fake OkHttp network: first page requests `limit=20` without a cursor
+  and keeps `nextCursor`, next page sends `cursor=cursor-2` and completes the list, failed later page
+  is not replaced by the saved list, first-page failure still falls back to saved places as one
+  complete page (4)
+- `data/CacheFallbackTest` — added: a later-page failure never falls back to the saved list (5)
+- `data/DemoWisalRepositoryTest` — added: demo list is one complete page with no cursor (6)
+
+### APK
+
+| Item | Value |
+|---|---|
+| Path | `app/build/outputs/apk/debug/app-debug.apk` |
+| Size | 19,710,202 bytes (≈ 19.2 MB) |
+| Variant | debug, debug signing |
+
+### Backend snapshot
+
+| Endpoint | Result (2026-12-16 01:29 UTC) |
+|---|---|
+| `GET https://wisal.midad.xyz/api/v1/health` | `status: degraded`, `database: disconnected`, `version: 1.0.0` (body timestamp 2026-12-15T23:43Z) |
+| `GET https://wisal.midad.xyz/api/v1/places?limit=3` | no HTTP status returned within 10 s (curl code `000`, timeout/connection) |
+
+**Consequence:** real-mode pagination remains ⚠️ UNVERIFIED. The cursor flow is covered by unit tests
+against a fake network only. Pull-to-refresh and the «تحميل المزيد» footer have not been seen on a
+device, because the backend database is still disconnected and no emulator is available here.
+
+---
+
 ## Verified runtime evidence (from the previous work session)
 
 - Demo flow exercised end to end on an emulator (API 36), no crash:

@@ -30,6 +30,15 @@ class CacheFallbackTest {
     }
 
     @Test
+    fun `later page failure is not replaced by the whole saved list`() {
+        val error = ApiException("NETWORK_ERROR", "تعذّر الاتصال بالخادم.")
+        assertEquals(
+            CacheFallback.Decision.FAIL,
+            CacheFallback.decide(error, cached, firstPage = false),
+        )
+    }
+
+    @Test
     fun `expired session never serves saved places`() {
         assertEquals(
             CacheFallback.Decision.FAIL,

@@ -95,7 +95,10 @@ class RemoteWisalRepository(
         return Result.success(Unit)
     }
 
-    override suspend fun loadPlaces(filters: PlaceFilters): Result<List<Place>> {
+    override suspend fun loadPlaces(
+        filters: PlaceFilters,
+        cursor: String?,
+    ): Result<PlacePage> {
         lastPlacesFromCache = false
         val remote = runApi {
             ensureFavorites()
@@ -105,6 +108,7 @@ class RemoteWisalRepository(
                 area = filters.area,
                 service = filters.services.firstOrNull()?.apiKey,
                 availableNow = filters.availableNow,
+                cursor = cursor,
             )
             val result = page.items.orEmpty()
                 .map { dto -> dto.toDomain(isFavorite = dto.id?.let { it in favoriteIds } == true) }
@@ -114,7 +118,12 @@ class RemoteWisalRepository(
                         .thenByDescending { it.rating.average },
                 )
             cache.savePlaces(result)
-            result
+            val pagination = page.pagination
+            PlacePage(
+                items = result,
+                hasMore = pagination?.hasMore == true,
+                nextCursor = pagination?.nextCursor,
+            )
         }
         if (remote.isSuccess) return remote
 
@@ -124,10 +133,15 @@ class RemoteWisalRepository(
                 compareBy<Place> { it.distanceMeters ?: Int.MAX_VALUE }
                     .thenByDescending { it.rating.average },
             )
-        return when (CacheFallback.decide(remote.exceptionOrNull(), cached)) {
+        val decision = CacheFallback.decide(
+            error = remote.exceptionOrNull(),
+            cached = cached,
+            firstPage = cursor == null,
+        )
+        return when (decision) {
             CacheFallback.Decision.CACHE -> {
                 lastPlacesFromCache = true
-                Result.success(cached)
+                Result.success(PlacePage(items = cached, hasMore = false, nextCursor = null))
             }
             else -> remote
         }
