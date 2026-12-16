@@ -265,6 +265,39 @@ by a unit test against a fake network only; the new review sheet has not been se
 
 ---
 
+## 2026-12-16 — build, tests (after instrumented smoke test)
+
+### Build + unit tests
+
+Command (repo root):
+
+```
+./gradlew testDebugUnitTest assembleDebug compileDebugAndroidTestKotlin
+```
+
+Result: `BUILD SUCCESSFUL` (exit code 0).
+
+| Metric | Value |
+|---|---|
+| JVM unit tests | 72 |
+| failures + errors | 0 |
+| skipped | 0 |
+| instrumented tests compiled | 1 (`SmokeFlowTest`) |
+
+`SmokeFlowTest` (launch → demo login → open first place → toggle favorite) compiles but has **not**
+been executed: no emulator or device is available in this environment. `PlaceCard` gained one
+`testTag("place-card")` so the test can pick the first card without depending on data order.
+
+### APK
+
+| Item | Value |
+|---|---|
+| Path | `app/build/outputs/apk/debug/app-debug.apk` |
+| Size | 19,710,202 bytes (≈ 19.2 MB) |
+| Variant | debug, debug signing |
+
+---
+
 ## Verified runtime evidence (from the previous work session)
 
 - Demo flow exercised end to end on an emulator (API 36), no crash:

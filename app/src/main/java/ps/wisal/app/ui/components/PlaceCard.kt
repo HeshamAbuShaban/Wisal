@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import ps.wisal.app.core.model.Place
 import ps.wisal.app.core.model.Service
 import ps.wisal.app.core.model.StatusValue
@@ -126,6 +127,7 @@ fun PlaceCard(
     Surface(
         modifier = modifier
             .fillMaxWidth()
+            .testTag("place-card")
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(22.dp),
         color = MaterialTheme.colorScheme.surface,

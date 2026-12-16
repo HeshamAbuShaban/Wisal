@@ -182,7 +182,11 @@ Unit tests cover:
   remote request body carries the four distinct scores; an invalid draft makes no network call;
   demo stores the sub-scores on the local review
 
-Instrumentation/UI tests are not written yet. The schematic map and Compose screens are verified manually.
+One instrumented smoke test exists: `app/src/androidTest/.../SmokeFlowTest.kt` covers launch → demo
+login → open the first place (cards carry `testTag("place-card")`) → toggle favorite and checks that
+the Arabic favorite description flips. It compiles (`compileDebugAndroidTestKotlin`) but has **not**
+been run, because this environment has no emulator. The schematic map and Compose screens are
+verified manually.
 
 ## Known technical debt
 
