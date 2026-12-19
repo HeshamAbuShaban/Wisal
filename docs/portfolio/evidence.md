@@ -334,3 +334,57 @@ curl -s -o /dev/null -w '%{http_code}\n' https://wisal.midad.xyz/api/v1/places
 
 Do not commit screenshots or files that contain credentials, tokens, or
 `local.properties` content.
+
+---
+
+## 2026-12-19 — build, tests (after offline status-report queue)
+
+### Build + unit tests
+
+Command (repo root):
+
+```
+./gradlew testDebugUnitTest assembleDebug
+```
+
+Result: `BUILD SUCCESSFUL` (exit code 0).
+
+Test result XML (`app/build/test-results/testDebugUnitTest/`), aggregated:
+
+| Metric | Value |
+|---|---|
+| tests | 80 |
+| failures + errors | 0 |
+| skipped | 0 |
+
+New test class (all passing):
+
+- `data/RemoteStatusQueueTest` — fake OkHttp network: network failure on `submitStatus` stores the
+  report (placeId, electricity, internet, seats, note, createdAt) and returns `Queued`; a 400
+  validation answer fails and is not queued; an expired session (401 with failed refresh) fails and
+  is not queued; a successful flush posts the queued report once and deletes it, and a repeat flush
+  sends nothing; two queued reports are sent oldest first; a flush with the network still down keeps
+  every report; an expired session during flush stops and keeps the report; `StatusQueuePolicy`
+  accepts only `NETWORK_ERROR` (8 tests)
+- `data/DemoWisalRepositoryTest` — updated: demo `submitStatus` returns `Sent` and never queues (7)
+
+Room schema change: `WisalDatabase` version 1 → 2 adds the `pending_status_reports` table through
+`MIGRATION_1_2`. The migration is registered in `AppContainer`; destructive fallback is not enabled.
+
+### APK
+
+| Item | Value |
+|---|---|
+| Path | `app/build/outputs/apk/debug/app-debug.apk` |
+| Size | 19,710,202 bytes (≈ 19.2 MB) |
+| Variant | debug, debug signing |
+
+### Backend snapshot
+
+Not rechecked in this session. Last recorded check (2026-12-16 01:39 UTC):
+`status: degraded`, `database: disconnected`, `version: 1.0.0`.
+
+**Consequence:** the offline queue, its flush, the Room migration and the «قيد الإرسال» badge have
+not been seen on a device or against the live API. They are covered by unit tests against a fake
+network and an in-memory cache only. The Room migration itself has not been executed on a device or
+emulator in this environment.

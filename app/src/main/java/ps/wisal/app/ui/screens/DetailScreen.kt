@@ -68,6 +68,7 @@ import ps.wisal.app.core.util.relativeTimeAr
 import ps.wisal.app.core.util.ratingCountText
 import ps.wisal.app.core.util.seatsText
 import ps.wisal.app.ui.CachedDataBanner
+import ps.wisal.app.ui.PendingStatusNotice
 import ps.wisal.app.ui.WisalUiState
 import ps.wisal.app.ui.components.ErrorCard
 import ps.wisal.app.ui.components.FavoriteButton
@@ -134,6 +135,7 @@ fun DetailScreen(
                 DetailContent(
                     state = state,
                     place = place,
+                    pendingCount = state.pendingStatusByPlace[place.id] ?: 0,
                     onRetry = onRetry,
                     onConfirmStatus = onConfirmStatus,
                     onOpenStatusSheet = { showStatusSheet = true },
@@ -173,6 +175,7 @@ fun DetailScreen(
 private fun DetailContent(
     state: WisalUiState,
     place: Place,
+    pendingCount: Int,
     onRetry: () -> Unit,
     onConfirmStatus: () -> Unit,
     onOpenStatusSheet: () -> Unit,
@@ -295,6 +298,7 @@ private fun DetailContent(
                 place = place,
                 stale = stale,
                 submitting = state.submitting,
+                pendingCount = pendingCount,
                 onConfirmStatus = onConfirmStatus,
                 onOpenStatusSheet = onOpenStatusSheet,
             )
@@ -420,6 +424,7 @@ private fun LiveStatusCard(
     place: Place,
     stale: Boolean,
     submitting: Boolean,
+    pendingCount: Int,
     onConfirmStatus: () -> Unit,
     onOpenStatusSheet: () -> Unit,
 ) {
@@ -443,6 +448,21 @@ private fun LiveStatusCard(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                }
+                val pendingBadge = PendingStatusNotice.badge(pendingCount)
+                if (pendingBadge != null) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                    ) {
+                        Text(
+                            text = pendingBadge,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        )
+                    }
+                    Spacer(Modifier.width(6.dp))
                 }
                 if (stale) {
                     Surface(

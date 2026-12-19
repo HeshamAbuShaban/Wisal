@@ -3,7 +3,10 @@ package ps.wisal.app.data
 import java.io.IOException
 import java.time.Instant
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import ps.wisal.app.core.model.Contribution
+import ps.wisal.app.core.model.PendingStatusReport
 import ps.wisal.app.core.model.GazaArea
 import ps.wisal.app.core.model.Health
 import ps.wisal.app.core.model.Place
@@ -34,6 +37,9 @@ class RemoteWisalRepository(
 
     private val favoriteIds = mutableSetOf<String>()
     private var favoritesLoaded = false
+
+    /** Serialises flushes so the same report is never sent twice at once. */
+    private val flushMutex = Mutex()
 
     @Volatile
     override var lastPlacesFromCache: Boolean = false
@@ -212,18 +218,88 @@ class RemoteWisalRepository(
         internet: StatusValue,
         seats: Int?,
         note: String?,
-    ): Result<Place> = runApi {
-        api.statusReport(
-            id = id,
-            request = StatusReportRequest(
-                electricity = electricity.apiValue,
-                internet = internet.apiValue,
-                availableSeats = seats,
-                note = note?.takeIf { it.isNotBlank() },
-            ),
-        )
-        fetchPlace(id)
+    ): Result<StatusSubmitResult> {
+        val send = runApi {
+            api.statusReport(
+                id = id,
+                request = StatusReportRequest(
+                    electricity = electricity.apiValue,
+                    internet = internet.apiValue,
+                    availableSeats = seats,
+                    note = note?.takeIf { it.isNotBlank() },
+                ),
+            )
+        }
+        if (send.isFailure) {
+            val error = send.exceptionOrNull()
+            if (error != null && StatusQueuePolicy.shouldQueue(error)) {
+                cache.addPendingStatusReport(
+                    PendingStatusReport(
+                        placeId = id,
+                        electricity = electricity,
+                        internet = internet,
+                        seats = seats,
+                        note = note?.takeIf { it.isNotBlank() },
+                        createdAtMillis = System.currentTimeMillis(),
+                    ),
+                )
+                return Result.success(StatusSubmitResult.Queued)
+            }
+            return Result.failure(
+                error ?: ApiException("UNKNOWN", "تعذّر إرسال تقرير الحالة."),
+            )
+        }
+        val fetched = runApi { fetchPlace(id) }
+        if (fetched.isSuccess) {
+            return Result.success(StatusSubmitResult.Sent(fetched.getOrThrow()))
+        }
+        // The server already accepted the report: a failure to refresh the
+        // place must never queue it again and cause a duplicate send.
+        val cached = cache.places().firstOrNull { it.id == id }
+            ?: return Result.failure(
+                fetched.exceptionOrNull()
+                    ?: ApiException("UNKNOWN", "تعذّر تحديث بيانات المكان."),
+            )
+        return Result.success(StatusSubmitResult.Sent(cached))
     }
+
+    override suspend fun pendingStatusCounts(): Map<String, Int> =
+        cache.pendingStatusReports().groupingBy { it.placeId }.eachCount()
+
+    override suspend fun flushPendingStatusReports(): Result<StatusFlushSummary> =
+        flushMutex.withLock {
+            val queued = cache.pendingStatusReports().sortedWith(
+                compareBy<PendingStatusReport> { it.createdAtMillis }.thenBy { it.id },
+            )
+            var sent = 0
+            for (report in queued) {
+                val result = runApi {
+                    api.statusReport(
+                        id = report.placeId,
+                        request = StatusReportRequest(
+                            electricity = report.electricity.apiValue,
+                            internet = report.internet.apiValue,
+                            availableSeats = report.seats,
+                            note = report.note?.takeIf { it.isNotBlank() },
+                        ),
+                    )
+                }
+                if (result.isSuccess) {
+                    cache.removePendingStatusReport(report.id)
+                    sent++
+                    continue
+                }
+                val error = result.exceptionOrNull()
+                if (error is SessionExpiredException) return@withLock Result.failure(error)
+                // Network is still down: the next report would fail too, so
+                // stop and keep the rest for the next retry. Any other error
+                // keeps only that report and lets the later ones be tried.
+                if (StatusQueuePolicy.shouldQueue(error)) break
+            }
+            Result.success(
+                StatusFlushSummary(sent = sent, remaining = cache.pendingStatusReports().size),
+            )
+        }
 
     override suspend fun reviews(id: String): Result<List<Review>> = runApi {
         api.reviews(id).items.orEmpty().map { it.toDomain() }

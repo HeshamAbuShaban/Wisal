@@ -8,6 +8,7 @@ import ps.wisal.app.core.model.Place
 import ps.wisal.app.core.model.PlaceCategory
 import ps.wisal.app.core.model.Rating
 import ps.wisal.app.core.model.Services
+import ps.wisal.app.core.model.PendingStatusReport
 import ps.wisal.app.core.model.StatusValue
 
 /**
@@ -76,6 +77,26 @@ fun PlaceEntity.toPlace(): Place = Place(
     primaryPhoto = primaryPhoto,
     disclaimer = disclaimer,
     isFavorite = isFavorite,
+)
+
+fun PendingStatusReportEntity.toDomain(): PendingStatusReport = PendingStatusReport(
+    id = id,
+    placeId = placeId,
+    electricity = StatusValue.fromApi(electricity),
+    internet = StatusValue.fromApi(internet),
+    seats = seats,
+    note = note,
+    createdAtMillis = createdAt,
+)
+
+fun PendingStatusReport.toEntity(): PendingStatusReportEntity = PendingStatusReportEntity(
+    id = id,
+    placeId = placeId,
+    electricity = electricity.apiValue,
+    internet = internet.apiValue,
+    seats = seats,
+    note = note,
+    createdAt = createdAtMillis,
 )
 
 fun Contribution.toEntity(): ContributionEntity = ContributionEntity(

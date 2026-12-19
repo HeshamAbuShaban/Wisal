@@ -22,6 +22,7 @@ import ps.wisal.app.core.model.User
 import ps.wisal.app.core.model.UserStats
 import ps.wisal.app.core.network.ApiException
 import ps.wisal.app.core.network.SessionExpiredException
+import ps.wisal.app.data.StatusSubmitResult
 import ps.wisal.app.data.WisalRepository
 import ps.wisal.app.ui.navigation.MainTab
 import ps.wisal.app.ui.navigation.Screen
@@ -43,6 +44,7 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
 
     private var searchJob: Job? = null
     private var loadJob: Job? = null
+    private var flushJob: Job? = null
     private var placesGeneration = 0
 
     init {
@@ -142,6 +144,7 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
         } else {
             refreshAll(showLoading = true)
         }
+        flushPendingStatus()
     }
 
     fun onQueryChange(query: String) {
@@ -371,15 +374,31 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _ui.update { it.copy(submitting = true, error = null) }
             repository.submitStatus(placeId, electricity, internet, seats, note)
-                .onSuccess { updated ->
-                    updatePlaceEverywhere(updated)
-                    _ui.update {
-                        it.copy(
-                            submitting = false,
-                            lastMessage = "تم حفظ تحديث الحالة.",
-                        )
+                .onSuccess { result ->
+                    when (result) {
+                        is StatusSubmitResult.Sent -> {
+                            updatePlaceEverywhere(result.place)
+                            _ui.update {
+                                it.copy(
+                                    submitting = false,
+                                    lastMessage = "تم حفظ تحديث الحالة.",
+                                )
+                            }
+                            loadProfile()
+                        }
+                        // The report is only stored locally: the place keeps
+                        // its old status until the server accepts the report.
+                        StatusSubmitResult.Queued -> {
+                            _ui.update {
+                                it.copy(
+                                    submitting = false,
+                                    error = null,
+                                    lastMessage = PendingStatusNotice.QUEUED_MESSAGE,
+                                )
+                            }
+                            refreshPendingCounts()
+                        }
                     }
-                    loadProfile()
                 }
                 .onFailure { error ->
                     if (expireIfNeeded(error)) return@onFailure
@@ -478,6 +497,7 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
                 )
             }
             refreshAll(showLoading = true)
+            flushPendingStatus()
         } else {
             _ui.update {
                 it.copy(
@@ -501,6 +521,36 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
         refreshAll(showLoading = true)
+        flushPendingStatus()
+    }
+
+    /**
+     * Sends queued status reports once. Skipped in demo mode, without a
+     * session, or while another flush is still running; the repository mutex
+     * also refuses to send the same report twice at once.
+     */
+    private fun flushPendingStatus() {
+        val state = _ui.value
+        if (state.demoMode || state.session == null) return
+        if (flushJob?.isActive == true) return
+        flushJob = viewModelScope.launch {
+            var expired = false
+            repository.flushPendingStatusReports().onFailure { error ->
+                expired = expireIfNeeded(error)
+            }
+            if (!expired && _ui.value.session != null) refreshPendingCounts()
+        }
+    }
+
+    private suspend fun refreshPendingCounts() {
+        val counts = try {
+            repository.pendingStatusCounts()
+        } catch (error: kotlinx.coroutines.CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            emptyMap()
+        }
+        _ui.update { it.copy(pendingStatusByPlace = counts) }
     }
 
     private fun refreshAll(showLoading: Boolean = false) {

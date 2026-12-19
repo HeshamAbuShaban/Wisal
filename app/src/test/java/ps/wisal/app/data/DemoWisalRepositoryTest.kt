@@ -47,13 +47,15 @@ class DemoWisalRepositoryTest {
     fun `status update changes live status and records a contribution`() = runTest {
         val repository = DemoWisalRepository()
 
-        val updated = repository.submitStatus(
+        val result = repository.submitStatus(
             id = "demo-3",
             electricity = StatusValue.AVAILABLE,
             internet = StatusValue.UNAVAILABLE,
             seats = 4,
             note = "الإنترنت انقطع للتو",
         ).getOrThrow()
+        assertTrue("demo mode must never queue a report", result is StatusSubmitResult.Sent)
+        val updated = (result as StatusSubmitResult.Sent).place
 
         assertEquals(StatusValue.AVAILABLE, updated.liveStatus.electricity)
         assertEquals(StatusValue.UNAVAILABLE, updated.liveStatus.internet)
@@ -63,6 +65,7 @@ class DemoWisalRepositoryTest {
         val contributions = repository.contributions().getOrThrow()
         assertEquals(ContributionType.STATUS, contributions.first().type)
         assertEquals("مقهى سُفرة", contributions.first().title)
+        assertTrue(repository.pendingStatusCounts().isEmpty())
     }
 
     @Test

@@ -44,7 +44,17 @@ interface WisalRepository {
         internet: StatusValue,
         seats: Int?,
         note: String?,
-    ): Result<Place>
+    ): Result<StatusSubmitResult>
+
+    /** Number of unsent status reports per place id. */
+    suspend fun pendingStatusCounts(): Map<String, Int> = emptyMap()
+
+    /**
+     * Sends queued status reports in arrival order and deletes each one the
+     * server accepts. A failure other than an expired session keeps the report.
+     */
+    suspend fun flushPendingStatusReports(): Result<StatusFlushSummary> =
+        Result.success(StatusFlushSummary(sent = 0, remaining = 0))
 
     suspend fun reviews(id: String): Result<List<Review>>
     suspend fun submitReview(id: String, review: ReviewDraft): Result<Place>

@@ -2,9 +2,11 @@ package ps.wisal.app.data
 
 import java.time.Instant
 import ps.wisal.app.core.model.Contribution
+import ps.wisal.app.core.model.PendingStatusReport
 import ps.wisal.app.core.model.Place
 import ps.wisal.app.core.storage.cache.WisalDatabase
 import ps.wisal.app.core.storage.cache.toContribution
+import ps.wisal.app.core.storage.cache.toDomain
 import ps.wisal.app.core.storage.cache.toEntity
 import ps.wisal.app.core.storage.cache.toPlace
 
@@ -25,6 +27,10 @@ interface PlaceCache {
 
     suspend fun contributions(): List<Contribution>
     suspend fun addContribution(contribution: Contribution)
+
+    suspend fun pendingStatusReports(): List<PendingStatusReport>
+    suspend fun addPendingStatusReport(report: PendingStatusReport)
+    suspend fun removePendingStatusReport(id: Long)
 }
 
 class RoomPlaceCache(private val database: WisalDatabase) : PlaceCache {
@@ -54,12 +60,25 @@ class RoomPlaceCache(private val database: WisalDatabase) : PlaceCache {
     override suspend fun addContribution(contribution: Contribution) {
         database.contributionDao().upsert(listOf(contribution.toEntity()))
     }
+
+    override suspend fun pendingStatusReports(): List<PendingStatusReport> =
+        database.pendingStatusReportDao().all().map { it.toDomain() }
+
+    override suspend fun addPendingStatusReport(report: PendingStatusReport) {
+        database.pendingStatusReportDao().insert(report.toEntity())
+    }
+
+    override suspend fun removePendingStatusReport(id: Long) {
+        database.pendingStatusReportDao().delete(id)
+    }
 }
 
 /** Backs unit tests and any host without a writable Room database. */
 class InMemoryPlaceCache : PlaceCache {
     private val storedPlaces = LinkedHashMap<String, Place>()
     private val storedContributions = LinkedHashMap<String, Contribution>()
+    private val storedPending = LinkedHashMap<Long, PendingStatusReport>()
+    private var nextPendingId = 1L
 
     override suspend fun places(): List<Place> = storedPlaces.values.toList()
 
@@ -83,5 +102,19 @@ class InMemoryPlaceCache : PlaceCache {
 
     override suspend fun addContribution(contribution: Contribution) {
         storedContributions[contribution.id] = contribution
+    }
+
+    override suspend fun pendingStatusReports(): List<PendingStatusReport> =
+        storedPending.values.sortedWith(
+            compareBy<PendingStatusReport> { it.createdAtMillis }.thenBy { it.id },
+        )
+
+    override suspend fun addPendingStatusReport(report: PendingStatusReport) {
+        val id = if (report.id > 0) report.id else nextPendingId++
+        storedPending[id] = report.copy(id = id)
+    }
+
+    override suspend fun removePendingStatusReport(id: Long) {
+        storedPending.remove(id)
     }
 }

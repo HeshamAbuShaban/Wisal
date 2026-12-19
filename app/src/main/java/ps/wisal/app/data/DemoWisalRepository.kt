@@ -118,13 +118,17 @@ class DemoWisalRepository(
         return Result.success(updated)
     }
 
+    /**
+     * Demo mode never queues: there is no server to accept a report later,
+     * and a local report is applied immediately inside the demo world.
+     */
     override suspend fun submitStatus(
         id: String,
         electricity: StatusValue,
         internet: StatusValue,
         seats: Int?,
         note: String?,
-    ): Result<Place> {
+    ): Result<StatusSubmitResult> {
         delay(320)
         val updated = updatePlace(id) { place ->
             place.withLiveStatus(
@@ -144,7 +148,7 @@ class DemoWisalRepository(
             title = updated.name,
             subtitle = "كهرباء: ${electricity.label} · إنترنت: ${internet.label}",
         )
-        return Result.success(updated)
+        return Result.success(StatusSubmitResult.Sent(updated))
     }
 
     override suspend fun reviews(id: String): Result<List<Review>> {

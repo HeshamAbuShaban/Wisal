@@ -33,6 +33,7 @@ data class WisalUiState(
     val placesFromCache: Boolean = false,
     val placeDetailFromCache: Boolean = false,
     val cachedBannerDismissed: Boolean = false,
+    val pendingStatusByPlace: Map<String, Int> = emptyMap(),
     val favoritesLoading: Boolean = false,
     val profileLoading: Boolean = false,
     val submitting: Boolean = false,

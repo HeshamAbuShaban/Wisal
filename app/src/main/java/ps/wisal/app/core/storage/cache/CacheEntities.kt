@@ -8,6 +8,8 @@ import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 /**
  * Flat snapshot of a [ps.wisal.app.core.model.Place] for the local cache.
@@ -72,6 +74,33 @@ interface PlaceDao {
     suspend fun clear()
 }
 
+/**
+ * A status report saved while the network was unavailable. Sent in order on
+ * the next flush and deleted only after the server accepts it.
+ */
+@Entity(tableName = "pending_status_reports")
+data class PendingStatusReportEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val placeId: String,
+    val electricity: String,
+    val internet: String,
+    val seats: Int?,
+    val note: String?,
+    val createdAt: Long,
+)
+
+@Dao
+interface PendingStatusReportDao {
+    @Query("SELECT * FROM pending_status_reports ORDER BY createdAt ASC, id ASC")
+    suspend fun all(): List<PendingStatusReportEntity>
+
+    @Insert
+    suspend fun insert(report: PendingStatusReportEntity): Long
+
+    @Query("DELETE FROM pending_status_reports WHERE id = :id")
+    suspend fun delete(id: Long)
+}
+
 @Dao
 interface ContributionDao {
     @Query("SELECT * FROM contributions ORDER BY createdAtMillis DESC")
@@ -85,15 +114,35 @@ interface ContributionDao {
 }
 
 @Database(
-    entities = [PlaceEntity::class, ContributionEntity::class],
-    version = 1,
+    entities = [PlaceEntity::class, ContributionEntity::class, PendingStatusReportEntity::class],
+    version = 2,
     exportSchema = false,
 )
 abstract class WisalDatabase : RoomDatabase() {
     abstract fun placeDao(): PlaceDao
     abstract fun contributionDao(): ContributionDao
+    abstract fun pendingStatusReportDao(): PendingStatusReportDao
 
     companion object {
         const val NAME = "wisal-cache.db"
+
+        /**
+         * Adds only the queue table; existing cached places, favorites and
+         * contributions are kept. Destructive fallback is never allowed.
+         */
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `pending_status_reports` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`placeId` TEXT NOT NULL, " +
+                        "`electricity` TEXT NOT NULL, " +
+                        "`internet` TEXT NOT NULL, " +
+                        "`seats` INTEGER, " +
+                        "`note` TEXT, " +
+                        "`createdAt` INTEGER NOT NULL)",
+                )
+            }
+        }
     }
 }
