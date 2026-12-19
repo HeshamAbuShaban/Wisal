@@ -25,18 +25,19 @@ Ordered by field-training value, not by technical novelty. Ship evidence first; 
 - [x] Git initialized; starter committed.
 - [ ] Record a 60–90 second screen capture of the demo flow for the portfolio.
 - [ ] Send the written approval request to the supervisor (see `FIELD_TRAINING_CONTEXT.md`) — **highest priority; blocks the portfolio cover**.
-- [x] Build the portfolio skeleton in `docs/portfolio/` from the official structure (`portfolio.html`, 20 A4 pages, print-ready; evidence in `evidence.md`). Remaining: fill placeholders (entity, links, weekly log), render PDF.
+- [x] Build the portfolio skeleton in `docs/portfolio/` from the official structure (`portfolio.html`, 21 A4 pages, print-ready; evidence in `evidence.md`). Remaining: fill placeholders (entity, links, weekly log), render PDF.
 
 ## Week 1 — reliability
 
 - [x] Add Room: `places`, `favorites`, `contributions` behind a `PlaceCache` interface (v1 schema, mapper tests).
 - [x] Persist demo favorites/contributions/status across process death (Room cache; seed guarded by "cache has places").
-- [ ] Read cached places in remote mode behind a visible "بيانات محفوظة" banner (deliberately not done silently).
-- [ ] Handle expired refresh token: clear session and return to Auth with an Arabic message.
-- [ ] Add pagination: load more on scroll using `nextCursor`.
-- [ ] Add pull-to-refresh on Home/Favorites.
-- [ ] Split review sub-scores (internet speed, quietness, electricity reliability) in the UI.
-- [ ] Instrumented smoke test: launch → demo login → open first place → favorite.
+- [x] Read cached places in remote mode behind a visible "بيانات محفوظة" banner (deliberately not done silently).
+- [x] Handle expired refresh token: clear session and return to Auth with an Arabic message.
+- [x] Add pagination: load more on scroll using `nextCursor`.
+- [x] Add pull-to-refresh on Home/Favorites.
+- [x] Split review sub-scores (internet speed, quietness, electricity reliability) in the UI.
+- [x] Instrumented smoke test: launch → demo login → open first place → favorite (compiled; not yet run on a device).
+- [ ] Real-mode verification on a healthy backend and fresh screenshots of the new screens (blocked: database disconnected, no emulator).
 - [ ] Baseline profile or Macrobenchmark only if time allows; not required for the course.
 
 ## Week 2 — product depth
