@@ -440,12 +440,45 @@ shows «تعذّر إرسال أحد التقارير المحفوظة.» once.
 | Size | 19,710,202 bytes (≈ 19.2 MB) |
 | Variant | debug, debug signing |
 
+### Device smoke test
+
+Device: `35d5637e`, model `M2102J20SG` (product `vayu_tr`), Android API 33, USB.
+
+Command (repo root):
+
+```
+./gradlew connectedDebugAndroidTest
+```
+
+Result: `BUILD SUCCESSFUL`. 1 test on `M2102J20SG - 13`, 0 failures, 0 errors, 0 skipped:
+`ps.wisal.app.SmokeFlowTest.demoLoginOpenFirstPlaceAndToggleFavorite` passed (3.007 s).
+
+- The first attempt failed before running any test (0 tests started, `device '35d5637e' not found`:
+the phone dropped off USB mid-run and came back with a new transport id). The retry passed.
+- After the test Gradle uninstalled the app; the debug APK was reinstalled for the manual pass and
+left installed on the phone.
+- `adb logcat -d` after the run: no `FATAL` crash and no Room/SQLite error from `ps.wisal.app`.
+
+### Manual pass on the same device
+
+1. Launched `ps.wisal.app` and signed in to demo mode.
+2. Opened home, map, the first place detail, and the review sheet.
+3. The review sheet shows all four rating scales: التقييم العام، سرعة الإنترنت، الهدوء،
+   استقرار الكهرباء. The review was not submitted.
+4. Screenshots saved to `/tmp/opencode/device-shots/` (outside the repo): `01-launch.png`,
+   `02-home-demo.png`, `03-map.png`, `04-place-detail.png`, `05-review-sheet.png`.
+5. No `FATAL` crash and no Room/SQLite error in logcat for the app process.
+
+The v1→v2→v3 migration was not tested on the device: Room opens only after a real login and the
+backend database is disconnected; no fake session was injected.
+
 ### Backend snapshot
 
-Not rechecked in this session. Last recorded check (2026-12-16 01:39 UTC):
+Rechecked 2026-12-20 00:42 local (2026-12-19 22:42 UTC), `GET https://wisal.midad.xyz/api/v1/health`:
 `status: degraded`, `database: disconnected`, `version: 1.0.0`.
 
 **Consequence:** the owner-scoped queue, the 4xx/5xx flush policy, the v1→v2→v3 migrations and the
 «بانتظار الإرسال» badge have not been seen on a device or against the live API. They are covered by
 unit tests against a fake network and an in-memory cache only. The Room migration itself has not
-been executed on a device or emulator in this environment.
+been executed on a device or emulator in this environment. The demo flow (home, map, place detail,
+review sheet with four rating scales) was seen on a device on 2026-12-20.

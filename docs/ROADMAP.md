@@ -36,7 +36,7 @@ Ordered by field-training value, not by technical novelty. Ship evidence first; 
 - [x] Add pagination: load more on scroll using `nextCursor`.
 - [x] Add pull-to-refresh on Home/Favorites.
 - [x] Split review sub-scores (internet speed, quietness, electricity reliability) in the UI.
-- [x] Instrumented smoke test: launch → demo login → open first place → favorite (compiled; not yet run on a device).
+- [x] Instrumented smoke test: launch → demo login → open first place → favorite (run on device API 33 on 2026-12-20; passed).
 - [ ] Real-mode verification on a healthy backend and fresh screenshots of the new screens (blocked: database disconnected, no emulator).
 - [ ] Baseline profile or Macrobenchmark only if time allows; not required for the course.
 
@@ -46,7 +46,8 @@ Ordered by field-training value, not by technical novelty. Ship evidence first; 
 - [ ] Location permission + "near me" sort, with a clear privacy note and graceful denial.
 - [ ] Image upload for place suggestions (multipart + compression + retry).
 - [ ] Nearby status alerts only if the team agrees on notification policy; otherwise leave out.
-- [ ] Offline queue for status reports/reviews with explicit "will send later" state.
+- [x] Offline queue for status reports with explicit "will send later" state.
+- [ ] Offline queue for reviews (not implemented; reports only).
 - [ ] Moderation status polling for the user's own contributions.
 - [ ] Accessibility pass: TalkBack labels, 200% font scale, contrast.
 - [ ] Arabic copy review with a native speaker (Salwa/Marah).
