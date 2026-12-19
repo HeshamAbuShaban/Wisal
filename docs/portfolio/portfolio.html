@@ -49,7 +49,7 @@
   .logobox{height:44mm;background:#fff;display:flex;align-items:center;
            justify-content:center;margin-bottom:0;border-bottom:1px solid var(--line)}
   .logobox img{height:38mm;width:auto;display:block}
-  .cover-title{text-align:center;margin:16mm 0 10mm}
+  .cover-title{text-align:center;margin:6mm 0 6mm}
   .cover-title .brand{font-size:34pt;color:var(--teal);letter-spacing:.01em}
   .cover-title .sub{font-size:13pt;color:var(--muted);margin-top:4mm}
   .cover-rule{width:40mm;height:3px;background:var(--clay);margin:8mm auto}
@@ -67,8 +67,8 @@
   .note.warn{border-color:#A64035}
   .note strong{color:var(--clay)}
 
-  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:6mm}
-  .card{border:1px solid var(--line);border-radius:2mm;padding:4mm 5mm;background:#fff}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:5mm}
+  .card{border:1px solid var(--line);border-radius:2mm;padding:3.5mm 4mm;background:#fff}
   .card h4{margin:0 0 2mm;font-size:11pt;color:var(--teal)}
   .card p{font-size:10pt;margin:0;color:var(--muted)}
 
@@ -123,12 +123,6 @@
     <tr><th>فترة التدريب</th><td><span class="tag">⚠ غير مؤكد</span> تُكتب بعد اعتماد تاريخ البداية</td></tr>
     <tr><th>تاريخ التسليم</th><td><span class="blank">&nbsp;</span></td></tr>
   </table>
-
-  <div class="note warn" style="margin-top:12mm">
-    <strong>ملاحظة قبل التسليم:</strong> هذه مسودة عمل. كل خلية تحمل وسم «غير مؤكد»
-    تبقى فارغة حتى يصل تأكيد كتابي أو بيانات يزوّدني بها هشام. لا تُخترع أسماء جهات
-    ولا تواريخ ولا ساعات تدريب.
-  </div>
 
   <div class="pfoot"><span>وِصال — ملف الإنجاز</span><span class="num"></span></div>
 </section>
@@ -423,7 +417,7 @@ UI (Compose)  ──▶  WisalViewModel  ──▶  WisalRepository  ──▶  
 <section class="page">
   <div class="phead"><img src="assets/college-header.png" alt="شعار الكلية الجامعية للعلوم التطبيقية"></div>
   <h2>3.5 قرارات هندسية</h2>
-  <p>خمسة قرارات حكمت شكل التطبيق، ولكل منها سبب ونتيجة ظاهرة في الكود:</p>
+  <p>سبعة قرارات حكمت شكل التطبيق، ولكل منها سبب ونتيجة ظاهرة في الكود:</p>
   <div class="grid2">
     <div class="card"><h4>1. الوضع التجريبي أولاً</h4>
       <p>الوضع التجريبي مسار كامل بلا شبكة (دخول، تصفح، مفضلة، تحديث حالة، تقييم،
@@ -446,7 +440,7 @@ UI (Compose)  ──▶  WisalViewModel  ──▶  WisalRepository  ──▶  
       <p>معالجة انتهاء الجلسة وقواعد الترقيم وقرار الكاش موضوعة في كائنات نقية
       (<code>SessionExpiry</code>، <code>PlacePaging</code>، <code>CacheFallback</code>)
       يُختبر كل منها في JVM دون جهاز.</p></div>
-    <div class="card"><h4>7. طابور تقارير الحالة</h4>
+    <div class="card" style="grid-column:1/-1"><h4>7. طابور تقارير الحالة</h4>
       <p>تحديث الحالة الذي يفشل بسبب الشبكة يُحفظ في طابور محلي مربوط بصاحب الحساب
       (<code>ownerUserId</code>) فقط. يُرسَل الأقدم أولاً عند بدء التشغيل أو تسجيل
       الدخول أو إعادة المحاولة اليدوية. الردود 400/403/404/422 تُحذف مرة واحدة مع
@@ -456,7 +450,7 @@ UI (Compose)  ──▶  WisalViewModel  ──▶  WisalRepository  ──▶  
       <br><span class="tag ok">مؤكد بالاختبارات</span>
       <span class="tag">غير مؤكد على جهاز</span></p></div>
   </div>
-  <div class="note" style="margin-top:8mm">
+  <div class="note" style="margin-top:5mm">
     كل قرار موثّق مع سببه في <code>docs/ARCHITECTURE.md</code>، والحدود الآنية في الفصل 7.
   </div>
 
