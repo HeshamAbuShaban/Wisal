@@ -388,3 +388,64 @@ Not rechecked in this session. Last recorded check (2026-12-16 01:39 UTC):
 not been seen on a device or against the live API. They are covered by unit tests against a fake
 network and an in-memory cache only. The Room migration itself has not been executed on a device or
 emulator in this environment.
+
+---
+
+## 2026-12-20 — build, tests (after queue ownership and retry-policy fix)
+
+### Build + unit tests
+
+Command (repo root):
+
+```
+./gradlew testDebugUnitTest assembleDebug
+```
+
+Result: `BUILD SUCCESSFUL` (exit code 0).
+
+Test result XML (`app/build/test-results/testDebugUnitTest/`), aggregated:
+
+| Metric | Value |
+|---|---|
+| tests | 90 |
+| failures + errors | 0 |
+| skipped | 0 |
+
+New and updated tests (`data/RemoteStatusQueueTest`, now 18 tests):
+
+- a report queued by user A is not sent and not counted after user B signs in on the same device;
+  when A signs in again, A's report is sent
+- pending counts are filtered per account
+- a network failure without a signed-in user returns the original failure and stores nothing
+- a queued row with a blank owner is never sent
+- 400/403/404/422 delete that report and continue with the next one; 404 covered as a separate flow
+- 429 and 5xx keep the report and stop the pass (no further reports attempted)
+- an account change in the middle of a pass stops the rest of the pass
+- `StatusQueuePolicy.flushAction` separates permanent rejections from temporary failures
+- existing queue tests updated for `ownerUserId` and re-run
+
+Room schema change: `WisalDatabase` version 2 → 3 adds `ownerUserId` to `pending_status_reports`
+through `MIGRATION_2_3` (`ALTER TABLE ... ADD COLUMN ownerUserId TEXT NOT NULL DEFAULT ''`) and
+deletes rows written before ownership existed. Both migrations are registered in `AppContainer`;
+destructive fallback is not enabled.
+
+UI copy change: the queued badge now reads «بانتظار الإرسال (n)», and a permanently rejected report
+shows «تعذّر إرسال أحد التقارير المحفوظة.» once.
+
+### APK
+
+| Item | Value |
+|---|---|
+| Path | `app/build/outputs/apk/debug/app-debug.apk` |
+| Size | 19,710,202 bytes (≈ 19.2 MB) |
+| Variant | debug, debug signing |
+
+### Backend snapshot
+
+Not rechecked in this session. Last recorded check (2026-12-16 01:39 UTC):
+`status: degraded`, `database: disconnected`, `version: 1.0.0`.
+
+**Consequence:** the owner-scoped queue, the 4xx/5xx flush policy, the v1→v2→v3 migrations and the
+«بانتظار الإرسال» badge have not been seen on a device or against the live API. They are covered by
+unit tests against a fake network and an in-memory cache only. The Room migration itself has not
+been executed on a device or emulator in this environment.

@@ -41,9 +41,13 @@ Single-activity, single-ViewModel, one immutable UI state. No Navigation Compose
 ## Local cache
 
 `PlaceCache` stores the last known places, favorites, contributions and the pending status-report
-queue in Room (`wisal-cache.db`, v2). Version 2 adds only the `pending_status_reports` table through
-`WisalDatabase.MIGRATION_1_2`; destructive fallback is not enabled, so existing cached rows survive
-the upgrade. `AppContainer` registers the migration on the database builder.
+queue in Room (`wisal-cache.db`, v3). Version 2 adds only the `pending_status_reports` table through
+`WisalDatabase.MIGRATION_1_2`; version 3 adds `ownerUserId` to that table through
+`WisalDatabase.MIGRATION_2_3` with `ALTER TABLE ... ADD COLUMN ownerUserId TEXT NOT NULL DEFAULT ''`
+and deletes the rows that predate ownership (the queue was never released with real data, and an
+unattributed row must not be sent as whoever signs in next). Destructive fallback is not enabled, so
+existing cached places, favorites and contributions survive every upgrade. `AppContainer` registers
+both migrations on the database builder.
 
 - **Demo mode is now cache-backed.** Demo data is seeded into the cache once per install, and writes
   (favorites, status reports, reviews, suggestions) go through the cache, so they survive process death.
@@ -88,23 +92,38 @@ the upgrade. `AppContainer` registers the migration on the database builder.
   report, `Queued` when it was stored locally after a network failure. The pure
   `StatusQueuePolicy.shouldQueue(error)` allows only `ApiException` with code `NETWORK_ERROR`; an
   expired session or any 4xx/5xx answer from the server fails as before and is never queued.
-- On queueing, the report (placeId, electricity, internet, seats, note, createdAt) is inserted into
-  `pending_status_reports` through `PlaceCache`. Demo mode never queues: a local report is applied
-  immediately inside the demo world and returns `Sent`.
-- `flushPendingStatusReports()` sends stored reports oldest first, one pass over a snapshot, and
-  deletes each report only after the server accepts it. An expired session stops the pass and keeps
-  every remaining report (the error reaches the ViewModel so it can return to Auth). A network
-  failure stops the pass too, since the rest would fail the same way; any other answer keeps only
-  that report and lets the later ones be tried. A `Mutex` plus the ViewModel's single `flushJob`
-  stop a second flush from sending the same report while one is running; a repeated flush finds an
-  empty queue and sends nothing.
+- **The queue belongs to an account.** A report is queued only when
+  `SessionStore.currentUser()?.id` is non-blank; without a signed-in user the original network
+  failure is returned and nothing is stored. On queueing, the report (ownerUserId, placeId,
+  electricity, internet, seats, note, createdAt) is inserted into `pending_status_reports` through
+  `PlaceCache`. Demo mode never queues: a local report is applied immediately inside the demo world
+  and returns `Sent`.
+- **Every read is scoped to the owner.** `PendingStatusReportDao.all(ownerUserId)` and
+  `counts(ownerUserId)` filter by owner, and `PlaceCache` refuses a blank owner. `pendingStatusCounts()`
+  and `flushPendingStatusReports()` use the account that is signed in now, so a report queued by A is
+  never counted or sent while B is signed in on the same device.
+- **Flush policy (`StatusQueuePolicy.flushAction`, pure):**
+  - network failure (`NETWORK_ERROR`): keep every report and stop the pass;
+  - `SessionExpiredException`: keep every report, stop the pass, and propagate the error so the
+    ViewModel returns to Auth;
+  - HTTP 400, 403, 404 or 422: the server will never accept that report, so delete it, count it as
+    `dropped`, and continue with the next one;
+  - HTTP 429 or 5xx: temporary server trouble, so keep the report and stop the pass;
+  - any other unexpected answer: keep the report and stop the pass, so nothing is deleted on a guess.
+  Each report is sent once per pass, oldest first; there is no internal loop or automatic retry, so a
+  rejected report cannot block the queue forever.
+- Before each report the flush re-checks `SessionStore.currentUser()?.id`; if the account changed or
+  signed out, the pass stops. Reports with a blank owner are never sent. A `Mutex` plus the
+  ViewModel's single `flushJob` stop a second flush from sending the same report while one is
+  running; a repeated flush finds an empty queue and sends nothing.
 - Flush runs once after bootstrap when a real session exists, after a real login, and on manual
-  `retry()`. It never runs in demo mode or without a session. Success deletes the row only; it does
-  not loop or retry on its own.
+  `retry()`. It never runs in demo mode or without a session.
 - UI: a queued report leaves the place status unchanged until the server accepts it. The ViewModel
-  shows «تم حفظ تقريرك وسيُرسل عند عودة الاتصال.» once through `lastMessage`, and `WisalUiState`
-  keeps `pendingStatusByPlace` (count per place id). Detail shows a small «قيد الإرسال (n)» badge in
-  the live-status card when that place has queued reports. `PendingStatusNotice` holds the copy.
+  shows «تم حفظ تقريرك وسيُرسل عند عودة الاتصال.» once through `lastMessage`; when a flush drops a
+  permanently rejected report (`StatusFlushSummary.dropped > 0`) it shows
+  «تعذّر إرسال أحد التقارير المحفوظة.» once. `WisalUiState` keeps `pendingStatusByPlace` (count per
+  place id for the signed-in account). Detail shows a small «بانتظار الإرسال (n)» badge in the
+  live-status card when that place has queued reports. `PendingStatusNotice` holds the copy.
 
 ## State model
 
@@ -116,7 +135,7 @@ the upgrade. `AppContainer` registers the migration on the database builder.
 - loading flags per area (`loading`, `detailLoading`, `favoritesLoading`, `profileLoading`, `submitting`) plus `loadingMore` and `refreshing`
 - pagination (`placesNextCursor`, `placesHasMore`)
 - cache-banner flags (`placesFromCache`, `placeDetailFromCache`, `cachedBannerDismissed`)
-- queued status reports (`pendingStatusByPlace`, count per place id)
+- queued status reports (`pendingStatusByPlace`, count per place id for the signed-in account)
 - filters (`PlaceFilters`) and transient `error` / `lastMessage`
 
 `lastMessage` drives a snackbar and is consumed. `error` stays inline so a failed action does not disappear.
@@ -209,11 +228,17 @@ Unit tests cover:
 - review sub-scores: `ReviewRules` validates each score independently with Arabic messages; the
   remote request body carries the four distinct scores; an invalid draft makes no network call;
   demo stores the sub-scores on the local review
-- offline status queue (`RemoteStatusQueueTest`): network failure stores the report and returns
-  `Queued`; a 4xx validation answer and an expired session fail and are not queued; a successful
+- offline status queue (`RemoteStatusQueueTest`): network failure stores the report with its
+  owner and returns `Queued`; without a signed-in user the network failure is returned and nothing
+  is queued; a 4xx validation answer and an expired session fail and are not queued; a successful
   flush posts each queued report oldest first, deletes it, and a repeat flush sends nothing; a flush
   with the network still down keeps every report; an expired session stops the flush and keeps the
-  report; `StatusQueuePolicy` accepts only `NETWORK_ERROR`; demo `submitStatus` never queues
+  report; a report written by A is not sent when B signs in on the same device and counts are
+  filtered per account; a row with a blank owner is never sent; 400/403/404/422 delete that report
+  and continue with the next; 429 and 5xx keep the report and stop the pass; a login switch in the
+  middle of a pass stops the rest; `StatusQueuePolicy` accepts only `NETWORK_ERROR` and
+  `flushAction` separates permanent rejections from temporary failures; demo `submitStatus` never
+  queues
 
 One instrumented smoke test exists: `app/src/androidTest/.../SmokeFlowTest.kt` covers launch → demo
 login → open the first place (cards carry `testTag("place-card")`) → toggle favorite and checks that
@@ -229,6 +254,6 @@ verified manually.
 2. Map coordinates are approximated; no geocoding or user location permission.
 3. Manual navigation lacks deep links and saved state.
 4. Only debug signing is configured; release hardening/minify is pending.
-5. Pending status reports are stored per device, not per account: a queued report is sent on the
-   next real-mode login on this device, whoever that account is. Clearing or scoping the queue on
-   logout is not done yet.
+5. Queued status reports are scoped to their owner and never sent for another account; rows from an
+   old account stay on the device until that account signs in again. There is no manual «discard
+   queue» action yet.

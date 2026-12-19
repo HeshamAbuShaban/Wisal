@@ -81,6 +81,7 @@ fun PlaceEntity.toPlace(): Place = Place(
 
 fun PendingStatusReportEntity.toDomain(): PendingStatusReport = PendingStatusReport(
     id = id,
+    ownerUserId = ownerUserId,
     placeId = placeId,
     electricity = StatusValue.fromApi(electricity),
     internet = StatusValue.fromApi(internet),
@@ -91,6 +92,7 @@ fun PendingStatusReportEntity.toDomain(): PendingStatusReport = PendingStatusRep
 
 fun PendingStatusReport.toEntity(): PendingStatusReportEntity = PendingStatusReportEntity(
     id = id,
+    ownerUserId = ownerUserId,
     placeId = placeId,
     electricity = electricity.apiValue,
     internet = internet.apiValue,

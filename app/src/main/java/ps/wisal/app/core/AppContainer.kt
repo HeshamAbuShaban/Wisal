@@ -21,7 +21,7 @@ class AppContainer(context: Context) {
         WisalDatabase::class.java,
         WisalDatabase.NAME,
     )
-        .addMigrations(WisalDatabase.MIGRATION_1_2)
+        .addMigrations(WisalDatabase.MIGRATION_1_2, WisalDatabase.MIGRATION_2_3)
         .build()
 
     private val cache = RoomPlaceCache(database)

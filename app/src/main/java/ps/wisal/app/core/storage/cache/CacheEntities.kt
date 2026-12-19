@@ -76,11 +76,14 @@ interface PlaceDao {
 
 /**
  * A status report saved while the network was unavailable. Sent in order on
- * the next flush and deleted only after the server accepts it.
+ * the next flush and deleted only after the server accepts it or rejects it
+ * permanently. [ownerUserId] ties the row to the account that wrote it; rows
+ * are only ever read, counted and sent for the signed-in account.
  */
 @Entity(tableName = "pending_status_reports")
 data class PendingStatusReportEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val ownerUserId: String,
     val placeId: String,
     val electricity: String,
     val internet: String,
@@ -89,10 +92,25 @@ data class PendingStatusReportEntity(
     val createdAt: Long,
 )
 
+/** Projection for counting queued reports per place for one account. */
+data class PendingPlaceCount(
+    val placeId: String,
+    val count: Int,
+)
+
 @Dao
 interface PendingStatusReportDao {
-    @Query("SELECT * FROM pending_status_reports ORDER BY createdAt ASC, id ASC")
-    suspend fun all(): List<PendingStatusReportEntity>
+    @Query(
+        "SELECT * FROM pending_status_reports WHERE ownerUserId = :ownerUserId " +
+            "ORDER BY createdAt ASC, id ASC",
+    )
+    suspend fun all(ownerUserId: String): List<PendingStatusReportEntity>
+
+    @Query(
+        "SELECT placeId, COUNT(*) AS count FROM pending_status_reports " +
+            "WHERE ownerUserId = :ownerUserId GROUP BY placeId",
+    )
+    suspend fun counts(ownerUserId: String): List<PendingPlaceCount>
 
     @Insert
     suspend fun insert(report: PendingStatusReportEntity): Long
@@ -115,7 +133,7 @@ interface ContributionDao {
 
 @Database(
     entities = [PlaceEntity::class, ContributionEntity::class, PendingStatusReportEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 abstract class WisalDatabase : RoomDatabase() {
@@ -142,6 +160,24 @@ abstract class WisalDatabase : RoomDatabase() {
                         "`note` TEXT, " +
                         "`createdAt` INTEGER NOT NULL)",
                 )
+            }
+        }
+
+        /**
+         * Adds the account that owns each queued report. Rows written before
+         * ownership existed cannot be attributed to any account, so they are
+         * deleted here: the queue was never released with real data, and
+         * sending an unattributed report as the next user to sign in would mix
+         * accounts. Everything else in the cache is kept; destructive fallback
+         * is not allowed.
+         */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE `pending_status_reports` " +
+                        "ADD COLUMN `ownerUserId` TEXT NOT NULL DEFAULT ''",
+                )
+                db.execSQL("DELETE FROM `pending_status_reports` WHERE `ownerUserId` = ''")
             }
         }
     }

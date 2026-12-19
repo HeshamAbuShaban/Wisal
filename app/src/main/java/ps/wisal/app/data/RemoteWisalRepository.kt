@@ -232,9 +232,14 @@ class RemoteWisalRepository(
         }
         if (send.isFailure) {
             val error = send.exceptionOrNull()
-            if (error != null && StatusQueuePolicy.shouldQueue(error)) {
+            val owner = currentOwnerId()
+            // Without a real signed-in account the report is never queued:
+            // it could not be attributed, and would be sent as whoever signs
+            // in next. The original failure is returned instead.
+            if (error != null && owner != null && StatusQueuePolicy.shouldQueue(error)) {
                 cache.addPendingStatusReport(
                     PendingStatusReport(
+                        ownerUserId = owner,
                         placeId = id,
                         electricity = electricity,
                         internet = internet,
@@ -263,16 +268,23 @@ class RemoteWisalRepository(
         return Result.success(StatusSubmitResult.Sent(cached))
     }
 
-    override suspend fun pendingStatusCounts(): Map<String, Int> =
-        cache.pendingStatusReports().groupingBy { it.placeId }.eachCount()
+    override suspend fun pendingStatusCounts(): Map<String, Int> {
+        val owner = currentOwnerId() ?: return emptyMap()
+        return cache.pendingStatusCounts(owner)
+    }
 
     override suspend fun flushPendingStatusReports(): Result<StatusFlushSummary> =
         flushMutex.withLock {
-            val queued = cache.pendingStatusReports().sortedWith(
-                compareBy<PendingStatusReport> { it.createdAtMillis }.thenBy { it.id },
-            )
+            val owner = currentOwnerId()
+                ?: return@withLock Result.success(StatusFlushSummary(sent = 0, remaining = 0))
+            val queued = cache.pendingStatusReports(owner)
             var sent = 0
+            var dropped = 0
             for (report in queued) {
+                // Stop if the account changed or signed out since the last row:
+                // a report is only ever sent for the account that wrote it.
+                if (currentOwnerId() != owner) break
+                if (report.ownerUserId.isBlank() || report.ownerUserId != owner) continue
                 val result = runApi {
                     api.statusReport(
                         id = report.placeId,
@@ -289,15 +301,26 @@ class RemoteWisalRepository(
                     sent++
                     continue
                 }
-                val error = result.exceptionOrNull()
-                if (error is SessionExpiredException) return@withLock Result.failure(error)
-                // Network is still down: the next report would fail too, so
-                // stop and keep the rest for the next retry. Any other error
-                // keeps only that report and lets the later ones be tried.
-                if (StatusQueuePolicy.shouldQueue(error)) break
+                when (StatusQueuePolicy.flushAction(result.exceptionOrNull())) {
+                    StatusFlushAction.SESSION_EXPIRED ->
+                        return@withLock Result.failure(
+                            result.exceptionOrNull() ?: SessionExpiredException(),
+                        )
+                    // Network down, 429 or 5xx: the next report would fail the
+                    // same way, so keep everything and stop this pass.
+                    StatusFlushAction.KEEP_AND_STOP -> break
+                    // The server rejected this report for good (400/403/404/
+                    // 422): drop it so it cannot block the queue forever, and
+                    // let the ViewModel tell the user once.
+                    StatusFlushAction.DROP_AND_CONTINUE -> {
+                        cache.removePendingStatusReport(report.id)
+                        dropped++
+                    }
+                }
             }
+            val remaining = cache.pendingStatusCounts(owner).values.sum()
             Result.success(
-                StatusFlushSummary(sent = sent, remaining = cache.pendingStatusReports().size),
+                StatusFlushSummary(sent = sent, remaining = remaining, dropped = dropped),
             )
         }
 
@@ -337,6 +360,10 @@ class RemoteWisalRepository(
         api.suggestPlace(draft.toRequest())
         "تم استلام اقتراح المكان وإرساله للمراجعة."
     }
+
+    /** Id of the signed-in account, or null when nobody (or no id) is signed in. */
+    private fun currentOwnerId(): String? =
+        sessionStore.currentUser()?.id?.takeIf { it.isNotBlank() }
 
     private suspend fun fetchPlace(id: String): Place {
         val dto = api.place(id).place

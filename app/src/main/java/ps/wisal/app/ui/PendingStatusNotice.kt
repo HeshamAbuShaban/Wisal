@@ -6,7 +6,8 @@ package ps.wisal.app.ui
  */
 object PendingStatusNotice {
     const val QUEUED_MESSAGE = "تم حفظ تقريرك وسيُرسل عند عودة الاتصال."
+    const val FLUSH_FAILED_MESSAGE = "تعذّر إرسال أحد التقارير المحفوظة."
 
     fun badge(count: Int): String? =
-        if (count > 0) "قيد الإرسال ($count)" else null
+        if (count > 0) "بانتظار الإرسال ($count)" else null
 }

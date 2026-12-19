@@ -28,7 +28,8 @@ interface PlaceCache {
     suspend fun contributions(): List<Contribution>
     suspend fun addContribution(contribution: Contribution)
 
-    suspend fun pendingStatusReports(): List<PendingStatusReport>
+    suspend fun pendingStatusReports(ownerUserId: String): List<PendingStatusReport>
+    suspend fun pendingStatusCounts(ownerUserId: String): Map<String, Int>
     suspend fun addPendingStatusReport(report: PendingStatusReport)
     suspend fun removePendingStatusReport(id: Long)
 }
@@ -61,8 +62,20 @@ class RoomPlaceCache(private val database: WisalDatabase) : PlaceCache {
         database.contributionDao().upsert(listOf(contribution.toEntity()))
     }
 
-    override suspend fun pendingStatusReports(): List<PendingStatusReport> =
-        database.pendingStatusReportDao().all().map { it.toDomain() }
+    override suspend fun pendingStatusReports(ownerUserId: String): List<PendingStatusReport> =
+        if (ownerUserId.isBlank()) {
+            emptyList()
+        } else {
+            database.pendingStatusReportDao().all(ownerUserId).map { it.toDomain() }
+        }
+
+    override suspend fun pendingStatusCounts(ownerUserId: String): Map<String, Int> =
+        if (ownerUserId.isBlank()) {
+            emptyMap()
+        } else {
+            database.pendingStatusReportDao().counts(ownerUserId)
+                .associate { it.placeId to it.count }
+        }
 
     override suspend fun addPendingStatusReport(report: PendingStatusReport) {
         database.pendingStatusReportDao().insert(report.toEntity())
@@ -104,10 +117,26 @@ class InMemoryPlaceCache : PlaceCache {
         storedContributions[contribution.id] = contribution
     }
 
-    override suspend fun pendingStatusReports(): List<PendingStatusReport> =
-        storedPending.values.sortedWith(
-            compareBy<PendingStatusReport> { it.createdAtMillis }.thenBy { it.id },
-        )
+    override suspend fun pendingStatusReports(ownerUserId: String): List<PendingStatusReport> =
+        if (ownerUserId.isBlank()) {
+            emptyList()
+        } else {
+            storedPending.values
+                .filter { it.ownerUserId == ownerUserId }
+                .sortedWith(
+                    compareBy<PendingStatusReport> { it.createdAtMillis }.thenBy { it.id },
+                )
+        }
+
+    override suspend fun pendingStatusCounts(ownerUserId: String): Map<String, Int> =
+        if (ownerUserId.isBlank()) {
+            emptyMap()
+        } else {
+            storedPending.values
+                .filter { it.ownerUserId == ownerUserId }
+                .groupingBy { it.placeId }
+                .eachCount()
+        }
 
     override suspend fun addPendingStatusReport(report: PendingStatusReport) {
         val id = if (report.id > 0) report.id else nextPendingId++

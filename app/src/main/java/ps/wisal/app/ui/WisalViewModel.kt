@@ -535,9 +535,17 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
         if (flushJob?.isActive == true) return
         flushJob = viewModelScope.launch {
             var expired = false
-            repository.flushPendingStatusReports().onFailure { error ->
-                expired = expireIfNeeded(error)
-            }
+            repository.flushPendingStatusReports()
+                .onSuccess { summary ->
+                    if (summary.dropped > 0) {
+                        _ui.update {
+                            it.copy(lastMessage = PendingStatusNotice.FLUSH_FAILED_MESSAGE)
+                        }
+                    }
+                }
+                .onFailure { error ->
+                    expired = expireIfNeeded(error)
+                }
             if (!expired && _ui.value.session != null) refreshPendingCounts()
         }
     }
