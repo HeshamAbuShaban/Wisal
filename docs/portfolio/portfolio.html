@@ -28,6 +28,9 @@
          align-items:center;border-top:1px solid var(--line);padding-top:2.5mm;
          font-size:8.5pt;color:var(--muted)}
   .pfoot .num::after{content:counter(page)}
+  .phead{position:absolute;top:8mm;inset-inline:20mm;display:flex;
+         justify-content:center;align-items:center}
+  .phead img{height:9mm;width:auto;display:block}
 
   h1,h2,h3{font-weight:700;line-height:1.5;margin:0}
   h1{font-size:22pt}
@@ -43,9 +46,9 @@
   .lead{font-size:12pt;color:var(--muted)}
 
   /* cover */
-  .logobox{height:30mm;border:1px dashed var(--line);border-radius:2mm;display:flex;
-           align-items:center;justify-content:center;color:var(--muted);font-size:9pt;
-           margin-bottom:14mm;background:#fff}
+  .logobox{height:44mm;background:#fff;display:flex;align-items:center;
+           justify-content:center;margin-bottom:0;border-bottom:1px solid var(--line)}
+  .logobox img{height:38mm;width:auto;display:block}
   .cover-title{text-align:center;margin:16mm 0 10mm}
   .cover-title .brand{font-size:34pt;color:var(--teal);letter-spacing:.01em}
   .cover-title .sub{font-size:13pt;color:var(--muted);margin-top:4mm}
@@ -100,7 +103,7 @@
 
 <!-- ============ COVER ============ -->
 <section class="page">
-  <div class="logobox">⚠ شعار الكلية — يُدرج من الملف الرسمي (غير مُدرج بعد)</div>
+  <div class="logobox"><img src="assets/college-cover.jpg" alt="شعار الكلية الجامعية للعلوم التطبيقية"></div>
 
   <div class="cover-title">
     <div class="brand">وِصال</div>
@@ -132,6 +135,7 @@
 
 <!-- ============ TOC ============ -->
 <section class="page">
+  <div class="phead"><img src="assets/college-header.png" alt="شعار الكلية الجامعية للعلوم التطبيقية"></div>
   <h2>المحتويات</h2>
   <ul class="toc">
     <li><span class="lbl">1. المقدمة (Introduction)</span><span>3</span></li>
@@ -163,6 +167,7 @@
 
 <!-- ============ 1. INTRO ============ -->
 <section class="page">
+  <div class="phead"><img src="assets/college-header.png" alt="شعار الكلية الجامعية للعلوم التطبيقية"></div>
   <div class="kicker">1</div>
   <h2>المقدمة (Introduction)</h2>
   <p class="lead">
@@ -195,6 +200,7 @@
 
 <!-- ============ 2. PROBLEM ============ -->
 <section class="page">
+  <div class="phead"><img src="assets/college-header.png" alt="شعار الكلية الجامعية للعلوم التطبيقية"></div>
   <div class="kicker">2</div>
   <h2>بيان المشكلة (Problem Statement)</h2>
   <p>
@@ -232,6 +238,7 @@
 
 <!-- ============ 3. WORK ============ -->
 <section class="page">
+  <div class="phead"><img src="assets/college-header.png" alt="شعار الكلية الجامعية للعلوم التطبيقية"></div>
   <div class="kicker">3</div>
   <h2>وصف العمل (Work Description)</h2>
   <p>
@@ -270,6 +277,7 @@
 
 <!-- ============ 3.1 ARCH ============ -->
 <section class="page">
+  <div class="phead"><img src="assets/college-header.png" alt="شعار الكلية الجامعية للعلوم التطبيقية"></div>
   <h2>3.1 البنية التقنية وحدود الطبقات</h2>
   <pre>
 UI (Compose)  ──▶  WisalViewModel  ──▶  WisalRepository  ──▶  ApiClient ──▶ REST
@@ -302,6 +310,7 @@ UI (Compose)  ──▶  WisalViewModel  ──▶  WisalRepository  ──▶  
 
 <!-- ============ 3.2 SCREENS ============ -->
 <section class="page">
+  <div class="phead"><img src="assets/college-header.png" alt="شعار الكلية الجامعية للعلوم التطبيقية"></div>
   <h2>3.2 الشاشات والتدفق الوظيفي</h2>
   <table class="data">
     <tr><th>الدخول</th><td>حساب أو وضع تجريبي بضغطة واحدة، مع إظهار حالة الخادم بوضوح؛ وعند انتهاء الجلسة يعود المستخدم إلى شاشة الدخول برسالة عربية</td></tr>
@@ -331,6 +340,7 @@ UI (Compose)  ──▶  WisalViewModel  ──▶  WisalRepository  ──▶  
 
 <!-- ============ 3.3 DATA ============ -->
 <section class="page">
+  <div class="phead"><img src="assets/college-header.png" alt="شعار الكلية الجامعية للعلوم التطبيقية"></div>
   <h2>3.3 استراتيجية البيانات والوضع التجريبي</h2>
   <p>
     الخادم يتوقف. هذه ليست حالة طارئة بل واقع تشغيل متكرر، فبُني التطبيق على افتراضه:
@@ -369,6 +379,7 @@ UI (Compose)  ──▶  WisalViewModel  ──▶  WisalRepository  ──▶  
 
 <!-- ============ 3.4 QUALITY ============ -->
 <section class="page">
+  <div class="phead"><img src="assets/college-header.png" alt="شعار الكلية الجامعية للعلوم التطبيقية"></div>
   <h2>3.4 الجودة: الاختبارات والتوثيق</h2>
   <p>
     نطاق الاختبار اختير بحسب الخطر، لا بحسب العدد: المنطق الذي يتلف بصمت هو ما اختُبر —
@@ -410,6 +421,7 @@ UI (Compose)  ──▶  WisalViewModel  ──▶  WisalRepository  ──▶  
 
 <!-- ============ 3.5 DECISIONS ============ -->
 <section class="page">
+  <div class="phead"><img src="assets/college-header.png" alt="شعار الكلية الجامعية للعلوم التطبيقية"></div>
   <h2>3.5 قرارات هندسية</h2>
   <p>خمسة قرارات حكمت شكل التطبيق، ولكل منها سبب ونتيجة ظاهرة في الكود:</p>
   <div class="grid2">
@@ -453,6 +465,7 @@ UI (Compose)  ──▶  WisalViewModel  ──▶  WisalRepository  ──▶  
 
 <!-- ============ 4. LINK ============ -->
 <section class="page">
+  <div class="phead"><img src="assets/college-header.png" alt="شعار الكلية الجامعية للعلوم التطبيقية"></div>
   <div class="kicker">4</div>
   <h2>رابط العمل (Work Link)</h2>
   <p>
@@ -479,6 +492,7 @@ UI (Compose)  ──▶  WisalViewModel  ──▶  WisalRepository  ──▶  
 
 <!-- ============ 5. SCREENSHOTS ============ -->
 <section class="page">
+  <div class="phead"><img src="assets/college-header.png" alt="شعار الكلية الجامعية للعلوم التطبيقية"></div>
   <div class="kicker">5</div>
   <h2>الأدلة المصوّرة</h2>
   <p>لقطات من التطبيق أثناء العمل عليه، بالحجم نفسه، على محاكي API 36.</p>
@@ -490,6 +504,7 @@ UI (Compose)  ──▶  WisalViewModel  ──▶  WisalRepository  ──▶  
 </section>
 
 <section class="page">
+  <div class="phead"><img src="assets/college-header.png" alt="شعار الكلية الجامعية للعلوم التطبيقية"></div>
   <div class="shots small">
     <figure><img src="../screenshots/10-filters.png" alt="ورقة الفلاتر"><figcaption>الفلاتر — إنترنت، كهرباء، مقاعد، هدوء</figcaption></figure>
     <figure><img src="../screenshots/03-map.png" alt="شاشة الخريطة"><figcaption>الخريطة التخطيطية مع تجميع النقاط</figcaption></figure>
@@ -498,6 +513,7 @@ UI (Compose)  ──▶  WisalViewModel  ──▶  WisalRepository  ──▶  
 </section>
 
 <section class="page">
+  <div class="phead"><img src="assets/college-header.png" alt="شعار الكلية الجامعية للعلوم التطبيقية"></div>
   <div class="shots small">
     <figure><img src="../screenshots/04-detail.png" alt="شاشة التفاصيل"><figcaption>التفاصيل — الخدمات وآخر التقييمات</figcaption></figure>
     <figure><img src="../screenshots/05-status-sheet.png" alt="ورقة تحديث الحالة"><figcaption>تحديث الحالة من داخل المكان</figcaption></figure>
@@ -506,6 +522,7 @@ UI (Compose)  ──▶  WisalViewModel  ──▶  WisalRepository  ──▶  
 </section>
 
 <section class="page">
+  <div class="phead"><img src="assets/college-header.png" alt="شعار الكلية الجامعية للعلوم التطبيقية"></div>
   <div class="shots small">
     <figure><img src="../screenshots/06-review.png" alt="شاشة التقييم"><figcaption>التقييم — يظهر فوراً ويزيد عدد التقييمات</figcaption></figure>
     <figure><img src="../screenshots/07-favorites.png" alt="المفضلة"><figcaption>المفضلة — تتزامن مع القائمة والتفاصيل</figcaption></figure>
@@ -514,6 +531,7 @@ UI (Compose)  ──▶  WisalViewModel  ──▶  WisalRepository  ──▶  
 </section>
 
 <section class="page">
+  <div class="phead"><img src="assets/college-header.png" alt="شعار الكلية الجامعية للعلوم التطبيقية"></div>
   <div class="shots small">
     <figure><img src="../screenshots/08-contribute.png" alt="اقتراح مكان"><figcaption>اقتراح مكان — تحقّق من الحقول قبل الإرسال</figcaption></figure>
     <figure><img src="../screenshots/09-profile.png" alt="الحساب"><figcaption>حسابي — بيانات الحساب وتبديل الوضع</figcaption></figure>
@@ -522,6 +540,7 @@ UI (Compose)  ──▶  WisalViewModel  ──▶  WisalRepository  ──▶  
 </section>
 
 <section class="page">
+  <div class="phead"><img src="assets/college-header.png" alt="شعار الكلية الجامعية للعلوم التطبيقية"></div>
   <div class="shots small">
     <figure><img src="../screenshots/11-dark-home.png" alt="الوضع الداكن"><figcaption>الوضع الداكن — بعد تصحيح تباين البطاقات</figcaption></figure>
     <figure><img src="../screenshots/12-real-login.png" alt="شاشة الدخول الحقيقي"><figcaption>الوضع الحقيقي — شريحة «وضع محدود» لأن قاعدة البيانات فاصلة</figcaption></figure>
@@ -531,6 +550,7 @@ UI (Compose)  ──▶  WisalViewModel  ──▶  WisalRepository  ──▶  
 
 <!-- ============ 6. TECHNICAL EVIDENCE ============ -->
 <section class="page">
+  <div class="phead"><img src="assets/college-header.png" alt="شعار الكلية الجامعية للعلوم التطبيقية"></div>
   <div class="kicker">6</div>
   <h2>الأدلة التقنية</h2>
   <p>ما يمكن إعادة إنتاجه من المستودع مباشرة، بأمر واحد:</p>
@@ -542,7 +562,7 @@ app/build/outputs/apk/debug/app-debug.apk   (19,710,202 bytes ≈ 19.2 MB, debug
     <tr><th>اختبارات الوحدة</th><td><span class="tag ok">مؤكد</span> 90 اختباراً في 16 صنفاً، ناجحة بالكامل</td></tr>
     <tr><th>اختبار الدخان الآلي</th><td><span class="tag ok">مؤكد</span> شُغِّل على جهاز (API 33) بتاريخ 2026-12-20 ونجح (<code>SmokeFlowTest</code>)</td></tr>
     <tr><th>بناء الـ APK</th><td><span class="tag ok">مؤكد</span> يُنتج ملفاً قابلاً للتثبيت</td></tr>
-    <tr><th>التشغيل اليدوي</th><td><span class="tag ok">مؤكد</span> على محاكي API 36، مسار تجريبي كامل بلا انهيار</td></tr>
+    <tr><th>التشغيل اليدوي</th><td><span class="tag ok">مؤكد</span> على محاكي API 36 وهاتف API 33 (2026-12-20)، مسار تجريبي كامل بلا انهيار</td></tr>
     <tr><th>الوضع الحقيقي</th><td><span class="tag">غير مؤكد</span> آخر فحص 2026-12-20: الحالة degraded، وقاعدة البيانات مفصولة</td></tr>
     <tr><th>توقيع الإصدار</th><td>غير مُعدّ — بناء debug فقط، وهو كافٍ لنطاق التدريب</td></tr>
   </table>
@@ -556,6 +576,7 @@ app/build/outputs/apk/debug/app-debug.apk   (19,710,202 bytes ≈ 19.2 MB, debug
 
 <!-- ============ 7. LIMITS ============ -->
 <section class="page">
+  <div class="phead"><img src="assets/college-header.png" alt="شعار الكلية الجامعية للعلوم التطبيقية"></div>
   <div class="kicker">7</div>
   <h2>الحدود المعروفة وما لم يُنفَّذ</h2>
   <p>
@@ -585,6 +606,7 @@ app/build/outputs/apk/debug/app-debug.apk   (19,710,202 bytes ≈ 19.2 MB, debug
 
 <!-- ============ 8. WEEKLY LOG ============ -->
 <section class="page">
+  <div class="phead"><img src="assets/college-header.png" alt="شعار الكلية الجامعية للعلوم التطبيقية"></div>
   <div class="kicker">8</div>
   <h2>السجل الأسبوعي (قسم ثانوي)</h2>
   <p>
@@ -613,6 +635,7 @@ app/build/outputs/apk/debug/app-debug.apk   (19,710,202 bytes ≈ 19.2 MB, debug
 
 <!-- ============ 9. CLOSING ============ -->
 <section class="page">
+  <div class="phead"><img src="assets/college-header.png" alt="شعار الكلية الجامعية للعلوم التطبيقية"></div>
   <div class="kicker">9</div>
   <h2>الخاتمة وما بعد التدريب</h2>
   <p>
