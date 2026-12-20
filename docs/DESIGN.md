@@ -6,6 +6,20 @@
 
 Avoid: purple gradients, glassmorphism, neon glows, emoji labels, oversized marketing headlines, fake dashboards, "AI-generated" card soup.
 
+## Redesign note (2026-12-20 — pending approval)
+
+The current Compose UI has drifted toward AI slop: a large teal gradient hero with decorative arcs, translucent stat tiles nested inside the hero card, pill badges and chip rows everywhere, oversized 24–32 dp radii, and colored monogram artwork. The product needs a quieter, more honest look.
+
+Proposed direction (five lines, waiting for Hisham's approval):
+
+- **Product.** A living field guide to study/work places in Gaza, built on community-reported freshness.
+- **Character.** Calm, practical, plain, readable on a phone in daylight.
+- **World.** A field notebook and map with status marks; warm neutral paper/ink surfaces; the existing teal stays the single accent.
+- **Moments.** The live-status block is the one rich element: electricity, internet, seats, last-updated time, and a fresh/stale stamp.
+- **Signature.** A small freshness stamp (dot + Arabic relative time) instead of decorative shapes.
+
+Method: `unslop` passes in order (spacing, color, icons, copy, type, layout, details, motion), applied to Compose by hand. The brand font stays IBM Plex Sans Arabic. The sections below describe the implemented system until the redesign lands.
+
 ## Identity
 
 - Wordmark: **وِصال**, with a custom arc-and-dot mark drawn in Compose (`WisalLogo`).

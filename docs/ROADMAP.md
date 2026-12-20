@@ -42,8 +42,10 @@ Ordered by field-training value, not by technical novelty. Ship evidence first; 
 
 ## Week 2 — product depth
 
-- [ ] Real map decision with the team: MapLibre/OSM (no key) or Google Maps (key + Play Services). Do not add a key to the repo.
-- [ ] Location permission + "near me" sort, with a clear privacy note and graceful denial.
+- [ ] Real map (open source only, no Google key): default candidate MapLibre Native Android (BSD-2; OSM vector tiles via keyless provider such as OpenFreeMap; attribution required; larger APK due to native libs); fallback osmdroid (Apache-2.0, small, raster OSM tiles, respect tile usage policy). Keep the schematic canvas only as an offline/failure fallback; coordinate with the team; never commit a key.
+- [ ] Location permission + "near me" sort, with a clear privacy note and graceful denial (map phase, separate approval).
+- [ ] Team scope decision: account registration (`POST auth/register`), place photo upload (`photos` / `uploads`), and alerts (only with a notification policy). Confirm before building.
+- [ ] Design overhaul with `unslop` (direction in `docs/DESIGN.md`, pending Hisham's approval): neutral surfaces, one accent, calm typography, live-status/freshness as the signature moment.
 - [ ] Image upload for place suggestions (multipart + compression + retry).
 - [ ] Nearby status alerts only if the team agrees on notification policy; otherwise leave out.
 - [x] Offline queue for status reports with explicit "will send later" state.

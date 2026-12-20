@@ -6,26 +6,30 @@ You are picking up the **Android client for Wisal** (`ps.wisal.app`), built by H
 
 Wisal is a web platform that helps people in Gaza find places to work/study and check community-reported electricity, internet, charging and seating. Salwa owns frontend, Marah owns UI/UX, Mohammed owns backend. Hisham owns this Android client. The app is a **complementary mobile client**, not a replacement for the web app or admin dashboard. The backend database is currently disconnected (`/api/v1/health` = `degraded`, `/places` = HTTP 500), so the app defaults to a clearly labeled **demo mode** with local data. Do not fake a working server.
 
-## Current verified state (2026-12-15)
+## Current verified state (2026-12-20)
 
-- `./gradlew testDebugUnitTest` passes.
-- `./gradlew assembleDebug` produces `app/build/outputs/apk/debug/app-debug.apk`.
-- Demo flow is complete and was exercised on an emulator (API 36) with no crashes: login → home/search/filters → map (clustered markers) → detail → confirm/update status → review → favorite → contribute → profile → logout.
-- Light and dark themes verified visually; hero surfaces adapt for dark contrast.
-- Screenshots for the portfolio are in `docs/screenshots/01..12`.
-- Git is initialized; the whole starter is the first commit.
+- `./gradlew testDebugUnitTest` passes (90 tests in 16 files); `./gradlew assembleDebug` produces `app/build/outputs/apk/debug/app-debug.apk`.
+- The demo flow was exercised on a device (API 33, 2026-12-20) with no crashes: login → home/search/filters → map → detail → confirm/update status → review → favorite → contribute → profile → logout; the instrumented smoke test passes.
+- Light and dark themes verified visually; the redesign is pending (see `docs/DESIGN.md`).
+- Room cache v3, session-expiry handling, the owner-scoped offline status queue, pagination and pull-to-refresh are implemented and unit-tested; the offline queue and Room migrations are **not yet verified on a device**.
 - Remote repository and API client compile and are wired, but real-mode flows are **untested** because the server database is down.
-- The map is a deliberate **schematic** canvas, not Google Maps. The UI says so.
+- Server recheck 2026-12-20: `/api/v1/health` = 503 `degraded`, `database: disconnected`; `/places` = 500; `/meta/constants` = 200; live `/openapi.json` is identical to the local snapshot (48 operations). Coverage matrix in `docs/API.md`.
+- The map is still a deliberate **schematic** canvas; the next code task is an open-source real map (MapLibre/OSM), with no Google key.
+- Android CLI is installed at `~/.local/bin/android`; it needs a connected device or emulator.
 
 ## What to do next
 
-The app foundation is done; the binding constraint is course paperwork, then evidence, then reliability. Follow `docs/HANDOFF_PROMPT.md` (the mission brief). In order:
+**Current priority: the Wisal Android app** — architecture/code, then the design overhaul. Portfolio, supervisor approval and submission are deferred until the app work is finished or Hisham asks to return to them. Supervisor approval remains unconfirmed; never invent an entity name, training period or dates.
 
-1. **Unblock the field-training entity**: has Hisham sent the written approval request to م. فراس? (Draft in `docs/FIELD_TRAINING_CONTEXT.md`.) Wait for the written answer before any cover page names an entity.
-2. **Build the portfolio skeleton** (`docs/portfolio/`) with the official structure and the existing screenshots; fill placeholders as answers arrive.
-3. **Reliability work as scoped commits**: Room caching, session hardening, pagination, review sub-scores, one instrumented smoke test.
-4. **Re-check the real API** each session; only test real-mode flows when the database is connected. Until then real mode stays labeled unverified.
-5. **Improve the map** only if the team agrees on a provider/key; do not hardcode a key.
+While the database is disconnected, follow the waiting-period plan (copy kept at `/home/oldbrain_exe/.opencode/plan/wisal-waiting-period.md`):
+
+1. Keep docs current and use verified tooling (Android CLI; see `docs/API.md`, `docs/ROADMAP.md`).
+2. Replace the schematic map with an open-source real map (MapLibre first, osmdroid fallback; no Google key).
+3. Redesign the UI with `unslop` — the direction in `docs/DESIGN.md` needs Hisham's approval first.
+4. Add account registration (`POST auth/register`; unverified against the server) and extend device QA.
+5. Re-check `/api/v1/health` each session; when the database is back, switch to real-mode verification (login, reads, status report + queue flush, review, favorite, contribute, logout, Room migrations 1→2→3 on a device) before claiming anything works.
+
+Do not add alerts, photo upload, profile editing or moderation until team scope and the database are confirmed.
 
 ## Rules
 
@@ -49,4 +53,12 @@ The official deadline is **Thu 31 Dec 2026, 23:59**. The supervisor is **م. ف�
 ./gradlew installDebug               # install
 adb shell am start -n ps.wisal.app/.MainActivity
 adb exec-out screencap -p > shot.png # screenshot
+
+# Android CLI (needs a connected device/emulator; android info lists devices)
+android info
+android run --help
+android screen capture --annotate -o /tmp/wisal_screen.png
+android layout --pretty -o /tmp/wisal_layout.json
+android input tap --help            # tap/text/swipe/scroll/key selectors
+android skills list                 # official Android skills catalog
 ```

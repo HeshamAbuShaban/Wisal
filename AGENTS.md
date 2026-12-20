@@ -23,7 +23,7 @@ Maintain and extend the Android client for **Wisal**, Hisham's field-training mo
 - Keep the repository boundary: UI depends on `WisalRepository`, never on `ApiClient` or DTOs directly.
 - Keep state in `WisalViewModel`; screens are stateless apart from local form/sheet state.
 - Defensive DTOs: every field is nullable, mappers supply Arabic defaults, never crash on missing keys.
-- No new dependency without a reason. Current choices: OkHttp + Gson, Coil, manual navigation, no Room yet.
+- No new dependency without a reason. Current choices: OkHttp + Gson, Coil, Room 2.8.3 (cache only, behind `PlaceCache`), manual navigation.
 - `minSdk 24` means use `coreLibraryDesugaring` for `java.time` (already enabled) and avoid APIs above 24 without guards.
 - Forced RTL is intentional. Use logical start/end, not left/right.
 - Run `./gradlew testDebugUnitTest assembleDebug` before declaring work complete.

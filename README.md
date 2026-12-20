@@ -48,14 +48,15 @@ Do not commit test accounts, tokens or `local.properties`.
 | Login / session restore | demo guest | implemented, untestable while DB is down |
 | Place list + Arabic search + filters | yes | implemented (HTTP 500 today) |
 | Place details, live status, confirmations | yes | implemented |
-| Favorites | local in-memory | implemented |
-| Status report + review | local, updates aggregates | implemented |
+| Favorites | Room-backed | implemented |
+| Status report + review | local (Room-backed), updates aggregates | implemented |
+| Offline status queue | applies immediately in demo | implemented; real-mode check blocked by DB |
 | Suggest a place | local pending contribution | implemented |
 | Profile stats + contributions | computed locally | implemented |
-| Schematic map | yes | works with returned coordinates |
+| Schematic map | yes | works with returned coordinates (real map next) |
 | RTL + dark theme | yes | yes |
 
-Known gaps: no Room cache, no real map SDK, no push/nearby alerts, no image upload, no admin/moderation screens, no pagination UI. See `docs/ROADMAP.md`.
+Known gaps: real map SDK, account registration screen, push/nearby alerts, image upload, admin/moderation screens. Room cache (v3), session-expiry handling, the offline status queue, pagination and pull-to-refresh are implemented. See `docs/ROADMAP.md`.
 
 ## Stack
 

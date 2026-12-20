@@ -3,15 +3,36 @@
 Base URL: `https://wisal.midad.xyz/api/v1/`  
 Contract snapshot: `docs/source/openapi.json` (2026-12-14). The snapshot is the source of truth until Mohammed publishes a newer one.
 
-## Status on 2026-12-14
+## Status on 2026-12-20 (live recheck)
 
 | Check | Result |
 |---|---|
-| `GET /health` | `200`, `status: degraded`, `database: disconnected` |
-| `GET /places` | `500` |
-| Login / favorites / reports | not testable end-to-end |
+| `GET /api/v1/health` | `503`, `status: degraded`, `database: disconnected` (server uptime ≈ 31.6 h) |
+| `GET /api/v1/places?limit=1` | `500`, `INTERNAL_ERROR` |
+| `GET /api/v1/meta/constants` | `200` — categories, services, liveStatusValues, 18 `gazaAreas` |
+| `GET /openapi.json` (live) | identical to `docs/source/openapi.json` — 48 operations, 1.0.0 |
+| Login / favorites / reports / writes | not testable end-to-end |
 
 **Consequence:** demo mode is the default and is the only flow that can be demonstrated today. Do not claim real-mode verification.
+
+## Client coverage (2026-12-20)
+
+The OpenAPI document lists 48 operations. The Android client calls **16** of them:
+`health`, `auth/login`, `auth/refresh`, `auth/logout`, `users/me`, `users/me/favorites`,
+`users/me/contributions`, `places` (GET list, GET detail, POST suggest),
+`places/{id}/status-reports` (POST + confirm), `places/{id}/reviews` (GET + POST),
+`places/{id}/favorite` (PUT + DELETE).
+
+The other 32 are out of scope or not wired yet:
+- **Admin, out of scope for Android (10):** all `admin/*` operations (web dashboard).
+- **Not wired yet, non-admin (22):**
+  - account: `auth/register`, `users/me` (PATCH), `users/me/avatar` (3)
+  - photos/uploads: `places/{id}/photos` (POST + DELETE), `uploads/auth`, `uploads/image` (4)
+  - status history: `places/{id}/status-reports` (GET) (1)
+  - reviews: `reviews/{id}` (PATCH + DELETE) (2)
+  - content reports: `POST reports` (1)
+  - alerts: `devices` (3), `notification-subscriptions` (4), `notifications` (3) (10)
+  - `meta/constants` (1): defined in `ApiClient` only; repositories do not call it, so areas/categories remain local.
 
 ## Envelope
 
@@ -39,12 +60,12 @@ Errors use `{ "success": false, "error": { "code": "...", "message": "..." } }`.
 
 Tokens are stored in private preferences. Test accounts are supplied out-of-band and must never be committed or printed.
 
-## Endpoints used by the client
+## Endpoints in the client API layer
 
 | Method | Path | Auth | Client use |
 |---|---|---|---|
 | GET | `health` | no | login-screen status pill |
-| GET | `meta/constants` | no | future: areas/categories from server |
+| GET | `meta/constants` | no | defined in `ApiClient`; not called yet (areas/categories are local) |
 | POST | `auth/login` | no | login |
 | POST | `auth/refresh` | no | automatic token refresh |
 | POST | `auth/logout` | no | logout |
