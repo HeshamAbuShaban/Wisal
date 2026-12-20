@@ -1,0 +1,20 @@
+Map tiles and data attribution
+==============================
+
+The app displays vector map tiles and styles from OpenFreeMap
+(https://openfreemap.org/) built from OpenStreetMap data.
+
+Required attribution shown on the map:
+
+    OpenFreeMap © OpenMapTiles
+    Data from OpenStreetMap
+
+Links:
+- OpenStreetMap copyright and license: https://www.openstreetmap.org/copyright
+- Open Database License (ODbL) 1.0: https://opendatacommons.org/licenses/odbl/1-0/
+- OpenFreeMap: https://openfreemap.org/
+- OpenFreeMap license (MIT) and included project licenses:
+  https://github.com/openfreemap/openfreemap
+
+MapLibre Native Android 13.8.0 (OpenGL ES backend) is used under the
+BSD 2-Clause License; the full notice is in MapLibre-BSD-2-Clause.txt.

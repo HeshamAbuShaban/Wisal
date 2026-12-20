@@ -53,16 +53,17 @@ Do not commit test accounts, tokens or `local.properties`.
 | Offline status queue | applies immediately in demo | implemented; real-mode check blocked by DB |
 | Suggest a place | local pending contribution | implemented |
 | Profile stats + contributions | computed locally | implemented |
-| Schematic map | yes | works with returned coordinates (real map next) |
+| Open-source map (MapLibre + OpenFreeMap) | yes; schematic fallback offline | works with returned coordinates |
 | RTL + dark theme | yes | yes |
 
-Known gaps: real map SDK, account registration screen, push/nearby alerts, image upload, admin/moderation screens. Room cache (v3), session-expiry handling, the offline status queue, pagination and pull-to-refresh are implemented. See `docs/ROADMAP.md`.
+Known gaps: location permission / near-me sort, account registration screen, push/nearby alerts, image upload, admin/moderation screens. The UI redesign is awaiting approval of the direction in `docs/DESIGN.md`. Room cache (v3), session-expiry handling, the offline status queue, pagination and pull-to-refresh are implemented. See `docs/ROADMAP.md`.
 
 ## Stack
 
 - Kotlin 2.3.21, Jetpack Compose (BOM 2026.06.00), Material 3
 - AGP 8.13.2, Gradle 8.13, JDK 17, minSdk 24, target/compile 36
 - OkHttp + Gson (hand-written API layer)
+- MapLibre Native Android 13.8.0 (OpenGL ES backend, BSD-2-Clause) with OpenFreeMap vector styles and OpenStreetMap data (ODbL); no Google Play Services and no API key
 - Lightweight custom navigation (`Screen` sealed interface + ViewModel state)
 - IBM Plex Sans Arabic (OFL), bundled
 
@@ -83,9 +84,10 @@ app/src/main/java/ps/wisal/app/
     ├── WisalApp.kt          scaffold, bottom bar, navigation
     ├── WisalViewModel.kt    single state holder
     ├── components/          design-system pieces
+    ├── map/                 WisalMapData (styles, layers, GeoJSON)
     ├── screens/             Auth, Home, Map, Detail, Favorites, Profile, Contribute, About
     └── theme/               colors, type, shapes, spacing
-app/src/test/                model, mapper, time and demo-repository tests
+app/src/test/                model, mapper, time, repository and map-data tests
 docs/                        brief, API, architecture, design, field training, roadmap
 ```
 
@@ -107,3 +109,5 @@ Read in this order:
 - `docs/source/Wisal_Project.pdf` — original 7-page team brief
 - `docs/source/openapi.json` — backend contract snapshot (2026-12-14)
 - `docs/licenses/IBMPlexSansArabic-OFL.txt` — font license
+- `docs/licenses/MapLibre-BSD-2-Clause.txt` — MapLibre Native license
+- `docs/licenses/OpenStreetMap-ODbL.txt` — map data attribution and licenses

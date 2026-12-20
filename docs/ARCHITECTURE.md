@@ -27,8 +27,19 @@ Single-activity, single-ViewModel, one immutable UI state. No Navigation Compose
 | Demo/remote repositories behind one interface | UI cannot tell (or accidentally depend on) the transport |
 | Room behind a `PlaceCache` interface, not behind the UI | The cache is a persistence detail; swapping it for a no-op in tests needs no Android runtime |
 | Enums stored by API value in the cache | Adding an enum entry or editing Arabic labels cannot corrupt existing rows |
-| Schematic map | No API key, no Play Services, works offline; honest label in UI |
+| MapLibre Native Android 13.8.0, OpenGL ES artifact (BSD-2-Clause) | Open-source vector map with no Google Play Services and no API key; the OpenGL ES backend runs on API 23+ devices while the default artifact requires Vulkan. Keyless OpenFreeMap styles/tiles; visible attribution is mandatory |
+| `SchematicGazaMap` fallback | If the style/tiles fail or time out (12 s), the screen shows the offline schematic canvas, an Arabic banner and retry instead of a blank map |
 | Forced RTL | Product is Arabic-first; avoids mixed-direction layout bugs |
+
+## Map
+
+- `MapScreen` renders the places already loaded in `WisalUiState` (those with coordinates) on a MapLibre `MapView`; demo and server modes share the same data path.
+- `WisalMapData` (pure, JVM-tested) owns the OpenFreeMap style URLs (`positron` light / `dark`), attribution text and URL, layer/source/property ids, camera bounds and the GeoJSON `FeatureCollection` builder (id, name, category, tint hex).
+- One GeoJSON source (`wisal-places`) feeds a category-tinted base `CircleLayer`, a selected layer and a halo layer. The selected/halo filters match the selected place id and are updated in place without reloading the style. A marker tap queries rendered base/selected features, pans to the place and sets the selected card.
+- `MapView` lifecycle follows the screen lifecycle (`ON_START/ON_RESUME/ON_PAUSE/ON_STOP` and `onDestroy`); style switching follows the system dark theme. A 12 s style-load timeout and MapLibre's load-failure listener fall back to `SchematicGazaMap` with `InfoBanner` and «إعادة المحاولة» (a retry key recreates the map).
+- Attribution: a chip on the map always shows «OpenFreeMap © OpenMapTiles / Data from OpenStreetMap» and opens the OSM copyright page; the MapLibre logo stays visible. `docs/licenses/` holds the MapLibre BSD-2-Clause notice and the map attribution/license note.
+- The MapLibre library manifest declares coarse/fine location permissions; the app has no location feature, so `AndroidManifest.xml` removes both with `tools:node="remove"`. The merged manifest has no location permissions (INTERNET, ACCESS_NETWORK_STATE, MapLibre's ACCESS_WIFI_STATE, and the AndroidX receiver permission).
+- Tiles need network at runtime (no custom offline tile download yet); demo coordinates are approximate; there is no geocoding or user-location feature.
 
 ## Data flow
 
@@ -212,6 +223,7 @@ Unit tests cover:
 - Arabic relative time and plurals
 - DTO mapping with missing/invalid fields
 - demo repository favorites, status, reviews, suggestions
+- map data (`WisalMapDataTest`): feature filtering for places without coordinates, feature properties/tint, OpenFreeMap style switching, attribution text/URL and camera bounds
 - cache row ↔ domain round trips, nullable fields, unknown enum fallbacks
 - demo favorites/contributions surviving a new repository instance over the same cache (restart)
 - token refresh failures (401, network error, unparseable body, missing token) surfacing as
@@ -242,18 +254,22 @@ Unit tests cover:
 
 One instrumented smoke test exists: `app/src/androidTest/.../SmokeFlowTest.kt` covers launch → demo
 login → open the first place (cards carry `testTag("place-card")`) → toggle favorite and checks that
-the Arabic favorite description flips. It compiles (`compileDebugAndroidTestKotlin`) but has **not**
-been run, because this environment has no emulator. The schematic map and Compose screens are
-verified manually.
+the Arabic favorite description flips. It passed on a physical device (Android 13 / API 33) on
+2026-12-20. The demo flow and the MapLibre map were also exercised on the API 36 emulator via
+Android CLI on 2026-12-20: light and dark map styles, marker tap → place card → detail,
+airplane-mode fallback to the schematic canvas, and retry back to the map.
 
 ## Known technical debt
 
 1. Remote mode has not been exercised against a healthy database; pagination, the split review
    payload and the status queue have only been tested against a fake OkHttp network, never against
    the live API.
-2. Map coordinates are approximated; no geocoding or user location permission.
+2. Demo place coordinates are approximate; map tiles need network (no offline tile download yet),
+   and there is no geocoding, user-location permission or near-me sort.
 3. Manual navigation lacks deep links and saved state.
 4. Only debug signing is configured; release hardening/minify is pending.
 5. Queued status reports are scoped to their owner and never sent for another account; rows from an
    old account stay on the device until that account signs in again. There is no manual «discard
    queue» action yet.
+6. MapLibre native libraries add ~41 MB across four ABIs to the debug APK (63.2 MB total); ABI
+   splits/App Bundle trimming are not configured yet.

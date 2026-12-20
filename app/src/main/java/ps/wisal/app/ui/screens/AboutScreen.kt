@@ -198,6 +198,12 @@ fun AboutScreen(onBack: () -> Unit) {
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = "الخريطة: \u2066MapLibre Native\u2069 بترخيص \u2066BSD-2-Clause\u2069، وبيانات \u2066OpenFreeMap © OpenMapTiles\u2069 من \u2066OpenStreetMap\u2069 بترخيص \u2066ODbL\u2069.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
 

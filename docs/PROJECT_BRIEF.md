@@ -11,7 +11,7 @@ In Gaza, knowing whether a place has electricity, internet, seats or a quiet wor
 A web platform plus this Android client:
 
 - Search and browse places by area, category and service.
-- Schematic map / list of places.
+- Open-source map (MapLibre/OpenFreeMap) / list of places.
 - Place details: address, services, community live status (electricity, internet, seats), freshness, confirmations, reviews.
 - Community status updates with a visible timestamp and stale-data warning.
 - Suggest a new place; it enters moderation.

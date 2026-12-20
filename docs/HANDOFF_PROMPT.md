@@ -1,5 +1,11 @@
 # Handoff Prompt — Mission Brief for the Next Agent
 
+> **Superseded snapshot (2026-12-20):** `START_HERE.md` is the authoritative current state.
+> The map is now a real MapLibre/OpenFreeMap map with schematic offline fallback (verified
+> 2026-12-20), and unit tests are 95 in 17 files. The dated 2026-12-15 state and priorities inside
+> the block below are kept for history; where they conflict with `START_HERE.md`, follow
+> `START_HERE.md`.
+
 Copy everything inside the block below into the new agent's session, rooted at
 `/home/oldbrain_exe/WorkingOn/Wisal`. This supersedes the older short handoff.
 
@@ -164,9 +170,10 @@ small scoped diffs, tests per behavior change):
    reliability) in the UI instead of reusing the overall rating.
 5. Instrumented smoke test: launch → demo login → open first place →
    favorite (compose-ui-test or plain instrumented test — keep it small).
-Do NOT do: real map SDK (team decision pending, needs API key — never
-commit a key), image upload, push alerts, release hardening. They are
-explicitly out of scope until the team/Hisham says otherwise.
+Do NOT do: image upload, push alerts, release hardening, or any map/API that
+needs a key. (The real map was approved and shipped on 2026-12-20 as
+MapLibre + OpenFreeMap with no key.) They are otherwise out of scope until
+the team/Hisham says otherwise.
 
 PRIORITY 3 — REAL-MODE VERIFICATION (conditional — WAIT for the server)
 - Re-check https://wisal.midad.xyz/api/v1/health and /places periodically
@@ -203,8 +210,8 @@ PRIORITY 4 — POLISH ONLY IF TIME REMAINS
 - WAIT for a healthy backend before claiming any real-mode verification.
 - WAIT for Hisham's confirmation before submitting anything anywhere, and
   before logging any hours/dates in the portfolio.
-- WAIT for the team before adding a real map SDK, push notifications, or
-  changing the API contract.
+- WAIT for the team before adding push notifications or changing the API
+  contract. The map is already shipped as MapLibre + OpenFreeMap (no key).
 - If the Classroom posts new requirements, STOP and reconcile the plan
   with them first.
 

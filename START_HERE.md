@@ -8,26 +8,26 @@ Wisal is a web platform that helps people in Gaza find places to work/study and 
 
 ## Current verified state (2026-12-20)
 
-- `./gradlew testDebugUnitTest` passes (90 tests in 16 files); `./gradlew assembleDebug` produces `app/build/outputs/apk/debug/app-debug.apk`.
+- `./gradlew testDebugUnitTest` passes (95 tests in 17 files); `./gradlew assembleDebug` produces `app/build/outputs/apk/debug/app-debug.apk` (debug ~63 MB including MapLibre native libraries for four ABIs).
 - The demo flow was exercised on a device (API 33, 2026-12-20) with no crashes: login → home/search/filters → map → detail → confirm/update status → review → favorite → contribute → profile → logout; the instrumented smoke test passes.
-- Light and dark themes verified visually; the redesign is pending (see `docs/DESIGN.md`).
+- Light and dark themes verified visually; the redesign is pending approval (see `docs/DESIGN.md`).
 - Room cache v3, session-expiry handling, the owner-scoped offline status queue, pagination and pull-to-refresh are implemented and unit-tested; the offline queue and Room migrations are **not yet verified on a device**.
 - Remote repository and API client compile and are wired, but real-mode flows are **untested** because the server database is down.
 - Server recheck 2026-12-20: `/api/v1/health` = 503 `degraded`, `database: disconnected`; `/places` = 500; `/meta/constants` = 200; live `/openapi.json` is identical to the local snapshot (48 operations). Coverage matrix in `docs/API.md`.
-- The map is still a deliberate **schematic** canvas; the next code task is an open-source real map (MapLibre/OSM), with no Google key.
+- The map is now a real **open-source MapLibre map**: MapLibre Native 13.8.0 (OpenGL ES backend) with keyless OpenFreeMap vector styles and OpenStreetMap data, visible OpenFreeMap/OpenMapTiles/OSM attribution, and no location permissions. The schematic canvas is kept only as the offline/failure fallback (style/tile failure or 12 s timeout) with an Arabic error banner and «إعادة المحاولة». Verified on emulator `api36` (2026-12-20): light and dark styles, markers, marker tap → place card → detail, airplane-mode fallback, and retry back to the map.
+- Existing screenshots mostly predate the redesign; `03-map.png` was refreshed for the real map on 2026-12-20, and all screenshots should be recaptured after the redesign.
 - Android CLI is installed at `~/.local/bin/android`; it needs a connected device or emulator.
 
 ## What to do next
 
-**Current priority: the Wisal Android app** — architecture/code, then the design overhaul. Portfolio, supervisor approval and submission are deferred until the app work is finished or Hisham asks to return to them. Supervisor approval remains unconfirmed; never invent an entity name, training period or dates.
+**Current priority: the Wisal Android app** — the real map is done; next is the design overhaul (needs Hisham's approval of the direction in `docs/DESIGN.md`), then account registration. Portfolio, supervisor approval and submission are deferred until Hisham asks to return to them. Supervisor approval remains unconfirmed; never invent an entity name, training period or dates.
 
 While the database is disconnected, follow the waiting-period plan (copy kept at `/home/oldbrain_exe/.opencode/plan/wisal-waiting-period.md`):
 
 1. Keep docs current and use verified tooling (Android CLI; see `docs/API.md`, `docs/ROADMAP.md`).
-2. Replace the schematic map with an open-source real map (MapLibre first, osmdroid fallback; no Google key).
-3. Redesign the UI with `unslop` — the direction in `docs/DESIGN.md` needs Hisham's approval first.
-4. Add account registration (`POST auth/register`; unverified against the server) and extend device QA.
-5. Re-check `/api/v1/health` each session; when the database is back, switch to real-mode verification (login, reads, status report + queue flush, review, favorite, contribute, logout, Room migrations 1→2→3 on a device) before claiming anything works.
+2. Redesign the UI with `unslop` — the direction in `docs/DESIGN.md` needs Hisham's approval first.
+3. Add account registration (`POST auth/register`; unverified against the server) and extend device QA.
+4. Re-check `/api/v1/health` each session; when the database is back, switch to real-mode verification (login, reads, status report + queue flush, review, favorite, contribute, logout, Room migrations 1→2→3 on a device) before claiming anything works.
 
 Do not add alerts, photo upload, profile editing or moderation until team scope and the database are confirmed.
 

@@ -106,6 +106,10 @@ dependencies {
     implementation("com.google.code.gson:gson:2.11.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
 
+    // Open-source vector map (BSD-2-Clause, no Google Play Services, no API key).
+    // OpenGL ES backend: works on any API 23+ device, unlike the Vulkan-only default artifact.
+    implementation("org.maplibre.gl:android-sdk-opengl:13.8.0")
+
     implementation("androidx.room:room-runtime:2.8.3")
     implementation("androidx.room:room-ktx:2.8.3")
     ksp("androidx.room:room-compiler:2.8.3")

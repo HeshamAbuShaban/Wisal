@@ -42,10 +42,10 @@ Ordered by field-training value, not by technical novelty. Ship evidence first; 
 
 ## Week 2 — product depth
 
-- [ ] Real map (open source only, no Google key): default candidate MapLibre Native Android (BSD-2; OSM vector tiles via keyless provider such as OpenFreeMap; attribution required; larger APK due to native libs); fallback osmdroid (Apache-2.0, small, raster OSM tiles, respect tile usage policy). Keep the schematic canvas only as an offline/failure fallback; coordinate with the team; never commit a key.
-- [ ] Location permission + "near me" sort, with a clear privacy note and graceful denial (map phase, separate approval).
+- [x] Real map (open source only, no Google key): MapLibre Native 13.8.0 (OpenGL ES backend, BSD-2-Clause) with keyless OpenFreeMap vector styles and OSM data, visible attribution, `SchematicGazaMap` offline/failure fallback with retry; verified on emulator API 36 on 2026-12-20 (light/dark styles, marker tap → place card → detail, airplane-mode fallback, retry).
+- [ ] Location permission + "near me" sort, with a clear privacy note and graceful denial (not started; needs separate approval).
 - [ ] Team scope decision: account registration (`POST auth/register`), place photo upload (`photos` / `uploads`), and alerts (only with a notification policy). Confirm before building.
-- [ ] Design overhaul with `unslop` (direction in `docs/DESIGN.md`, pending Hisham's approval): neutral surfaces, one accent, calm typography, live-status/freshness as the signature moment.
+- [ ] Design overhaul with `unslop` (direction in `docs/DESIGN.md`, pending Hisham's approval): neutral surfaces, one accent, calm typography, live-status/freshness as the signature moment; recapture all `docs/screenshots/` afterwards.
 - [ ] Image upload for place suggestions (multipart + compression + retry).
 - [ ] Nearby status alerts only if the team agrees on notification policy; otherwise leave out.
 - [x] Offline queue for status reports with explicit "will send later" state.
@@ -80,6 +80,7 @@ Ordered by field-training value, not by technical novelty. Ship evidence first; 
 - [ ] Review appears immediately and rating count increments.
 - [ ] Favorite toggles from list and detail; favorites tab agrees.
 - [ ] Suggest place validates empty name/area.
+- [ ] Open map: tiles load, attribution chip is visible, marker tap shows the place card and opens detail, airplane mode falls back to the schematic with a retry (emulator API 36 checked 2026-12-20).
 - [ ] Logout returns to Auth; demo switch works both ways.
 - [ ] Dark theme legible; RTL never mirrors the map.
 - [ ] Airplane mode: demo works, real mode shows a clear Arabic error, no crash.

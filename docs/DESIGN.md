@@ -87,7 +87,7 @@ Shapes: 12–18 dp for controls, 22–28 dp for cards/sheets, circles for pills 
 
 1. **Auth** — brand, three promises, demo entry card or login card; server health pill in real mode.
 2. **Home** — greeting, hero with live counts, search, quick filters, place list, contribute card, disclaimer.
-3. **Map** — schematic Gaza canvas, colored category markers, selected place card, explicit "not navigation" note.
+3. **Map** — open-source MapLibre vector map (OpenFreeMap/OSM, light/dark styles), category-tinted markers, selected halo, place-count chip, required attribution chip, selected place card with freshness caption; schematic fallback with error banner and retry when tiles cannot load.
 4. **Detail** — artwork, title/rating, live-status panel with freshness and confirmations, services, address, reviews, disclaimers.
 5. **Favorites** — saved places, empty state with explore action.
 6. **Profile** — identity, four stats, contributions with moderation status, demo switch, about, logout.
@@ -96,7 +96,7 @@ Shapes: 12–18 dp for controls, 22–28 dp for cards/sheets, circles for pills 
 
 ## RTL
 
-The whole composition is wrapped in `LayoutDirection.Rtl` in `MainActivity`. Use `start`/`end`, `Arrangement` and logical alignment. The schematic map uses absolute offsets on purpose (geography must not mirror). Test Arabic text truncation with long place names.
+The whole composition is wrapped in `LayoutDirection.Rtl` in `MainActivity`. Use `start`/`end`, `Arrangement` and logical alignment. The schematic fallback uses absolute offsets on purpose (geography must not mirror) and the MapLibre surface is never mirrored. Test Arabic text truncation with long place names.
 
 ## Motion
 

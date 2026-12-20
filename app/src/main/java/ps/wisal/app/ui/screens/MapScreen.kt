@@ -1,57 +1,58 @@
 package ps.wisal.app.ui.screens
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import kotlin.math.hypot
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.delay
+import org.maplibre.android.MapLibre
+import org.maplibre.android.camera.CameraPosition
+import org.maplibre.android.camera.CameraUpdateFactory
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapView
+import org.maplibre.android.maps.Style
+import org.maplibre.android.style.expressions.Expression
+import org.maplibre.android.style.layers.CircleLayer
+import org.maplibre.android.style.layers.PropertyFactory
+import org.maplibre.android.style.sources.GeoJsonSource
 import ps.wisal.app.core.model.Place
 import ps.wisal.app.core.util.placesCountText
 import ps.wisal.app.core.util.relativeTimeAr
@@ -59,12 +60,10 @@ import ps.wisal.app.ui.WisalUiState
 import ps.wisal.app.ui.components.CompactPlaceCard
 import ps.wisal.app.ui.components.InfoBanner
 import ps.wisal.app.ui.components.ScreenHeader
+import ps.wisal.app.ui.map.WisalMapData
 import ps.wisal.app.ui.theme.Spacing
 
-private const val MIN_LON = 34.20
-private const val MAX_LON = 34.57
-private const val MIN_LAT = 31.22
-private const val MAX_LAT = 31.60
+private const val STYLE_LOAD_TIMEOUT_MS = 12_000L
 
 @Composable
 fun MapScreen(
@@ -72,31 +71,88 @@ fun MapScreen(
     onOpenPlace: (String) -> Unit,
 ) {
     val places = state.places.filter { it.hasCoordinates }
-    var selectedId by remember(places) {
-        mutableStateOf(places.firstOrNull()?.id)
+    var selectedId by remember { mutableStateOf<String?>(null) }
+    var mapFailed by remember { mutableStateOf(false) }
+    var retryToken by remember { mutableStateOf(0) }
+
+    LaunchedEffect(places) {
+        if (selectedId != null && places.none { it.id == selectedId }) {
+            selectedId = null
+        }
     }
     val selected = places.firstOrNull { it.id == selectedId }
 
     Column(modifier = Modifier.fillMaxSize()) {
         ScreenHeader(
             title = "الخريطة",
-            subtitle = "توزيع تقريبي للأماكن في قطاع غزة",
+            subtitle = "أماكن وِصال على خريطة مفتوحة المصدر",
         )
 
-        Surface(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
                 .padding(horizontal = Spacing.screenHorizontal),
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         ) {
-            GazaMap(
-                places = places,
-                selectedId = selectedId,
-                onSelect = { selectedId = it },
-                onOpenPlace = onOpenPlace,
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                shape = RoundedCornerShape(28.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                if (mapFailed) {
+                    SchematicGazaMap(
+                        places = places,
+                        selectedId = selectedId,
+                        onSelect = { selectedId = it },
+                    )
+                } else {
+                    key(retryToken) {
+                        OpenSourceMap(
+                            places = places,
+                            selectedId = selectedId,
+                            onSelect = { selectedId = it },
+                            onLoadFailed = { mapFailed = true },
+                        )
+                    }
+                }
+            }
+
+            if (!mapFailed) {
+                Text(
+                    text = placesCountText(places.size),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(14.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f))
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                )
+                MapAttribution(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(10.dp),
+                )
+            }
+        }
+
+        if (mapFailed) {
+            InfoBanner(
+                title = "تعذّر تحميل الخريطة",
+                message = "قد يكون الاتصال بالإنترنت غير متاح. الأماكن ما زالت متاحة في القائمة، ويمكنك إعادة المحاولة.",
+                icon = Icons.Filled.Warning,
+                actionLabel = "إعادة المحاولة",
+                onAction = {
+                    mapFailed = false
+                    retryToken += 1
+                },
+                modifier = Modifier.padding(
+                    start = Spacing.screenHorizontal,
+                    end = Spacing.screenHorizontal,
+                    top = 8.dp,
+                ),
             )
         }
 
@@ -118,295 +174,240 @@ fun MapScreen(
                 ),
             )
             Spacer(Modifier.height(8.dp))
+        } else {
+            Text(
+                text = "اضغط على علامة في الخريطة لعرض بطاقة المكان.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(
+                    start = Spacing.screenHorizontal + 4.dp,
+                    end = Spacing.screenHorizontal + 4.dp,
+                    top = 8.dp,
+                    bottom = 12.dp,
+                ),
+            )
         }
-
-        InfoBanner(
-            title = "خريطة تخطيطية",
-            message = "التوزيع تقريبي فقط، وليس خريطة ملاحة أو تتبعاً مباشراً.",
-            icon = Icons.Filled.LocationOn,
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(
-                start = Spacing.screenHorizontal,
-                end = Spacing.screenHorizontal,
-                top = 4.dp,
-                bottom = Spacing.md,
-            ),
-        )
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun GazaMap(
+private fun MapAttribution(modifier: Modifier = Modifier) {
+    val uriHandler = LocalUriHandler.current
+    Text(
+        text = WisalMapData.ATTRIBUTION_TEXT,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurface,
+        textAlign = TextAlign.Center,
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f))
+            .clickable(role = Role.Button) {
+                runCatching { uriHandler.openUri(WisalMapData.ATTRIBUTION_URL) }
+            }
+            .padding(horizontal = 8.dp, vertical = 5.dp),
+    )
+}
+
+@Composable
+private fun OpenSourceMap(
     places: List<Place>,
     selectedId: String?,
     onSelect: (String) -> Unit,
-    onOpenPlace: (String) -> Unit,
+    onLoadFailed: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    val landColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-    val seaColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.45f)
-    val coast = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-    val grid = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val darkTheme = isSystemInDarkTheme()
 
-    var openCluster by remember { mutableStateOf<MapCluster?>(null) }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val latestPlaces = rememberUpdatedState(places)
+    val latestSelected = rememberUpdatedState(selectedId)
+    val latestOnSelect = rememberUpdatedState(onSelect)
+    val latestOnLoadFailed = rememberUpdatedState(onLoadFailed)
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val mapPadding = 18.dp
-        val mapWidth = maxWidth - mapPadding * 2
-        val mapHeight = maxHeight - mapPadding * 2
+    val mapView = remember {
+        MapLibre.getInstance(context.applicationContext)
+        MapView(context).apply { onCreate(null) }
+    }
+    val destroyed = remember { AtomicBoolean(false) }
+    val styleRequest = remember { AtomicInteger(0) }
 
-        val clusters = remember(places, mapWidth, mapHeight) {
-            clusterPlaces(places, mapPadding, mapWidth, mapHeight)
-        }
+    var mapReady by remember { mutableStateOf(false) }
+    var styleReady by remember { mutableStateOf(false) }
+    var mapInstance by remember { mutableStateOf<MapLibreMap?>(null) }
+    var styleInstance by remember { mutableStateOf<Style?>(null) }
 
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val pad = mapPadding.toPx()
-            val width = size.width - pad * 2
-            val height = size.height - pad * 2
-
-            drawRect(
-                color = seaColor,
-                topLeft = Offset(pad, pad),
-                size = Size(width, height),
-            )
-
-            for (step in 1..4) {
-                val x = pad + width * step / 5f
-                drawLine(
-                    color = grid,
-                    start = Offset(x, pad),
-                    end = Offset(x, pad + height),
-                    strokeWidth = 1f,
-                )
-                val y = pad + height * step / 5f
-                drawLine(
-                    color = grid,
-                    start = Offset(pad, y),
-                    end = Offset(pad + width, y),
-                    strokeWidth = 1f,
-                )
-            }
-
-            val land = Path().apply {
-                moveTo(pad + width * 0.20f, pad)
-                lineTo(pad + width * 0.92f, pad)
-                lineTo(pad + width * 0.92f, pad + height)
-                lineTo(pad + width * 0.32f, pad + height)
-                cubicTo(
-                    pad + width * 0.20f,
-                    pad + height * 0.78f,
-                    pad + width * 0.22f,
-                    pad + height * 0.55f,
-                    pad + width * 0.16f,
-                    pad + height * 0.38f,
-                )
-                cubicTo(
-                    pad + width * 0.12f,
-                    pad + height * 0.24f,
-                    pad + width * 0.24f,
-                    pad + height * 0.12f,
-                    pad + width * 0.20f,
-                    pad,
-                )
-                close()
-            }
-            drawPath(path = land, color = landColor)
-
-            val coastPath = Path().apply {
-                moveTo(pad + width * 0.20f, pad)
-                cubicTo(
-                    pad + width * 0.24f,
-                    pad + height * 0.12f,
-                    pad + width * 0.12f,
-                    pad + height * 0.24f,
-                    pad + width * 0.16f,
-                    pad + height * 0.38f,
-                )
-                cubicTo(
-                    pad + width * 0.22f,
-                    pad + height * 0.55f,
-                    pad + width * 0.20f,
-                    pad + height * 0.78f,
-                    pad + width * 0.32f,
-                    pad + height,
-                )
-            }
-            drawPath(
-                path = coastPath,
-                color = coast,
-                style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round),
-            )
-
-            val seaCenter = Offset(pad + width * 0.08f, pad + height * 0.5f)
-            drawContext.canvas.nativeCanvas.apply {
-                val paint = android.graphics.Paint().apply {
-                    color = android.graphics.Color.argb(90, 47, 98, 140)
-                    textSize = 11.sp.toPx()
-                    isAntiAlias = true
-                }
-                save()
-                rotate(-90f, seaCenter.x, seaCenter.y)
-                drawText("البحر المتوسط", seaCenter.x - 42.sp.toPx() / 2f, seaCenter.y, paint)
-                restore()
+    DisposableEffect(lifecycleOwner, mapView) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> mapView.onStart()
+                Lifecycle.Event.ON_RESUME -> mapView.onResume()
+                Lifecycle.Event.ON_PAUSE -> mapView.onPause()
+                Lifecycle.Event.ON_STOP -> mapView.onStop()
+                else -> Unit
             }
         }
-
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                clusters
-                    .sortedBy { cluster -> cluster.places.any { it.id == selectedId } }
-                    .forEach { cluster ->
-                        val single = cluster.places.singleOrNull()
-                        val isSelected = cluster.places.any { it.id == selectedId }
-                        val bubbleSize = when {
-                            single == null -> 38.dp
-                            isSelected -> 38.dp
-                            else -> 28.dp
-                        }
-                        val tint = single?.category?.tint?.let { Color(it) }
-                            ?: MaterialTheme.colorScheme.primary
-
-                        if (isSelected) {
-                            Box(
-                                modifier = Modifier
-                                    .absoluteOffset(
-                                        x = cluster.x - bubbleSize / 2 - 7.dp,
-                                        y = cluster.y - bubbleSize / 2 - 7.dp,
-                                    )
-                                    .size(bubbleSize + 14.dp)
-                                    .clip(CircleShape)
-                                    .background(tint.copy(alpha = 0.18f)),
-                            )
-                        }
-                        Box(
-                            modifier = Modifier
-                                .absoluteOffset(
-                                    x = cluster.x - bubbleSize / 2,
-                                    y = cluster.y - bubbleSize / 2,
-                                )
-                                .size(bubbleSize)
-                                .clip(CircleShape)
-                                .background(tint)
-                                .clickable {
-                                    if (single != null) {
-                                        onSelect(single.id)
-                                    } else {
-                                        openCluster = cluster
-                                    }
-                                }
-                                .semantics {
-                                    contentDescription = if (single != null) {
-                                        "مكان: ${single.name}"
-                                    } else {
-                                        "${cluster.places.size} أماكن متقاربة، اعرض القائمة"
-                                    }
-                                },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = single?.category?.shortLabel
-                                    ?: cluster.places.size.toString(),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Color.White,
-                            )
-                        }
-                    }
-            }
+        val failListener = MapView.OnDidFailLoadingMapListener {
+            if (!destroyed.get()) latestOnLoadFailed.value()
         }
-
-        Text(
-            text = placesCountText(places.size),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(16.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f))
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-        )
+        mapView.addOnDidFailLoadingMapListener(failListener)
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            destroyed.set(true)
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            mapView.removeOnDidFailLoadingMapListener(failListener)
+            mapView.onDestroy()
+        }
     }
 
-    val cluster = openCluster
-    if (cluster != null) {
-        ModalBottomSheet(
-            onDismissRequest = { openCluster = null },
-            sheetState = sheetState,
-            containerColor = MaterialTheme.colorScheme.surface,
-        ) {
-            Column(
+    LaunchedEffect(mapReady, darkTheme) {
+        val map = mapInstance ?: return@LaunchedEffect
+        if (destroyed.get()) return@LaunchedEffect
+        val requestId = styleRequest.incrementAndGet()
+        var loaded = false
+        styleReady = false
+        styleInstance = null
+        map.setStyle(Style.Builder().fromUri(WisalMapData.styleUrl(darkTheme))) { style ->
+            if (destroyed.get() || styleRequest.get() != requestId) return@setStyle
+            loaded = true
+            installMapLayers(style, latestPlaces.value, latestSelected.value)
+            styleInstance = style
+            styleReady = true
+        }
+        // A hung network request otherwise leaves the loading state forever.
+        delay(STYLE_LOAD_TIMEOUT_MS)
+        if (!loaded && !destroyed.get() && styleRequest.get() == requestId) {
+            latestOnLoadFailed.value()
+        }
+    }
+
+    LaunchedEffect(styleReady, places) {
+        if (!styleReady) return@LaunchedEffect
+        val style = styleInstance ?: return@LaunchedEffect
+        style.getSourceAs<GeoJsonSource>(WisalMapData.SOURCE_ID)
+            ?.setGeoJson(WisalMapData.featureCollection(places))
+    }
+
+    LaunchedEffect(styleReady, selectedId) {
+        if (!styleReady) return@LaunchedEffect
+        val style = styleInstance ?: return@LaunchedEffect
+        applyMapSelection(style, selectedId)
+    }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        AndroidView(
+            factory = {
+                mapView.getMapAsync { map ->
+                    if (destroyed.get()) return@getMapAsync
+                    map.uiSettings.apply {
+                        setCompassEnabled(false)
+                        setRotateGesturesEnabled(false)
+                        setTiltGesturesEnabled(false)
+                        // Our own chip shows the required OpenFreeMap/OSM attribution.
+                        setAttributionEnabled(false)
+                        setLogoEnabled(true)
+                    }
+                    map.setMinZoomPreference(WisalMapData.MIN_ZOOM)
+                    map.setMaxZoomPreference(WisalMapData.MAX_ZOOM)
+                    map.cameraPosition = CameraPosition.Builder()
+                        .target(LatLng(WisalMapData.GAZA_CENTER_LAT, WisalMapData.GAZA_CENTER_LON))
+                        .zoom(WisalMapData.GAZA_ZOOM)
+                        .build()
+                    map.addOnMapClickListener { latLng ->
+                        val screenPoint = map.projection.toScreenLocation(latLng)
+                        val feature = map.queryRenderedFeatures(
+                            screenPoint,
+                            WisalMapData.LAYER_BASE,
+                            WisalMapData.LAYER_SELECTED,
+                        ).firstOrNull { WisalMapData.placeIdFromFeature(it) != null }
+                        val placeId = WisalMapData.placeIdFromFeature(feature)
+                        if (placeId == null) {
+                            false
+                        } else {
+                            latestPlaces.value.firstOrNull { it.id == placeId }?.let { place ->
+                                val latitude = place.latitude
+                                val longitude = place.longitude
+                                if (latitude != null && longitude != null) {
+                                    map.animateCamera(
+                                        CameraUpdateFactory.newLatLng(LatLng(latitude, longitude)),
+                                        350,
+                                    )
+                                }
+                            }
+                            latestOnSelect.value(placeId)
+                            true
+                        }
+                    }
+                    mapInstance = map
+                    mapReady = true
+                }
+                mapView
+            },
+            modifier = Modifier.fillMaxSize(),
+        )
+        if (!styleReady) {
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = Spacing.screenHorizontal)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    text = "أماكن متقاربة",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text = "${placesCountText(cluster.places.size)} في نطاق صغير. اختر مكاناً لعرض حالته.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(4.dp))
-                cluster.places.forEach { place ->
-                    CompactPlaceCard(
-                        place = place,
-                        onClick = {
-                            onSelect(place.id)
-                            openCluster = null
-                        },
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        text = "جارٍ تحميل الخريطة…",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Spacer(Modifier.height(24.dp))
             }
         }
     }
 }
 
-private data class MapCluster(
-    val places: List<Place>,
-    val x: Dp,
-    val y: Dp,
-)
+private fun installMapLayers(style: Style, places: List<Place>, selectedId: String?) {
+    style.addSource(GeoJsonSource(WisalMapData.SOURCE_ID, WisalMapData.featureCollection(places)))
 
-private fun clusterPlaces(
-    places: List<Place>,
-    mapPadding: Dp,
-    mapWidth: Dp,
-    mapHeight: Dp,
-): List<MapCluster> {
-    val clusters = mutableListOf<MapCluster>()
-    places.forEach { place ->
-        val latitude = place.latitude ?: return@forEach
-        val longitude = place.longitude ?: return@forEach
-        val fx = ((longitude - MIN_LON) / (MAX_LON - MIN_LON)).toFloat().coerceIn(0.08f, 0.92f)
-        val fy = (1f - ((latitude - MIN_LAT) / (MAX_LAT - MIN_LAT)).toFloat()).coerceIn(0.06f, 0.90f)
-        val x = mapPadding + mapWidth * fx
-        val y = mapPadding + mapHeight * fy
+    val noSelection = Expression.eq(Expression.get(WisalMapData.PROPERTY_ID), "")
+    val selectedFilter = selectedId?.let { id ->
+        Expression.eq(Expression.get(WisalMapData.PROPERTY_ID), id)
+    } ?: noSelection
+    val tint = Expression.get(WisalMapData.PROPERTY_TINT)
 
-        val nearIndex = clusters.indexOfFirst { cluster ->
-            hypot(
-                (x - cluster.x).value.toDouble(),
-                (y - cluster.y).value.toDouble(),
-            ) < 34.0
-        }
-        if (nearIndex >= 0) {
-            val existing = clusters[nearIndex]
-            val total = existing.places.size + 1
-            clusters[nearIndex] = existing.copy(
-                places = existing.places + place,
-                x = (existing.x * existing.places.size + x) / total,
-                y = (existing.y * existing.places.size + y) / total,
-            )
-        } else {
-            clusters += MapCluster(listOf(place), x, y)
-        }
+    val haloLayer = CircleLayer(WisalMapData.LAYER_HALO, WisalMapData.SOURCE_ID).withProperties(
+        PropertyFactory.circleColor(tint),
+        PropertyFactory.circleOpacity(0.22f),
+        PropertyFactory.circleRadius(17f),
+        PropertyFactory.circleStrokeWidth(0f),
+    ).withFilter(selectedFilter)
+
+    val baseLayer = CircleLayer(WisalMapData.LAYER_BASE, WisalMapData.SOURCE_ID).withProperties(
+        PropertyFactory.circleColor(tint),
+        PropertyFactory.circleRadius(7.5f),
+        PropertyFactory.circleStrokeColor("#FFFFFF"),
+        PropertyFactory.circleStrokeWidth(2f),
+        PropertyFactory.circleOpacity(0.95f),
+    )
+
+    val selectedLayer = CircleLayer(WisalMapData.LAYER_SELECTED, WisalMapData.SOURCE_ID).withProperties(
+        PropertyFactory.circleColor(tint),
+        PropertyFactory.circleRadius(10.5f),
+        PropertyFactory.circleStrokeColor("#FFFFFF"),
+        PropertyFactory.circleStrokeWidth(3f),
+    ).withFilter(selectedFilter)
+
+    style.addLayer(haloLayer)
+    style.addLayer(baseLayer)
+    style.addLayer(selectedLayer)
+}
+
+private fun applyMapSelection(style: Style, selectedId: String?) {
+    val filter = if (selectedId == null) {
+        Expression.eq(Expression.get(WisalMapData.PROPERTY_ID), "")
+    } else {
+        Expression.eq(Expression.get(WisalMapData.PROPERTY_ID), selectedId)
     }
-    return clusters
+    style.getLayerAs<CircleLayer>(WisalMapData.LAYER_HALO)?.setFilter(filter)
+    style.getLayerAs<CircleLayer>(WisalMapData.LAYER_SELECTED)?.setFilter(filter)
 }
