@@ -62,3 +62,10 @@ android layout --pretty -o /tmp/wisal_layout.json
 android input tap --help            # tap/text/swipe/scroll/key selectors
 android skills list                 # official Android skills catalog
 ```
+
+**Android CLI verification loop (verified 2026-12-20 on emulator `api36`):**
+
+- `android emulator start --headless api36` boots the emulator and returns when ready; `android emulator stop api36` stops it.
+- `android layout --pretty -o file.json` exposes Compose text nodes as `TextView` entries with bounds (including nested children).
+- `android input tap 'text=<visible label>'` works on Compose; it entered demo mode by tapping «الدخول إلى الوضع التجريبي» then «ابدأ التجربة».
+- `android screen capture --annotate -o file.png` draws numbered boxes over visible elements for visual review.
