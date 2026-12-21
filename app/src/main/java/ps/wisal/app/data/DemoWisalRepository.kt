@@ -16,6 +16,7 @@ import ps.wisal.app.core.model.StatusValue
 import ps.wisal.app.core.model.User
 import ps.wisal.app.core.model.UserStats
 import ps.wisal.app.core.model.applyFilters
+import ps.wisal.app.core.network.ApiException
 
 /**
  * Offline repository. Demo data is seeded into the [PlaceCache] the first time
@@ -45,6 +46,15 @@ class DemoWisalRepository(
         }
         return demoLogin()
     }
+
+    override suspend fun register(
+        displayName: String,
+        email: String,
+        phone: String,
+        password: String,
+    ): Result<User> = Result.failure(
+        ApiException("DEMO_UNAVAILABLE", "التسجيل متاح في وضع الاتصال بالخادم فقط."),
+    )
 
     override suspend fun demoLogin(): Result<User> {
         delay(250)

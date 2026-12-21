@@ -30,6 +30,7 @@ import ps.wisal.app.core.network.dto.MeDataDto
 import ps.wisal.app.core.network.dto.PlaceDataDto
 import ps.wisal.app.core.network.dto.PlacesPageDto
 import ps.wisal.app.core.network.dto.RefreshRequest
+import ps.wisal.app.core.network.dto.RegisterRequest
 import ps.wisal.app.core.network.dto.ReviewDataDto
 import ps.wisal.app.core.network.dto.ReviewRequest
 import ps.wisal.app.core.network.dto.ReviewsPageDto
@@ -81,6 +82,24 @@ class ApiClient(
             path = "auth/login",
             body = LoginRequest(
                 identifier = identifier.trim(),
+                password = password,
+                deviceInfo = deviceInfo(),
+            ),
+            type = AuthDataDto::class.java,
+        )
+
+    suspend fun register(
+        displayName: String,
+        email: String,
+        phone: String,
+        password: String,
+    ): AuthDataDto =
+        publicPost(
+            path = "auth/register",
+            body = RegisterRequest(
+                displayName = displayName.trim(),
+                email = email.trim(),
+                phone = phone.trim(),
                 password = password,
                 deviceInfo = deviceInfo(),
             ),
@@ -346,10 +365,11 @@ class ApiClient(
         TypeToken.getParameterized(ApiEnvelope::class.java, payloadType).type
 
     private fun deviceInfo(): String {
-        val manufacturer = Build.MANUFACTURER
+        val manufacturer = (Build.MANUFACTURER ?: "Android")
             .replaceFirstChar { it.titlecase() }
-        val model = Build.MODEL
-        return "$manufacturer $model · Android ${Build.VERSION.RELEASE} · Wisal ${BuildConfig.VERSION_NAME}"
+        val model = Build.MODEL ?: "Device"
+        val release = Build.VERSION.RELEASE ?: ""
+        return "$manufacturer $model · Android $release · Wisal ${BuildConfig.VERSION_NAME}"
     }
 
     private data class RawResponse(

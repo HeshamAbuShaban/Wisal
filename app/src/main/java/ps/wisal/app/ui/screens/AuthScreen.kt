@@ -19,9 +19,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -48,6 +50,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ps.wisal.app.R
+import ps.wisal.app.core.model.RegisterRules
 import ps.wisal.app.ui.WisalUiState
 import ps.wisal.app.ui.components.BrandLockup
 import ps.wisal.app.ui.components.DemoBadge
@@ -60,6 +63,7 @@ import ps.wisal.app.ui.theme.Spacing
 fun AuthScreen(
     state: WisalUiState,
     onLogin: (String, String) -> Unit,
+    onRegister: (String, String, String, String) -> Unit,
     onDemoLogin: () -> Unit,
     onSwitchToReal: () -> Unit,
     onSwitchToDemo: () -> Unit,
@@ -68,6 +72,7 @@ fun AuthScreen(
     var identifier by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var showPassword by remember { mutableStateOf(false) }
+    var registerMode by remember { mutableStateOf(false) }
 
     PaperBackground {
         Column(
@@ -90,6 +95,17 @@ fun AuthScreen(
                     onDemoLogin = onDemoLogin,
                     onSwitchToReal = onSwitchToReal,
                 )
+            } else if (registerMode) {
+                RegisterCard(
+                    submitting = state.submitting,
+                    error = state.error,
+                    onClearError = onClearError,
+                    onRegister = onRegister,
+                    onSwitchToLogin = {
+                        onClearError()
+                        registerMode = false
+                    },
+                )
             } else {
                 LoginCard(
                     identifier = identifier,
@@ -111,6 +127,10 @@ fun AuthScreen(
                     onLogin = { onLogin(identifier, password) },
                     onDemoLogin = onDemoLogin,
                     onSwitchToDemo = onSwitchToDemo,
+                    onSwitchToRegister = {
+                        onClearError()
+                        registerMode = true
+                    },
                 )
             }
 
@@ -288,6 +308,7 @@ private fun LoginCard(
     onLogin: () -> Unit,
     onDemoLogin: () -> Unit,
     onSwitchToDemo: () -> Unit,
+    onSwitchToRegister: () -> Unit,
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -419,10 +440,219 @@ private fun LoginCard(
                 }
             }
             TextButton(
+                onClick = onSwitchToRegister,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("إنشاء حساب جديد")
+            }
+            TextButton(
                 onClick = onSwitchToDemo,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text("الدخول إلى الوضع التجريبي")
+            }
+        }
+    }
+}
+
+@Composable
+private fun RegisterCard(
+    submitting: Boolean,
+    error: String?,
+    onClearError: () -> Unit,
+    onRegister: (String, String, String, String) -> Unit,
+    onSwitchToLogin: () -> Unit,
+) {
+    var displayName by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
+    var showPassword by remember { mutableStateOf(false) }
+    var localError by remember { mutableStateOf<String?>(null) }
+
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = MaterialTheme.colorScheme.primary,
+        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+    )
+
+    fun clearErrors() {
+        if (localError != null) localError = null
+        if (error != null) onClearError()
+    }
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = "إنشاء حساب جديد",
+                style = MaterialTheme.typography.headlineSmall,
+            )
+            Text(
+                text = "أنشئ حساب مستخدم عادي للوصول إلى بياناتك ومساهماتك.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OutlinedTextField(
+                value = displayName,
+                onValueChange = {
+                    displayName = it
+                    clearErrors()
+                },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("الاسم الكامل") },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Filled.Person,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
+                colors = fieldColors,
+            )
+            OutlinedTextField(
+                value = email,
+                onValueChange = {
+                    email = it
+                    clearErrors()
+                },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("البريد الإلكتروني") },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Filled.Email,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                colors = fieldColors,
+            )
+            OutlinedTextField(
+                value = phone,
+                onValueChange = {
+                    phone = it
+                    clearErrors()
+                },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("رقم الهاتف") },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Filled.Phone,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                colors = fieldColors,
+            )
+            OutlinedTextField(
+                value = password,
+                onValueChange = {
+                    password = it
+                    clearErrors()
+                },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("كلمة المرور") },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Filled.Lock,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                },
+                trailingIcon = {
+                    TextButton(onClick = { showPassword = !showPassword }) {
+                        Text(
+                            text = if (showPassword) "إخفاء" else "إظهار",
+                            style = MaterialTheme.typography.labelSmall,
+                        )
+                    }
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                visualTransformation = if (showPassword) {
+                    VisualTransformation.None
+                } else {
+                    PasswordVisualTransformation()
+                },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                colors = fieldColors,
+            )
+            OutlinedTextField(
+                value = confirmPassword,
+                onValueChange = {
+                    confirmPassword = it
+                    clearErrors()
+                },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("تأكيد كلمة المرور (اختياري)") },
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                visualTransformation = if (showPassword) {
+                    VisualTransformation.None
+                } else {
+                    PasswordVisualTransformation()
+                },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                colors = fieldColors,
+            )
+
+            val shownError = localError ?: error
+            if (shownError != null) {
+                ErrorCard(message = shownError, onRetry = null)
+            }
+
+            Button(
+                onClick = {
+                    val validation = RegisterRules.firstError(displayName, email, phone, password)
+                        ?: RegisterRules.confirmError(password, confirmPassword)
+                    if (validation != null) {
+                        localError = validation
+                    } else {
+                        localError = null
+                        onRegister(displayName, email, phone, password)
+                    }
+                },
+                enabled = !submitting &&
+                    displayName.isNotBlank() &&
+                    email.isNotBlank() &&
+                    phone.isNotBlank() &&
+                    password.isNotBlank(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp),
+                shape = RoundedCornerShape(16.dp),
+            ) {
+                if (submitting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                    )
+                } else {
+                    Text("إنشاء الحساب")
+                }
+            }
+            TextButton(
+                onClick = onSwitchToLogin,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("لدي حساب؟ تسجيل الدخول")
             }
         }
     }

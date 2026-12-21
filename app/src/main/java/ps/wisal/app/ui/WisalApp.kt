@@ -92,6 +92,7 @@ fun WisalApp(viewModel: WisalViewModel = viewModel()) {
                     AuthScreen(
                         state = state,
                         onLogin = viewModel::login,
+                        onRegister = viewModel::register,
                         onDemoLogin = viewModel::demoLogin,
                         onSwitchToReal = viewModel::switchToRealMode,
                         onSwitchToDemo = viewModel::switchToDemoMode,

@@ -62,6 +62,17 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun register(displayName: String, email: String, phone: String, password: String) {
+        if (_ui.value.submitting) return
+        viewModelScope.launch {
+            _ui.update { it.copy(submitting = true, error = null) }
+            repository.register(displayName, email, phone, password)
+                .onSuccess(::onAuthenticated)
+                .onFailure(::showError)
+            _ui.update { it.copy(submitting = false) }
+        }
+    }
+
     fun demoLogin() {
         if (_ui.value.submitting) return
         viewModelScope.launch {

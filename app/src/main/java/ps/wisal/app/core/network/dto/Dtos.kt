@@ -23,7 +23,7 @@ data class TokensDto(
     val tokenType: String? = null,
     val accessToken: String? = null,
     val refreshToken: String? = null,
-    val expiresIn: Long? = null,
+    val expiresIn: String? = null,
     val refreshExpiresAt: String? = null,
 )
 
@@ -199,6 +199,14 @@ data class ConstantsDataDto(
 
 data class LoginRequest(
     val identifier: String,
+    val password: String,
+    val deviceInfo: String,
+)
+
+data class RegisterRequest(
+    val displayName: String,
+    val email: String,
+    val phone: String,
     val password: String,
     val deviceInfo: String,
 )

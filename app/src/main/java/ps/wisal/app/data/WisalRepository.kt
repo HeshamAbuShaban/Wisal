@@ -16,6 +16,12 @@ interface WisalRepository {
 
     suspend fun health(): Result<Health>
     suspend fun login(identifier: String, password: String): Result<User>
+    suspend fun register(
+        displayName: String,
+        email: String,
+        phone: String,
+        password: String,
+    ): Result<User>
     suspend fun demoLogin(): Result<User>
     suspend fun profile(): Result<User>
     suspend fun logout(): Result<Unit>

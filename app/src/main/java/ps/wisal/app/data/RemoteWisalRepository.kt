@@ -14,6 +14,7 @@ import ps.wisal.app.core.model.PlaceDraft
 import ps.wisal.app.core.model.PlaceFilters
 import ps.wisal.app.core.model.Review
 import ps.wisal.app.core.model.ReviewDraft
+import ps.wisal.app.core.model.RegisterRules
 import ps.wisal.app.core.model.ReviewRules
 import ps.wisal.app.core.model.StatusValue
 import ps.wisal.app.core.model.User
@@ -21,6 +22,7 @@ import ps.wisal.app.core.model.applyFilters
 import ps.wisal.app.core.network.ApiClient
 import ps.wisal.app.core.network.ApiException
 import ps.wisal.app.core.network.SessionExpiredException
+import ps.wisal.app.core.network.dto.AuthDataDto
 import ps.wisal.app.core.network.dto.ReviewRequest
 import ps.wisal.app.core.network.dto.StatusReportRequest
 import ps.wisal.app.core.network.toContribution
@@ -63,7 +65,23 @@ class RemoteWisalRepository(
             throw ApiException("VALIDATION", "أدخل البريد أو رقم الهاتف وكلمة المرور.")
         }
 
-        val auth = api.login(identifier, password)
+        completeAuthentication(api.login(identifier, password))
+    }
+
+    override suspend fun register(
+        displayName: String,
+        email: String,
+        phone: String,
+        password: String,
+    ): Result<User> = runApi {
+        RegisterRules.firstError(displayName, email, phone, password)?.let { message ->
+            throw ApiException("VALIDATION", message)
+        }
+
+        completeAuthentication(api.register(displayName, email, phone, password))
+    }
+
+    private suspend fun completeAuthentication(auth: AuthDataDto): User {
         val userDto = auth.user ?: throw ApiException("BAD_RESPONSE", "لم تصل بيانات الحساب.")
         val tokens = auth.tokens ?: throw ApiException("BAD_RESPONSE", "لم تصل رموز الجلسة.")
         val accessToken = tokens.accessToken
@@ -80,7 +98,7 @@ class RemoteWisalRepository(
         val me = runCatching { api.me() }.getOrNull()
         val user = (me?.user ?: userDto).toDomain(me?.stats)
         sessionStore.saveUser(user)
-        user
+        return user
     }
 
     override suspend fun demoLogin(): Result<User> = Result.failure(
