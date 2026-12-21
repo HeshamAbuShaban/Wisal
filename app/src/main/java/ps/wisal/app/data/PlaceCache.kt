@@ -10,9 +10,18 @@ import ps.wisal.app.core.storage.cache.toDomain
 import ps.wisal.app.core.storage.cache.toEntity
 import ps.wisal.app.core.storage.cache.toPlace
 
+/** Cache scope for the offline demo world. */
+const val ORIGIN_DEMO = "demo"
+
+/** Cache scope for data from the real server. */
+const val ORIGIN_REAL = "real"
+
 /**
  * Local-first storage for the pieces of state that must survive process death:
  * the last known places, the user's favorites and their contributions.
+ *
+ * Each instance is scoped to one origin ("demo" or "real"), so the demo world
+ * and the server data never share or overwrite each other's rows.
  *
  * The repository layer owns this interface so the UI never sees Room types,
  * and so tests can swap [InMemoryPlaceCache] in without an emulator.
@@ -34,32 +43,35 @@ interface PlaceCache {
     suspend fun removePendingStatusReport(id: Long)
 }
 
-class RoomPlaceCache(private val database: WisalDatabase) : PlaceCache {
+class RoomPlaceCache(
+    private val database: WisalDatabase,
+    private val origin: String,
+) : PlaceCache {
     override suspend fun places(): List<Place> =
-        database.placeDao().all().map { it.toPlace() }
+        database.placeDao().all(origin).map { it.toPlace() }
 
     override suspend fun savePlaces(places: List<Place>) {
         val now = Instant.now()
-        database.placeDao().upsert(places.map { it.toEntity(now) })
+        database.placeDao().upsert(places.map { it.toEntity(origin, now) })
     }
 
     override suspend fun favorites(): List<Place> =
-        database.placeDao().favorites().map { it.toPlace() }
+        database.placeDao().favorites(origin).map { it.toPlace() }
 
     override suspend fun saveFavorites(places: List<Place>) {
         val now = Instant.now()
-        database.placeDao().upsert(places.map { it.toEntity(now).copy(isFavorite = true) })
+        database.placeDao().upsert(places.map { it.toEntity(origin, now).copy(isFavorite = true) })
     }
 
     override suspend fun setFavorite(id: String, favorite: Boolean) {
-        database.placeDao().setFavorite(id, favorite)
+        database.placeDao().setFavorite(id, favorite, origin)
     }
 
     override suspend fun contributions(): List<Contribution> =
-        database.contributionDao().all().map { it.toContribution() }
+        database.contributionDao().all(origin).map { it.toContribution() }
 
     override suspend fun addContribution(contribution: Contribution) {
-        database.contributionDao().upsert(listOf(contribution.toEntity()))
+        database.contributionDao().upsert(listOf(contribution.toEntity(origin)))
     }
 
     override suspend fun pendingStatusReports(ownerUserId: String): List<PendingStatusReport> =
@@ -86,42 +98,55 @@ class RoomPlaceCache(private val database: WisalDatabase) : PlaceCache {
     }
 }
 
-/** Backs unit tests and any host without a writable Room database. */
-class InMemoryPlaceCache : PlaceCache {
-    private val storedPlaces = LinkedHashMap<String, Place>()
-    private val storedContributions = LinkedHashMap<String, Contribution>()
-    private val storedPending = LinkedHashMap<Long, PendingStatusReport>()
-    private var nextPendingId = 1L
+/**
+ * Backs unit tests and any host without a writable Room database.
+ * Two instances over the same [SharedStore] with different origins behave like
+ * two scoped Room caches over one database.
+ */
+class InMemoryPlaceCache private constructor(
+    private val origin: String,
+    private val store: SharedStore,
+) : PlaceCache {
+    constructor(origin: String = ORIGIN_REAL) : this(origin, SharedStore())
 
-    override suspend fun places(): List<Place> = storedPlaces.values.toList()
+    fun scoped(newOrigin: String): InMemoryPlaceCache = InMemoryPlaceCache(newOrigin, store)
+
+    override suspend fun places(): List<Place> =
+        store.places.filterValues { it.second == origin }.values.map { it.first }
 
     override suspend fun savePlaces(places: List<Place>) {
-        places.forEach { storedPlaces[it.id] = it }
+        places.forEach { store.places[it.id] = it to origin }
     }
 
     override suspend fun favorites(): List<Place> =
-        storedPlaces.values.filter { it.isFavorite }
+        store.places.filterValues { it.second == origin }.values
+            .map { it.first }
+            .filter { it.isFavorite }
 
     override suspend fun saveFavorites(places: List<Place>) {
-        places.forEach { storedPlaces[it.id] = it.withFavorite(true) }
+        places.forEach { store.places[it.id] = it.withFavorite(true) to origin }
     }
 
     override suspend fun setFavorite(id: String, favorite: Boolean) {
-        storedPlaces[id]?.let { storedPlaces[id] = it.withFavorite(favorite) }
+        val entry = store.places[id] ?: return
+        if (entry.second != origin) return
+        store.places[id] = entry.first.withFavorite(favorite) to origin
     }
 
     override suspend fun contributions(): List<Contribution> =
-        storedContributions.values.sortedByDescending { it.createdAt ?: Instant.EPOCH }
+        store.contributions.filterValues { it.second == origin }.values
+            .map { it.first }
+            .sortedByDescending { it.createdAt ?: Instant.EPOCH }
 
     override suspend fun addContribution(contribution: Contribution) {
-        storedContributions[contribution.id] = contribution
+        store.contributions[contribution.id] = contribution to origin
     }
 
     override suspend fun pendingStatusReports(ownerUserId: String): List<PendingStatusReport> =
         if (ownerUserId.isBlank()) {
             emptyList()
         } else {
-            storedPending.values
+            store.pending.values
                 .filter { it.ownerUserId == ownerUserId }
                 .sortedWith(
                     compareBy<PendingStatusReport> { it.createdAtMillis }.thenBy { it.id },
@@ -132,18 +157,25 @@ class InMemoryPlaceCache : PlaceCache {
         if (ownerUserId.isBlank()) {
             emptyMap()
         } else {
-            storedPending.values
+            store.pending.values
                 .filter { it.ownerUserId == ownerUserId }
                 .groupingBy { it.placeId }
                 .eachCount()
         }
 
     override suspend fun addPendingStatusReport(report: PendingStatusReport) {
-        val id = if (report.id > 0) report.id else nextPendingId++
-        storedPending[id] = report.copy(id = id)
+        val id = if (report.id > 0) report.id else store.nextPendingId++
+        store.pending[id] = report.copy(id = id)
     }
 
     override suspend fun removePendingStatusReport(id: Long) {
-        storedPending.remove(id)
+        store.pending.remove(id)
+    }
+
+    private class SharedStore {
+        val places = LinkedHashMap<String, Pair<Place, String>>()
+        val contributions = LinkedHashMap<String, Pair<Contribution, String>>()
+        val pending = LinkedHashMap<Long, PendingStatusReport>()
+        var nextPendingId = 1L
     }
 }

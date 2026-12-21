@@ -72,8 +72,25 @@ class ApiClient(
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
     private val refreshLock = Any()
 
-    suspend fun health(): HealthDataDto =
-        publicGet("health", HealthDataDto::class.java)
+    suspend fun health(): HealthDataDto = withContext(Dispatchers.IO) {
+        val response = perform(buildRequest("GET", "health", null, auth = false))
+        if (response.code in 200..299) {
+            parse(response, HealthDataDto::class.java) ?: throw emptyData(response.code)
+        } else {
+            // A degraded server answers 503 with a health payload
+            // {status:"degraded", database:"disconnected"}. Keep that payload
+            // so the UI can tell a database outage from an unreachable server.
+            val envelope = runCatching {
+                @Suppress("UNCHECKED_CAST")
+                gson.fromJson(
+                    response.body,
+                    envelopeType(HealthDataDto::class.java),
+                ) as? ApiEnvelope<HealthDataDto>
+            }.getOrNull()
+            val data = envelope?.data
+            if (envelope?.success == true && data != null) data else throw parseError(response)
+        }
+    }
 
     suspend fun constants(): ConstantsDataDto =
         publicGet("meta/constants", ConstantsDataDto::class.java)
@@ -110,11 +127,11 @@ class ApiClient(
     suspend fun logout(): Boolean {
         val refreshToken = sessionStore.refreshToken ?: return true
         return runCatching {
-            publicPost<LogoutDataDto>(
+            publicPostOrNull<LogoutDataDto>(
                 path = "auth/logout",
                 body = LogoutRequest(refreshToken = refreshToken),
                 type = LogoutDataDto::class.java,
-            ).loggedOut ?: true
+            )?.loggedOut ?: true
         }.getOrDefault(true)
     }
 
@@ -152,20 +169,22 @@ class ApiClient(
             query = mapOf("limit" to "50"),
         )
 
-    suspend fun addFavorite(id: String): FavoriteDataDto =
-        authRequest("PUT", "places/$id/favorite", null, FavoriteDataDto::class.java)
+    suspend fun addFavorite(id: String): FavoriteDataDto? =
+        authRequestOrNull("PUT", "places/$id/favorite", null, FavoriteDataDto::class.java)
 
-    suspend fun removeFavorite(id: String): FavoriteDataDto =
-        authRequest("DELETE", "places/$id/favorite", null, FavoriteDataDto::class.java)
+    suspend fun removeFavorite(id: String): FavoriteDataDto? =
+        authRequestOrNull("DELETE", "places/$id/favorite", null, FavoriteDataDto::class.java)
 
     suspend fun contributions(): ContributionsDataDto =
         authGet("users/me/contributions", ContributionsDataDto::class.java)
 
-    suspend fun statusReport(id: String, request: StatusReportRequest): StatusReportDataDto =
-        authPost("places/$id/status-reports", request, StatusReportDataDto::class.java)
+    // Write calls below accept `data: null` on success: the server may answer
+    // 200 with no payload, and that must count as done, not as an error.
+    suspend fun statusReport(id: String, request: StatusReportRequest): StatusReportDataDto? =
+        authPostOrNull("places/$id/status-reports", request, StatusReportDataDto::class.java)
 
-    suspend fun confirmStatus(id: String): StatusReportDataDto =
-        authPost(
+    suspend fun confirmStatus(id: String): StatusReportDataDto? =
+        authPostOrNull(
             path = "places/$id/status-reports/confirm",
             body = emptyMap<String, Any>(),
             type = StatusReportDataDto::class.java,
@@ -178,23 +197,30 @@ class ApiClient(
             query = mapOf("limit" to limit.toString()),
         )
 
-    suspend fun addReview(id: String, request: ReviewRequest): ReviewDataDto =
-        authPost("places/$id/reviews", request, ReviewDataDto::class.java)
+    suspend fun addReview(id: String, request: ReviewRequest): ReviewDataDto? =
+        authPostOrNull("places/$id/reviews", request, ReviewDataDto::class.java)
 
-    suspend fun suggestPlace(request: SuggestPlaceRequest): SuggestPlaceDataDto =
-        authPost("places", request, SuggestPlaceDataDto::class.java)
+    suspend fun suggestPlace(request: SuggestPlaceRequest): SuggestPlaceDataDto? =
+        authPostOrNull("places", request, SuggestPlaceDataDto::class.java)
 
     private suspend fun <T> publicGet(
         path: String,
         type: Type,
         query: Map<String, String?> = emptyMap(),
     ): T = withContext(Dispatchers.IO) {
-        parse(perform(buildRequest("GET", path, null, auth = false, query = query)), type)
+        val response = perform(buildRequest("GET", path, null, auth = false, query = query))
+        parse(response, type) ?: throw emptyData(response.code)
     }
 
     private suspend fun <T> publicPost(path: String, body: Any?, type: Type): T =
         withContext(Dispatchers.IO) {
-            parse(perform(buildRequest("POST", path, body, auth = false)), type)
+            val response = perform(buildRequest("POST", path, body, auth = false))
+            parse(response, type) ?: throw emptyData(response.code)
+        }
+
+    private suspend fun <T> publicPostOrNull(path: String, body: Any?, type: Type): T? =
+        withContext(Dispatchers.IO) {
+            parse(perform(buildRequest("POST", path, body, auth = false)), type, allowNullData = true)
         }
 
     private suspend fun <T> authGet(
@@ -202,18 +228,26 @@ class ApiClient(
         type: Type,
         query: Map<String, String?> = emptyMap(),
     ): T = executeWithAuth({ buildRequest("GET", path, null, auth = true, query = query) }, type)
+        ?: throw emptyData(200)
 
     private suspend fun <T> authPost(path: String, body: Any?, type: Type): T =
-        executeWithAuth({ buildRequest("POST", path, body, auth = true) }, type)
+        executeWithAuth({ buildRequest("POST", path, body, auth = true) }, type) ?: throw emptyData(200)
 
-    private suspend fun <T> authRequest(
+    private suspend fun <T> authPostOrNull(path: String, body: Any?, type: Type): T? =
+        executeWithAuth({ buildRequest("POST", path, body, auth = true) }, type, allowNullData = true)
+
+    private suspend fun <T> authRequestOrNull(
         method: String,
         path: String,
         body: Any?,
         type: Type,
-    ): T = executeWithAuth({ buildRequest(method, path, body, auth = true) }, type)
+    ): T? = executeWithAuth({ buildRequest(method, path, body, auth = true) }, type, allowNullData = true)
 
-    private suspend fun <T> executeWithAuth(builder: () -> Request, type: Type): T =
+    private suspend fun <T> executeWithAuth(
+        builder: () -> Request,
+        type: Type,
+        allowNullData: Boolean = false,
+    ): T? =
         withContext(Dispatchers.IO) {
             var response = perform(builder())
             if (response.code == 401) {
@@ -221,7 +255,7 @@ class ApiClient(
                 response = perform(builder())
                 if (response.code == 401) throw SessionExpiredException()
             }
-            parse(response, type)
+            parse(response, type, allowNullData)
         }
 
     /**
@@ -309,7 +343,7 @@ class ApiClient(
         }
     }
 
-    private fun <T> parse(response: RawResponse, type: Type): T {
+    private fun <T> parse(response: RawResponse, type: Type, allowNullData: Boolean = false): T? {
         if (response.code !in 200..299) throw parseError(response)
 
         val envelope = runCatching {
@@ -329,12 +363,15 @@ class ApiClient(
             )
         }
 
-        return envelope.data ?: throw ApiException(
-            code = "EMPTY_RESPONSE",
-            message = "لم تصل بيانات من الخادم.",
-            httpStatus = response.code,
-        )
+        if (envelope.data == null && !allowNullData) throw emptyData(response.code)
+        return envelope.data
     }
+
+    private fun emptyData(httpStatus: Int): ApiException = ApiException(
+        code = "EMPTY_RESPONSE",
+        message = "لم تصل بيانات من الخادم.",
+        httpStatus = httpStatus,
+    )
 
     private fun parseError(response: RawResponse): ApiException {
         val fallback = when (response.code) {

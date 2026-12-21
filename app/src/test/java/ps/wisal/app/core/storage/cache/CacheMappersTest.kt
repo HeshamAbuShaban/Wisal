@@ -45,7 +45,7 @@ class CacheMappersTest {
 
     @Test
     fun `place survives a cache round trip`() {
-        val restored = fullPlace.toEntity(reportedAt).toPlace()
+        val restored = fullPlace.toEntity("real", reportedAt).toPlace()
 
         assertEquals(fullPlace, restored)
     }
@@ -59,7 +59,7 @@ class CacheMappersTest {
             area = "",
         )
 
-        val restored = sparse.toEntity().toPlace()
+        val restored = sparse.toEntity("real").toPlace()
 
         assertNull(restored.landmark)
         assertNull(restored.details)
@@ -76,7 +76,7 @@ class CacheMappersTest {
 
     @Test
     fun `unknown enum values fall back instead of throwing`() {
-        val corrupted = fullPlace.toEntity(reportedAt).copy(
+        val corrupted = fullPlace.toEntity("real", reportedAt).copy(
             category = "not_a_category",
             statusElectricity = "gone",
         )
@@ -98,7 +98,7 @@ class CacheMappersTest {
             createdAt = reportedAt,
         )
 
-        assertEquals(contribution, contribution.toEntity().toContribution())
+        assertEquals(contribution, contribution.toEntity("real").toContribution())
     }
 
     @Test
@@ -108,7 +108,7 @@ class CacheMappersTest {
             type = ContributionType.PLACE,
             title = "مكان",
             createdAt = null,
-        ).toEntity().copy(type = "legacy_type").toContribution()
+        ).toEntity("real").copy(type = "legacy_type").toContribution()
 
         assertEquals(ContributionType.PLACE, restored.type)
         assertNull(restored.createdAt)

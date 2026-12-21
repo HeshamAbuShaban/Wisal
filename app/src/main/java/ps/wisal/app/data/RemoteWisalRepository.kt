@@ -220,7 +220,7 @@ class RemoteWisalRepository(
 
     override suspend fun setFavorite(id: String, favorite: Boolean): Result<Boolean> = runApi {
         val result = if (favorite) api.addFavorite(id) else api.removeFavorite(id)
-        val isFavorite = result.isFavorite ?: favorite
+        val isFavorite = result?.isFavorite ?: favorite
         if (isFavorite) favoriteIds.add(id) else favoriteIds.remove(id)
         cache.setFavorite(id, isFavorite)
         isFavorite

@@ -1,6 +1,8 @@
 package ps.wisal.app.ui
 
 import android.app.Application
+import android.net.ConnectivityManager
+import android.net.Network
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
@@ -47,8 +49,23 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
     private var flushJob: Job? = null
     private var placesGeneration = 0
 
+    private val connectivityManager =
+        application.getSystemService(ConnectivityManager::class.java)
+    private val networkCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) {
+            // The connection came back: send anything queued while offline.
+            viewModelScope.launch { flushPendingStatus() }
+        }
+    }
+
     init {
         bootstrap()
+        runCatching { connectivityManager?.registerDefaultNetworkCallback(networkCallback) }
+    }
+
+    override fun onCleared() {
+        runCatching { connectivityManager?.unregisterNetworkCallback(networkCallback) }
+        super.onCleared()
     }
 
     fun login(identifier: String, password: String) {
@@ -139,6 +156,7 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
     fun refresh() {
         _ui.update { it.copy(refreshing = true) }
         refreshAll(showLoading = true)
+        flushPendingStatus()
     }
 
     fun refreshFavorites() {

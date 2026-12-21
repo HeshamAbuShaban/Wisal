@@ -19,7 +19,7 @@ import ps.wisal.app.core.model.StatusValue
  * Missing or unknown values fall back to the same defaults the DTO mappers
  * use, which keeps a corrupted cache from crashing the app.
  */
-fun Place.toEntity(cachedAt: Instant = Instant.now()): PlaceEntity = PlaceEntity(
+fun Place.toEntity(origin: String, cachedAt: Instant = Instant.now()): PlaceEntity = PlaceEntity(
     id = id,
     name = name,
     category = category.apiValue,
@@ -46,6 +46,7 @@ fun Place.toEntity(cachedAt: Instant = Instant.now()): PlaceEntity = PlaceEntity
     disclaimer = disclaimer,
     isFavorite = isFavorite,
     cachedAtMillis = cachedAt.toEpochMilli(),
+    origin = origin,
 )
 
 fun PlaceEntity.toPlace(): Place = Place(
@@ -101,13 +102,14 @@ fun PendingStatusReport.toEntity(): PendingStatusReportEntity = PendingStatusRep
     createdAt = createdAtMillis,
 )
 
-fun Contribution.toEntity(): ContributionEntity = ContributionEntity(
+fun Contribution.toEntity(origin: String): ContributionEntity = ContributionEntity(
     id = id,
     type = type.name,
     title = title,
     subtitle = subtitle,
     status = status,
     createdAtMillis = createdAt?.toEpochMilli(),
+    origin = origin,
 )
 
 fun ContributionEntity.toContribution(): Contribution = Contribution(

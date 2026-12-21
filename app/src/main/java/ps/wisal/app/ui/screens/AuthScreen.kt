@@ -115,6 +115,7 @@ fun AuthScreen(
                     error = state.error,
                     healthLabel = state.health?.label,
                     healthHealthy = state.health?.isHealthy,
+                    healthUnreachable = state.health?.isUnreachable == true,
                     onIdentifierChange = {
                         identifier = it
                         if (state.error != null) onClearError()
@@ -302,6 +303,7 @@ private fun LoginCard(
     error: String?,
     healthLabel: String?,
     healthHealthy: Boolean?,
+    healthUnreachable: Boolean = false,
     onIdentifierChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
     onTogglePassword: () -> Unit,
@@ -413,8 +415,16 @@ private fun LoginCard(
 
             if (healthHealthy == false) {
                 InfoBanner(
-                    title = "الخادم في وضع محدود",
-                    message = "قاعدة البيانات غير متصلة حالياً. يمكنك تجربة التطبيق محلياً.",
+                    title = if (healthUnreachable) {
+                        "تعذّر الاتصال بالخادم"
+                    } else {
+                        "الخادم في وضع محدود"
+                    },
+                    message = if (healthUnreachable) {
+                        "تحقق من اتصالك بالإنترنت ثم أعد المحاولة. يمكنك تجربة التطبيق محلياً."
+                    } else {
+                        "قاعدة البيانات غير متصلة حالياً. يمكنك تجربة التطبيق محلياً."
+                    },
                     icon = Icons.Filled.Lock,
                     actionLabel = "تجربة",
                     onAction = onSwitchToDemo,

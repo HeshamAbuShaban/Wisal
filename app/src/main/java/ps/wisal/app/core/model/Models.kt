@@ -191,8 +191,17 @@ data class Health(
     val isHealthy: Boolean
         get() = status == "ok" && database == "connected"
 
+    /** True when the app could not reach the server at all, as opposed to a
+     *  server that answered in a degraded state. */
+    val isUnreachable: Boolean
+        get() = status == "unreachable"
+
     val label: String
-        get() = if (isHealthy) "متصل" else "وضع محدود"
+        get() = when {
+            isHealthy -> "متصل"
+            isUnreachable -> "تعذّر الاتصال"
+            else -> "وضع محدود"
+        }
 }
 
 data class GazaArea(

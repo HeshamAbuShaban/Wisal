@@ -16,9 +16,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * Denormalised on purpose: the cache only needs to rebuild the domain model,
  * never to be queried in joins.
  */
-@Entity(tableName = "places")
+@Entity(tableName = "places", primaryKeys = ["id", "origin"])
 data class PlaceEntity(
-    @PrimaryKey val id: String,
+    val id: String,
     val name: String,
     val category: String,
     val area: String,
@@ -44,34 +44,44 @@ data class PlaceEntity(
     val disclaimer: String?,
     val isFavorite: Boolean,
     val cachedAtMillis: Long,
+    /** "demo" or "real": the two modes never share cached rows. */
+    val origin: String,
 )
 
-@Entity(tableName = "contributions")
+@Entity(tableName = "contributions", primaryKeys = ["id", "origin"])
 data class ContributionEntity(
-    @PrimaryKey val id: String,
+    val id: String,
     val type: String,
     val title: String,
     val subtitle: String?,
     val status: String?,
     val createdAtMillis: Long?,
+    /** "demo" or "real": the two modes never share cached rows. */
+    val origin: String,
 )
 
 @Dao
 interface PlaceDao {
-    @Query("SELECT * FROM places ORDER BY (distanceMeters IS NULL), distanceMeters ASC")
-    suspend fun all(): List<PlaceEntity>
+    @Query(
+        "SELECT * FROM places WHERE origin = :origin " +
+            "ORDER BY (distanceMeters IS NULL), distanceMeters ASC",
+    )
+    suspend fun all(origin: String): List<PlaceEntity>
 
-    @Query("SELECT * FROM places WHERE isFavorite = 1 ORDER BY (distanceMeters IS NULL), distanceMeters ASC")
-    suspend fun favorites(): List<PlaceEntity>
+    @Query(
+        "SELECT * FROM places WHERE origin = :origin AND isFavorite = 1 " +
+            "ORDER BY (distanceMeters IS NULL), distanceMeters ASC",
+    )
+    suspend fun favorites(origin: String): List<PlaceEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(places: List<PlaceEntity>)
 
-    @Query("UPDATE places SET isFavorite = :favorite WHERE id = :id")
-    suspend fun setFavorite(id: String, favorite: Boolean)
+    @Query("UPDATE places SET isFavorite = :favorite WHERE id = :id AND origin = :origin")
+    suspend fun setFavorite(id: String, favorite: Boolean, origin: String)
 
-    @Query("DELETE FROM places")
-    suspend fun clear()
+    @Query("DELETE FROM places WHERE origin = :origin")
+    suspend fun clear(origin: String)
 }
 
 /**
@@ -121,19 +131,19 @@ interface PendingStatusReportDao {
 
 @Dao
 interface ContributionDao {
-    @Query("SELECT * FROM contributions ORDER BY createdAtMillis DESC")
-    suspend fun all(): List<ContributionEntity>
+    @Query("SELECT * FROM contributions WHERE origin = :origin ORDER BY createdAtMillis DESC")
+    suspend fun all(origin: String): List<ContributionEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(contributions: List<ContributionEntity>)
 
-    @Query("DELETE FROM contributions")
-    suspend fun clear()
+    @Query("DELETE FROM contributions WHERE origin = :origin")
+    suspend fun clear(origin: String)
 }
 
 @Database(
     entities = [PlaceEntity::class, ContributionEntity::class, PendingStatusReportEntity::class],
-    version = 3,
+    version = 4,
     exportSchema = false,
 )
 abstract class WisalDatabase : RoomDatabase() {
@@ -178,6 +188,42 @@ abstract class WisalDatabase : RoomDatabase() {
                         "ADD COLUMN `ownerUserId` TEXT NOT NULL DEFAULT ''",
                 )
                 db.execSQL("DELETE FROM `pending_status_reports` WHERE `ownerUserId` = ''")
+            }
+        }
+
+        /**
+         * Scopes cached places and contributions to their mode ("demo" or
+         * "real") so switching modes can never show demo rows as real data.
+         * Rows written before the mode existed are dropped here instead of
+         * being attributed to the wrong side; the cache refills from the server
+         * or the demo seed. The pending-report queue and its owner are kept.
+         */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP TABLE IF EXISTS `places`")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `places` (" +
+                        "`id` TEXT NOT NULL, `name` TEXT NOT NULL, `category` TEXT NOT NULL, " +
+                        "`area` TEXT NOT NULL, `landmark` TEXT, `details` TEXT, " +
+                        "`latitude` REAL, `longitude` REAL, `distanceMeters` INTEGER, " +
+                        "`internet` INTEGER NOT NULL, `electricity` INTEGER NOT NULL, " +
+                        "`charging` INTEGER NOT NULL, `workspace` INTEGER NOT NULL, " +
+                        "`statusElectricity` TEXT NOT NULL, `statusInternet` TEXT NOT NULL, " +
+                        "`availableSeats` INTEGER, `reportedAtMillis` INTEGER, " +
+                        "`isStale` INTEGER NOT NULL, `confirmations` INTEGER NOT NULL, " +
+                        "`hasConflict` INTEGER NOT NULL, `ratingAverage` REAL NOT NULL, " +
+                        "`ratingCount` INTEGER NOT NULL, `primaryPhoto` TEXT, " +
+                        "`disclaimer` TEXT, `isFavorite` INTEGER NOT NULL, " +
+                        "`cachedAtMillis` INTEGER NOT NULL, `origin` TEXT NOT NULL, " +
+                        "PRIMARY KEY(`id`, `origin`))",
+                )
+                db.execSQL("DROP TABLE IF EXISTS `contributions`")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `contributions` (" +
+                        "`id` TEXT NOT NULL, `type` TEXT NOT NULL, `title` TEXT NOT NULL, " +
+                        "`subtitle` TEXT, `status` TEXT, `createdAtMillis` INTEGER, " +
+                        "`origin` TEXT NOT NULL, PRIMARY KEY(`id`, `origin`))",
+                )
             }
         }
     }
