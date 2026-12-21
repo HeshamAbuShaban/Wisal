@@ -260,20 +260,28 @@ private fun DetailContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(8.dp))
+                // The favorite button is measured first and the rating takes
+                // the remaining width, so large font scales cannot squeeze the
+                // short "احفظ" label into a broken two-line pill.
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    RatingSummary(
-                        average = place.rating.average,
-                        count = place.rating.count,
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    if (place.distanceLabel != null) {
-                        Text(
-                            text = "على بعد ${place.distanceLabel}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RatingSummary(
+                            average = place.rating.average,
+                            count = place.rating.count,
                         )
+                        Spacer(Modifier.width(12.dp))
+                        if (place.distanceLabel != null) {
+                            Text(
+                                text = "على بعد ${place.distanceLabel}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
-                    Spacer(Modifier.weight(1f))
+                    Spacer(Modifier.width(8.dp))
                     OutlinedButton(
                         onClick = onToggleFavorite,
                         shape = CircleShape,
@@ -297,6 +305,8 @@ private fun DetailContent(
                         Text(
                             text = if (place.isFavorite) "محفوظ" else "احفظ",
                             style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                            softWrap = false,
                         )
                     }
                 }
