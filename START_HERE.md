@@ -4,32 +4,42 @@ You are picking up the **Android client for Wisal** (`ps.wisal.app`), built by H
 
 ## The one-paragraph context
 
-Wisal is a web platform that helps people in Gaza find places to work/study and check community-reported electricity, internet, charging and seating. Salwa owns frontend, Marah owns UI/UX, Mohammed owns backend. Hisham owns this Android client. The app is a **complementary mobile client**, not a replacement for the web app or admin dashboard. The backend database is currently disconnected (`/api/v1/health` = `degraded`, `/places` = HTTP 500), so the app defaults to a clearly labeled **demo mode** with local data. Do not fake a working server.
+Wisal is a web platform that helps people in Gaza find places to work/study and check community-reported electricity, internet, charging and seating. Salwa owns frontend, Marah owns UI/UX, Mohammed owns backend. Hisham owns this Android client. The app is a **complementary mobile client**, not a replacement for the web app or admin dashboard. The backend database is back: `/api/v1/health` = HTTP 200 (`status: ok`, `database: connected`) on 2026-12-21, and the core real-mode flows are now verified end-to-end on the emulator with a real account (2026-12-21). The app still defaults to a clearly labeled **demo mode** with local data.
 
-## Current verified state (2026-12-20)
+## Current verified state (2026-12-21)
 
-- `./gradlew testDebugUnitTest` passes (95 tests in 17 files); `./gradlew assembleDebug` produces `app/build/outputs/apk/debug/app-debug.apk` (debug ~63 MB including MapLibre native libraries for four ABIs).
+- `./gradlew testDebugUnitTest` passes (119 tests in 23 files); `./gradlew assembleDebug` produces `app/build/outputs/apk/debug/app-debug.apk` (debug ~63 MB including MapLibre native libraries for four ABIs).
 - The demo flow was exercised on a device (API 33, 2026-12-20) with no crashes: login → home/search/filters → map → detail → confirm/update status → review → favorite → contribute → profile → logout; the instrumented smoke test passes.
-- Light and dark themes verified visually; the redesign is pending approval (see `docs/DESIGN.md`).
+- Merged Home candidate (old teal hero/artwork/pills + new ordering/freshness) built and checked on emulator API 36 on 2026-12-21, light/dark; awaiting Hisham's approval before rollout.
 - Room cache v3, session-expiry handling, the owner-scoped offline status queue, pagination and pull-to-refresh are implemented and unit-tested; the offline queue and Room migrations are **not yet verified on a device**.
-- Remote repository and API client compile and are wired, but real-mode flows are **untested** because the server database is down.
-- Server recheck 2026-12-20: `/api/v1/health` = 503 `degraded`, `database: disconnected`; `/places` = 500; `/meta/constants` = 200; live `/openapi.json` is identical to the local snapshot (48 operations). Coverage matrix in `docs/API.md`.
+- **Account registration is implemented and verified** (`POST auth/register`, local `RegisterRules`, `RemoteRegisterTest`, `RegisterRulesTest`): a new account was created on the live backend from the emulator on 2026-12-21, with automatic login. Logout was not tested in real mode (it would need the account password again).
+- **Real-mode verification (emulator API 36, 2026-12-21, real account):** login screen shows «متصل»; registration + auto-login; profile with real stats; places list (7 real places) and detail; favorites add / remove / re-add; status report saved (live status updated to «آخر تحديث الآن» and «بيانات حديثة»); review saved (count 1 → 2, sub-scores shown); confirm-status was refused by the server's cooldown message right after a report («لقد أرسلت تحديثاً لهذا المكان مؤخراً…»), so confirm is **not yet verified**. Logcat had no crashes. Cache mixing, `data:null` write responses, the health error copy and queue-flush triggers are still open as before.
+- **Favorites response fix:** the live `GET users/me/favorites` returns items wrapped as `{favoriteId, savedAt, isUnavailable, place:{…}}`. The client had read the wrapper as a place, which showed «مكان بدون اسم». It now parses `items[].place` (`FavoritesPageDto`, `RemoteFavoritesTest`); verified on the emulator. `isUnavailable` is not surfaced in the UI yet.
+- The offline status queue and Room migrations are still **not verified on a device**.
+- Server recheck 2026-12-21: `/api/v1/health` = 200 `ok`, `database: connected`; `/places` = 200; `/meta/constants` = 200; live `/openapi.json` is identical to the local snapshot (48 operations). Coverage matrix in `docs/API.md`.
+- Devices: emulator API 36 online; physical phone `35d5637e` (API 33) attached with app installed but offline (no network route) at last check.
 - The map is now a real **open-source MapLibre map**: MapLibre Native 13.8.0 (OpenGL ES backend) with keyless OpenFreeMap vector styles and OpenStreetMap data, visible OpenFreeMap/OpenMapTiles/OSM attribution, and no location permissions. The schematic canvas is kept only as the offline/failure fallback (style/tile failure or 12 s timeout) with an Arabic error banner and «إعادة المحاولة». Verified on emulator `api36` (2026-12-20): light and dark styles, markers, marker tap → place card → detail, airplane-mode fallback, and retry back to the map.
 - Existing screenshots mostly predate the redesign; `03-map.png` was refreshed for the real map on 2026-12-20, and all screenshots should be recaptured after the redesign.
 - Android CLI is installed at `~/.local/bin/android`; it needs a connected device or emulator.
 
 ## What to do next
 
-**Current priority: the Wisal Android app** — the real map is done; next is the design overhaul (needs Hisham's approval of the direction in `docs/DESIGN.md`), then account registration. Portfolio, supervisor approval and submission are deferred until Hisham asks to return to them. Supervisor approval remains unconfirmed; never invent an entity name, training period or dates.
+**Current priority: the Wisal Android app** — core real-mode flows are verified (2026-12-21) and registration is done; next is Hisham's approval of the Home design, remaining real-mode checks, fresh screenshots and the open reliability fixes. Portfolio, supervisor approval and submission are deferred until Hisham asks to return to them. Supervisor approval remains unconfirmed; never invent an entity name, training period or dates.
 
-While the database is disconnected, follow the waiting-period plan (copy kept at `/home/oldbrain_exe/.opencode/plan/wisal-waiting-period.md`):
+Next steps:
 
-1. Keep docs current and use verified tooling (Android CLI; see `docs/API.md`, `docs/ROADMAP.md`).
-2. Redesign the UI with `unslop` — the direction in `docs/DESIGN.md` needs Hisham's approval first.
-3. Add account registration (`POST auth/register`; unverified against the server) and extend device QA.
-4. Re-check `/api/v1/health` each session; when the database is back, switch to real-mode verification (login, reads, status report + queue flush, review, favorite, contribute, logout, Room migrations 1→2→3 on a device) before claiming anything works.
+1. Approve/adjust the merged Home candidate, then apply the direction to shared components and remaining screens and refresh screenshots.
+2. Finish real-mode checks on emulator API 36: confirm status (retry after the server cooldown), logout, contributions, suggest place, offline queue flush; then the physical device when it has network. Clear app data before switching modes to avoid cache mixing.
+3. Fix issues surfaced by testing/audit as confirmed (demo/real cache separation, `data:null` write responses, health error copy, queue flush triggers).
+4. Apply the same design direction to the remaining screens; recapture all `docs/screenshots/`.
 
-Do not add alerts, photo upload, profile editing or moderation until team scope and the database are confirmed.
+Do not add alerts, photo upload, profile editing or moderation until team scope is confirmed.
+
+## Handoff note (2026-12-21)
+
+- A local test account exists on the live backend (created during real-mode QA). Its credentials are not in this repository; do not print or commit them.
+- Commits on `main` are local only; no push.
+- Re-read `docs/API.md` for the verified response shapes (favorites wrapper, registration envelope, review `user: null`).
 
 ## Rules
 

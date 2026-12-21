@@ -3,30 +3,35 @@
 Base URL: `https://wisal.midad.xyz/api/v1/`  
 Contract snapshot: `docs/source/openapi.json` (2026-12-14). The snapshot is the source of truth until Mohammed publishes a newer one.
 
-## Status on 2026-12-20 (live recheck)
+## Status on 2026-12-21 (live recheck)
 
 | Check | Result |
 |---|---|
-| `GET /api/v1/health` | `503`, `status: degraded`, `database: disconnected` (server uptime ≈ 31.6 h) |
-| `GET /api/v1/places?limit=1` | `500`, `INTERNAL_ERROR` |
+| `GET /api/v1/health` | `200`, `status: ok`, `database: connected` (server timestamp `2026-12-21T12:59:16Z`) |
+| `GET /api/v1/places?limit=1` | `200`, real place returned |
 | `GET /api/v1/meta/constants` | `200` — categories, services, liveStatusValues, 18 `gazaAreas` |
 | `GET /openapi.json` (live) | identical to `docs/source/openapi.json` — 48 operations, 1.0.0 |
-| Login / favorites / reports / writes | not testable end-to-end |
+| Registration, login, profile, places, favorites, status report, review, favorite toggle | verified end-to-end on emulator API 36 on 2026-12-21 with a real account; logcat clean |
+| Confirm status | refused by the server cooldown right after a report («لقد أرسلت تحديثاً لهذا المكان مؤخراً…»); not yet verified |
+| Logout, contributions, suggest place | not yet verified end-to-end |
 
-**Consequence:** demo mode is the default and is the only flow that can be demonstrated today. Do not claim real-mode verification.
+Earlier check on 2026-12-20: `/health` was `503 degraded` (`database: disconnected`) and `/places` was `500`.
+The app's real login screen now shows «متصل» (2026-12-21, emulator API 36).
+
+**Consequence:** the database is healthy and the core real-mode flows are verified. Do not claim real-mode verification beyond the checks recorded here.
 
 ## Client coverage (2026-12-20)
 
-The OpenAPI document lists 48 operations. The Android client calls **16** of them:
-`health`, `auth/login`, `auth/refresh`, `auth/logout`, `users/me`, `users/me/favorites`,
+The OpenAPI document lists 48 operations. The Android client calls **17** of them:
+`health`, `auth/login`, `auth/register`, `auth/refresh`, `auth/logout`, `users/me`, `users/me/favorites`,
 `users/me/contributions`, `places` (GET list, GET detail, POST suggest),
 `places/{id}/status-reports` (POST + confirm), `places/{id}/reviews` (GET + POST),
 `places/{id}/favorite` (PUT + DELETE).
 
-The other 32 are out of scope or not wired yet:
+The other 31 are out of scope or not wired yet:
 - **Admin, out of scope for Android (10):** all `admin/*` operations (web dashboard).
-- **Not wired yet, non-admin (22):**
-  - account: `auth/register`, `users/me` (PATCH), `users/me/avatar` (3)
+- **Not wired yet, non-admin (21):**
+  - account: `users/me` (PATCH), `users/me/avatar` (3)
   - photos/uploads: `places/{id}/photos` (POST + DELETE), `uploads/auth`, `uploads/image` (4)
   - status history: `places/{id}/status-reports` (GET) (1)
   - reviews: `reviews/{id}` (PATCH + DELETE) (2)
@@ -52,6 +57,7 @@ Errors use `{ "success": false, "error": { "code": "...", "message": "..." } }`.
 ## Auth
 
 - Login: `POST auth/login` with `identifier` (email or phone), `password`, `deviceInfo`.
+- Register: `POST auth/register` with `displayName`, `email`, `phone`, `password`, `deviceInfo`; no OTP. Returns the same `data.user` + `data.tokens` envelope as login. The client validates locally first with `RegisterRules`.
 - Returns `data.user` and `data.tokens { accessToken, refreshToken, ... }`.
 - Authenticated calls use `Authorization: Bearer <accessToken>`.
 - Refresh: `POST auth/refresh` with `{ refreshToken }`; the client retries the original request once on 401.
@@ -67,6 +73,7 @@ Tokens are stored in private preferences. Test accounts are supplied out-of-band
 | GET | `health` | no | login-screen status pill |
 | GET | `meta/constants` | no | defined in `ApiClient`; not called yet (areas/categories are local) |
 | POST | `auth/login` | no | login |
+| POST | `auth/register` | no | create account (real mode only) |
 | POST | `auth/refresh` | no | automatic token refresh |
 | POST | `auth/logout` | no | logout |
 | GET | `users/me` | yes | profile + stats |
@@ -81,6 +88,16 @@ Tokens are stored in private preferences. Test accounts are supplied out-of-band
 | GET | `users/me/favorites` | yes | favorites list |
 | GET | `users/me/contributions` | yes | places + status reports |
 | POST | `places` | yes | suggest a place |
+
+### Favorites response (verified 2026-12-21)
+
+`GET users/me/favorites` wraps each saved place in a favorite item:
+
+```json
+{ "favoriteId": "…", "savedAt": "…", "isUnavailable": false, "place": { "id": "…", "name": "…" } }
+```
+
+`place` is the normal place payload. The client parses `data.items[].place` (`FavoritesPageDto`); the `isUnavailable` flag is not surfaced in the UI yet.
 
 ### List query parameters
 
@@ -165,7 +182,8 @@ The snapshot lacks schemas for several payloads, so the client assumes:
 - missing live status → stale/unknown (never "available");
 - missing address → `"غزة"`;
 - invalid timestamp → `null`;
-- missing disclaimer → the standard community disclaimer.
+- missing disclaimer → the standard community disclaimer;
+- review items may arrive with `"user": null` (seen on 2026-12-21); the author falls back to «مستخدم وِصال».
 
 Do not "tighten" DTOs to non-null without checking the live API.
 

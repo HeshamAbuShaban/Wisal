@@ -16,6 +16,7 @@ Maintain and extend the Android client for **Wisal**, Hisham's field-training mo
 6. **Do not delete user work.** Investigate unfamiliar files before changing them. Only remove obviously temporary artifacts you created.
 7. **Preserve the design direction.** Read `docs/DESIGN.md` before restyling. No purple gradients, glassmorphism, emoji labels or generic Material demo looks.
 8. **Arabic product copy.** Code identifiers and docs can be English. User-facing strings are Arabic and must read naturally, not translated word-by-word.
+9. **No AI/tool trace.** Do not add any attribution or mark of AI tools in this repository: no `Co-Authored-By`, and no mention of Buffy, Freebuff, Codebuff, OpenCode or any model/tool in code, comments, docs, commit messages or screenshots. Commits stay authored by Hisham only.
 
 ## Engineering conventions
 

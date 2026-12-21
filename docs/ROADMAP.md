@@ -21,7 +21,7 @@ Ordered by field-training value, not by technical novelty. Ship evidence first; 
 
 - [x] Run the APK on an emulator (API 36); demo flow exercised end-to-end, no crashes; dark theme fixed for contrast.
 - [x] Capture screenshots at a consistent size (12 in `docs/screenshots/`, light + dark).
-- [x] Recheck `/health` and `/places`; recorded: 2026-12-14 degraded / HTTP 500 (recheck each session).
+- [x] Recheck `/health` and `/places`; recorded: 2026-12-14 degraded / HTTP 500; rechecked 2026-12-21: 200 `ok` / `database: connected` (recheck each session).
 - [x] Git initialized; starter committed.
 - [ ] Record a 60–90 second screen capture of the demo flow for the portfolio.
 - [ ] Send the written approval request to the supervisor (see `FIELD_TRAINING_CONTEXT.md`) — **highest priority; blocks the portfolio cover**.
@@ -37,15 +37,17 @@ Ordered by field-training value, not by technical novelty. Ship evidence first; 
 - [x] Add pull-to-refresh on Home/Favorites.
 - [x] Split review sub-scores (internet speed, quietness, electricity reliability) in the UI.
 - [x] Instrumented smoke test: launch → demo login → open first place → favorite (run on device API 33 on 2026-12-20; passed).
-- [ ] Real-mode verification on a healthy backend and fresh screenshots of the new screens (blocked: database disconnected, no emulator).
+- [x] Real-mode verification (2026-12-21, emulator API 36, real account): registration + auto-login, profile, places list/detail, favorites add/remove, status report, review, favorite toggle; logcat clean. Favorites response wrapper parsed correctly and covered by `RemoteFavoritesTest`.
+- [ ] Real-mode remaining: confirm status (the server refused it with its cooldown message right after a report), logout, contributions, suggest place, offline queue flush on a device; fresh screenshots of the final design.
 - [ ] Baseline profile or Macrobenchmark only if time allows; not required for the course.
 
 ## Week 2 — product depth
 
 - [x] Real map (open source only, no Google key): MapLibre Native 13.8.0 (OpenGL ES backend, BSD-2-Clause) with keyless OpenFreeMap vector styles and OSM data, visible attribution, `SchematicGazaMap` offline/failure fallback with retry; verified on emulator API 36 on 2026-12-20 (light/dark styles, marker tap → place card → detail, airplane-mode fallback, retry).
 - [ ] Location permission + "near me" sort, with a clear privacy note and graceful denial (not started; needs separate approval).
-- [ ] Team scope decision: account registration (`POST auth/register`), place photo upload (`photos` / `uploads`), and alerts (only with a notification policy). Confirm before building.
-- [ ] Design overhaul with `unslop` (direction in `docs/DESIGN.md`, pending Hisham's approval): neutral surfaces, one accent, calm typography, live-status/freshness as the signature moment; recapture all `docs/screenshots/` afterwards.
+- [x] Account registration (`POST auth/register`) implemented and verified on the live backend (2026-12-21).
+- [ ] Team scope decision: place photo upload (`photos` / `uploads`) and alerts (only with a notification policy). Confirm before building.
+- [ ] Design overhaul (direction in `docs/DESIGN.md`, Home merged candidate awaiting Hisham's approval on 2026-12-21): old Home's teal status hero, artwork, tinted pills and clay warmth with the new ordering, freshness stamps and cleaner metrics; apply to remaining screens and recapture all `docs/screenshots/` afterwards.
 - [ ] Image upload for place suggestions (multipart + compression + retry).
 - [ ] Nearby status alerts only if the team agrees on notification policy; otherwise leave out.
 - [x] Offline queue for status reports with explicit "will send later" state.
