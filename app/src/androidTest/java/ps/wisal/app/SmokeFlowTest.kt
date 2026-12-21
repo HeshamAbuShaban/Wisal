@@ -1,69 +1,140 @@
 package ps.wisal.app
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * One instrumented smoke test for the demo path: launch → demo login → open
- * the first place → toggle favorite. It needs an emulator or device; it is not
- * run in this environment.
+ * Instrumented smoke tests for the demo path. They need an emulator or device
+ * and run with `./gradlew connectedDebugAndroidTest`.
  */
 @RunWith(AndroidJUnit4::class)
 class SmokeFlowTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()
 
-    @Test
-    fun demoLoginOpenFirstPlaceAndToggleFavorite() {
+    private fun enterDemoHome() {
         val demoStart = "ابدأ التجربة"
         val demoSwitch = "الدخول إلى الوضع التجريبي"
 
         rule.waitUntil(timeoutMillis = 15_000) {
-            hasText(demoStart) || hasText(demoSwitch)
+            existsText(demoStart) || existsText(demoSwitch)
         }
-        if (hasText(demoStart)) {
+        if (existsText(demoStart)) {
             rule.onAllNodesWithText(demoStart).onFirst().performClick()
         } else {
             rule.onAllNodesWithText(demoSwitch).onFirst().performClick()
         }
-
         rule.waitUntil(timeoutMillis = 20_000) {
             rule.onAllNodesWithTag("place-card").fetchSemanticsNodes().isNotEmpty()
         }
+    }
+
+    @Test
+    fun demoLoginOpenFirstPlaceAndToggleFavorite() {
+        enterDemoHome()
         rule.onAllNodesWithTag("place-card").onFirst().performClick()
 
         val addFavorite = "إضافة إلى المفضلة"
         val removeFavorite = "إزالة من المفضلة"
         rule.waitUntil(timeoutMillis = 20_000) {
             rule.onAllNodesWithTag("place-card").fetchSemanticsNodes().isEmpty() &&
-                (hasDescription(addFavorite) || hasDescription(removeFavorite))
+                (existsDescription(addFavorite) || existsDescription(removeFavorite))
         }
 
-        val wasFavorite = hasDescription(removeFavorite)
+        val wasFavorite = existsDescription(removeFavorite)
         rule.onAllNodesWithContentDescription(
             if (wasFavorite) removeFavorite else addFavorite,
         ).onFirst().performClick()
 
         rule.waitUntil(timeoutMillis = 10_000) {
-            if (wasFavorite) hasDescription(addFavorite) else hasDescription(removeFavorite)
+            if (wasFavorite) existsDescription(addFavorite) else existsDescription(removeFavorite)
         }
         rule.onAllNodesWithContentDescription(
             if (wasFavorite) addFavorite else removeFavorite,
         ).onFirst().assertIsDisplayed()
     }
 
-    private fun hasText(text: String): Boolean =
+    @Test
+    fun demoSearchFiltersPlaces() {
+        enterDemoHome()
+
+        rule.onNode(hasSetTextAction()).performTextInput("مكتبة")
+        rule.waitUntil(timeoutMillis = 10_000) {
+            existsText("مكتبة دار الكلمة")
+        }
+        rule.onAllNodesWithTag("place-card").onFirst().assertIsDisplayed()
+    }
+
+    @Test
+    fun demoQuickFilterAndClear() {
+        enterDemoHome()
+
+        rule.onAllNodesWithText("إنترنت").onFirst().performClick()
+        rule.waitUntil(timeoutMillis = 10_000) {
+            rule.onAllNodesWithTag("place-card").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onAllNodesWithTag("place-card").onFirst().assertIsDisplayed()
+
+        rule.onAllNodesWithText("الكل").onFirst().performClick()
+        rule.waitUntil(timeoutMillis = 10_000) {
+            rule.onAllNodesWithTag("place-card").fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    @Test
+    fun demoFirstPlaceOpensStatusSheetAndCloses() {
+        enterDemoHome()
+        rule.onAllNodesWithTag("place-card").onFirst().performClick()
+
+        rule.waitUntil(timeoutMillis = 20_000) {
+            existsText("الإبلاغ عن الحالة")
+        }
+        rule.onAllNodesWithText("الإبلاغ عن الحالة").onFirst().performClick()
+        rule.waitUntil(timeoutMillis = 10_000) {
+            existsText("إرسال التحديث")
+        }
+        rule.onAllNodesWithText("إرسال التحديث").onFirst().assertIsDisplayed()
+
+        Espresso.pressBack()
+        rule.waitUntil(timeoutMillis = 10_000) {
+            !existsText("إرسال التحديث")
+        }
+    }
+
+    @Test
+    fun demoContributeRejectsEmptyName() {
+        enterDemoHome()
+
+        rule.onAllNodesWithContentDescription("اقترح مكاناً").onFirst().performClick()
+        rule.waitUntil(timeoutMillis = 10_000) {
+            existsText("إرسال الاقتراح للمراجعة")
+        }
+        rule.onNode(hasText("إرسال الاقتراح للمراجعة")).performScrollTo().performClick()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            existsText("اكتب اسم المكان (3 أحرف على الأقل).")
+        }
+        rule.onAllNodesWithText("اكتب اسم المكان (3 أحرف على الأقل).")
+            .onFirst()
+            .assertIsDisplayed()
+    }
+
+    private fun existsText(text: String): Boolean =
         rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
 
-    private fun hasDescription(description: String): Boolean =
+    private fun existsDescription(description: String): Boolean =
         rule.onAllNodesWithContentDescription(description).fetchSemanticsNodes().isNotEmpty()
 }
