@@ -27,6 +27,7 @@ class AppContainer(context: Context) {
             WisalDatabase.MIGRATION_1_2,
             WisalDatabase.MIGRATION_2_3,
             WisalDatabase.MIGRATION_3_4,
+            WisalDatabase.MIGRATION_4_5,
         )
         .build()
 

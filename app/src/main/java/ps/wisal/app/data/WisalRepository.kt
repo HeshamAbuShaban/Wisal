@@ -8,11 +8,18 @@ import ps.wisal.app.core.model.PlaceDraft
 import ps.wisal.app.core.model.PlaceFilters
 import ps.wisal.app.core.model.Review
 import ps.wisal.app.core.model.ReviewDraft
+import ps.wisal.app.core.model.StatusHistoryEntry
 import ps.wisal.app.core.model.StatusValue
 import ps.wisal.app.core.model.User
 
 interface WisalRepository {
     val areas: List<GazaArea>
+
+    /**
+     * Areas from `GET meta/constants` in real mode, so filter lists come from
+     * the server instead of being guessed. Demo mode returns its local list.
+     */
+    suspend fun refreshAreas(): Result<List<GazaArea>> = Result.success(areas)
 
     suspend fun health(): Result<Health>
     suspend fun login(identifier: String, password: String): Result<User>
@@ -65,7 +72,28 @@ interface WisalRepository {
         Result.success(StatusFlushSummary(sent = 0, remaining = 0))
 
     suspend fun reviews(id: String): Result<List<Review>>
-    suspend fun submitReview(id: String, review: ReviewDraft): Result<Place>
+
+    /** Sends a new review, or queues it when the network is down. */
+    suspend fun submitReview(id: String, review: ReviewDraft): Result<ReviewSubmitResult>
+
+    /** Edits a review the signed-in user wrote. */
+    suspend fun updateReview(placeId: String, reviewId: String, review: ReviewDraft): Result<Place>
+
+    /** Deletes a review the signed-in user wrote. */
+    suspend fun deleteReview(placeId: String, reviewId: String): Result<Place>
+
+    /** Public status history of a place, newest first. */
+    suspend fun statusHistory(id: String): Result<List<StatusHistoryEntry>> = Result.success(emptyList())
+
+    /** Number of unsent reviews per place id for the signed-in account. */
+    suspend fun pendingReviewCounts(): Map<String, Int> = emptyMap()
+
+    /** Sends the signed-in account's queued reviews, same rules as the status queue. */
+    suspend fun flushPendingReviews(): Result<ReviewFlushSummary> =
+        Result.success(ReviewFlushSummary(sent = 0, remaining = 0))
+
+    /** Reports a place's content for moderation on the web dashboard. */
+    suspend fun reportPlace(placeId: String, details: String?): Result<Unit>
 
     suspend fun contributions(): Result<List<Contribution>>
     suspend fun suggestPlace(draft: PlaceDraft): Result<String>

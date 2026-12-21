@@ -24,6 +24,7 @@ import ps.wisal.app.core.util.placesCountText
 import ps.wisal.app.ui.WisalUiState
 import ps.wisal.app.ui.components.CategoryFilterRow
 import ps.wisal.app.ui.components.EmptyState
+import ps.wisal.app.ui.components.InfoBanner
 import ps.wisal.app.ui.components.PlaceCard
 import ps.wisal.app.ui.components.ScreenHeader
 import ps.wisal.app.ui.components.SkeletonCard
@@ -98,6 +99,15 @@ fun FavoritesScreen(
             }
 
             else -> {
+                if (state.favorites.any { it.isUnavailable }) {
+                    item {
+                        InfoBanner(
+                            title = "أماكن لم تعد متاحة",
+                            message = "بعض الأماكن المحفوظة لم تعد منشورة على وِصال. تبقى في مفضلتك للرجوع إليها.",
+                            modifier = Modifier.padding(horizontal = Spacing.screenHorizontal),
+                        )
+                    }
+                }
                 item {
                     CategoryFilterRow(
                         selected = selectedCategory,
@@ -133,7 +143,7 @@ fun FavoritesScreen(
                 item {
                     Text(
                         text = if (state.demoMode) {
-                            "في الوضع التجريبي تُحفظ المفضلة محلياً وتُفقد عند إغلاق التطبيق."
+                            "في الوضع التجريبي تُحفظ المفضلة على هذا الجهاز فقط."
                         } else {
                             "المفضلة تُخزَّن في حسابك على منصة وِصال."
                         },

@@ -19,11 +19,13 @@ import ps.wisal.app.core.model.PlaceDraft
 import ps.wisal.app.core.model.PlaceFilters
 import ps.wisal.app.core.model.ReviewDraft
 import ps.wisal.app.core.model.Service
+import ps.wisal.app.core.model.StatusHistoryEntry
 import ps.wisal.app.core.model.StatusValue
 import ps.wisal.app.core.model.User
 import ps.wisal.app.core.model.UserStats
 import ps.wisal.app.core.network.ApiException
 import ps.wisal.app.core.network.SessionExpiredException
+import ps.wisal.app.data.ReviewSubmitResult
 import ps.wisal.app.data.StatusSubmitResult
 import ps.wisal.app.data.WisalRepository
 import ps.wisal.app.ui.navigation.MainTab
@@ -54,7 +56,7 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
             // The connection came back: send anything queued while offline.
-            viewModelScope.launch { flushPendingStatus() }
+            viewModelScope.launch { flushPending() }
         }
     }
 
@@ -156,7 +158,7 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
     fun refresh() {
         _ui.update { it.copy(refreshing = true) }
         refreshAll(showLoading = true)
-        flushPendingStatus()
+        flushPending()
     }
 
     fun refreshFavorites() {
@@ -173,7 +175,7 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
         } else {
             refreshAll(showLoading = true)
         }
-        flushPendingStatus()
+        flushPending()
     }
 
     fun onQueryChange(query: String) {
@@ -268,6 +270,7 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
                 selectedPlace = it.places.firstOrNull { place -> place.id == placeId }
                     ?: it.favorites.firstOrNull { place -> place.id == placeId },
                 reviews = emptyList(),
+                statusHistory = emptyList(),
                 error = null,
             )
         }
@@ -381,6 +384,7 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
                             lastMessage = "شكراً، تم تأكيد الحالة.",
                         )
                     }
+                    loadStatusHistory(placeId)
                     loadProfile()
                 }
                 .onFailure { error ->
@@ -413,6 +417,7 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
                                     lastMessage = "تم حفظ تحديث الحالة.",
                                 )
                             }
+                            loadStatusHistory(placeId)
                             loadProfile()
                         }
                         // The report is only stored locally: the place keeps
@@ -444,16 +449,105 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _ui.update { it.copy(submitting = true, error = null) }
             repository.submitReview(placeId, review)
+                .onSuccess { result ->
+                    when (result) {
+                        is ReviewSubmitResult.Sent -> {
+                            updatePlaceEverywhere(result.place)
+                            _ui.update {
+                                it.copy(
+                                    submitting = false,
+                                    lastMessage = "تم إضافة تقييمك.",
+                                )
+                            }
+                            loadReviews(placeId)
+                            loadProfile()
+                        }
+                        // Stored locally only: the place rating and review list
+                        // stay as they are until the server accepts the review.
+                        ReviewSubmitResult.Queued -> {
+                            _ui.update {
+                                it.copy(
+                                    submitting = false,
+                                    error = null,
+                                    lastMessage = PendingReviewNotice.QUEUED_MESSAGE,
+                                )
+                            }
+                            refreshPendingCounts()
+                        }
+                    }
+                }
+                .onFailure { error ->
+                    if (expireIfNeeded(error)) return@onFailure
+                    _ui.update {
+                        it.copy(submitting = false, error = error.userMessage())
+                    }
+                }
+        }
+    }
+
+    fun updateReview(reviewId: String, review: ReviewDraft) {
+        val placeId = _ui.value.selectedPlace?.id ?: return
+        if (_ui.value.submitting) return
+        viewModelScope.launch {
+            _ui.update { it.copy(submitting = true, error = null) }
+            repository.updateReview(placeId, reviewId, review)
                 .onSuccess { updated ->
                     updatePlaceEverywhere(updated)
                     _ui.update {
                         it.copy(
                             submitting = false,
-                            lastMessage = "تم إضافة تقييمك.",
+                            lastMessage = "تم تحديث تقييمك.",
                         )
                     }
                     loadReviews(placeId)
-                    loadProfile()
+                }
+                .onFailure { error ->
+                    if (expireIfNeeded(error)) return@onFailure
+                    _ui.update {
+                        it.copy(submitting = false, error = error.userMessage())
+                    }
+                }
+        }
+    }
+
+    fun deleteReview(reviewId: String) {
+        val placeId = _ui.value.selectedPlace?.id ?: return
+        if (_ui.value.submitting) return
+        viewModelScope.launch {
+            _ui.update { it.copy(submitting = true, error = null) }
+            repository.deleteReview(placeId, reviewId)
+                .onSuccess { updated ->
+                    updatePlaceEverywhere(updated)
+                    _ui.update {
+                        it.copy(
+                            submitting = false,
+                            lastMessage = "تم حذف تقييمك.",
+                        )
+                    }
+                    loadReviews(placeId)
+                }
+                .onFailure { error ->
+                    if (expireIfNeeded(error)) return@onFailure
+                    _ui.update {
+                        it.copy(submitting = false, error = error.userMessage())
+                    }
+                }
+        }
+    }
+
+    fun reportPlace(details: String?) {
+        val placeId = _ui.value.selectedPlace?.id ?: return
+        if (_ui.value.submitting) return
+        viewModelScope.launch {
+            _ui.update { it.copy(submitting = true, error = null) }
+            repository.reportPlace(placeId, details)
+                .onSuccess {
+                    _ui.update {
+                        it.copy(
+                            submitting = false,
+                            lastMessage = "شكراً، وصل بلاغك لفريق المراجعة.",
+                        )
+                    }
                 }
                 .onFailure { error ->
                     if (expireIfNeeded(error)) return@onFailure
@@ -526,7 +620,7 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
                 )
             }
             refreshAll(showLoading = true)
-            flushPendingStatus()
+            flushPending()
         } else {
             _ui.update {
                 it.copy(
@@ -550,44 +644,69 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
         refreshAll(showLoading = true)
-        flushPendingStatus()
+        flushPending()
     }
 
     /**
-     * Sends queued status reports once. Skipped in demo mode, without a
-     * session, or while another flush is still running; the repository mutex
-     * also refuses to send the same report twice at once.
+     * Sends queued status reports and queued reviews once. Skipped in demo
+     * mode, without a session, or while another flush is still running; the
+     * repository mutexes also refuse to send the same item twice at once.
      */
-    private fun flushPendingStatus() {
+    private fun flushPending() {
         val state = _ui.value
         if (state.demoMode || state.session == null) return
         if (flushJob?.isActive == true) return
         flushJob = viewModelScope.launch {
             var expired = false
+            var droppedMessage: String? = null
             repository.flushPendingStatusReports()
                 .onSuccess { summary ->
                     if (summary.dropped > 0) {
-                        _ui.update {
-                            it.copy(lastMessage = PendingStatusNotice.FLUSH_FAILED_MESSAGE)
-                        }
+                        droppedMessage = PendingStatusNotice.FLUSH_FAILED_MESSAGE
                     }
                 }
                 .onFailure { error ->
                     expired = expireIfNeeded(error)
                 }
+            if (!expired) {
+                repository.flushPendingReviews()
+                    .onSuccess { summary ->
+                        if (summary.dropped > 0) {
+                            droppedMessage = droppedMessage ?: PendingReviewNotice.FLUSH_FAILED_MESSAGE
+                        }
+                    }
+                    .onFailure { error ->
+                        expired = expireIfNeeded(error)
+                    }
+            }
+            if (droppedMessage != null && !expired) {
+                _ui.update { it.copy(lastMessage = droppedMessage) }
+            }
             if (!expired && _ui.value.session != null) refreshPendingCounts()
         }
     }
 
     private suspend fun refreshPendingCounts() {
-        val counts = try {
+        val statusCounts = try {
             repository.pendingStatusCounts()
         } catch (error: kotlinx.coroutines.CancellationException) {
             throw error
         } catch (_: Exception) {
             emptyMap()
         }
-        _ui.update { it.copy(pendingStatusByPlace = counts) }
+        val reviewCounts = try {
+            repository.pendingReviewCounts()
+        } catch (error: kotlinx.coroutines.CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            emptyMap()
+        }
+        _ui.update {
+            it.copy(
+                pendingStatusByPlace = statusCounts,
+                pendingReviewByPlace = reviewCounts,
+            )
+        }
     }
 
     private fun refreshAll(showLoading: Boolean = false) {
@@ -595,7 +714,21 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
         loadFavorites()
         loadContributions()
         loadProfile()
+        loadAreas()
         checkHealth()
+    }
+
+    /** Loads filter areas from the server in real mode; demo keeps its local list. */
+    private fun loadAreas() {
+        if (_ui.value.demoMode) return
+        viewModelScope.launch {
+            repository.refreshAreas()
+                .onSuccess { areas ->
+                    if (areas.isNotEmpty()) {
+                        _ui.update { it.copy(areas = areas) }
+                    }
+                }
+        }
     }
 
     /**
@@ -825,6 +958,7 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
             loadReviews(placeId)
+            loadStatusHistory(placeId)
         }
     }
 
@@ -836,6 +970,17 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 .onFailure { error ->
                     expireIfNeeded(error)
+                }
+        }
+    }
+
+    private fun loadStatusHistory(placeId: String) {
+        viewModelScope.launch {
+            repository.statusHistory(placeId)
+                .onSuccess { entries: List<StatusHistoryEntry> ->
+                    if (_ui.value.selectedPlace?.id == placeId) {
+                        _ui.update { it.copy(statusHistory = entries) }
+                    }
                 }
         }
     }

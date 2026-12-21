@@ -43,6 +43,8 @@ data class PlaceEntity(
     val primaryPhoto: String?,
     val disclaimer: String?,
     val isFavorite: Boolean,
+    /** Flag from the favorites list: the place was hidden or removed from the public list. */
+    val isUnavailable: Boolean,
     val cachedAtMillis: Long,
     /** "demo" or "real": the two modes never share cached rows. */
     val origin: String,
@@ -129,6 +131,89 @@ interface PendingStatusReportDao {
     suspend fun delete(id: Long)
 }
 
+/**
+ * Flat snapshot of one review for the local (demo) cache, scoped per origin.
+ * Mirrors [PlaceEntity]: the cache only rebuilds domain models.
+ */
+@Entity(tableName = "reviews", primaryKeys = ["id", "origin"])
+data class ReviewEntity(
+    val id: String,
+    val placeId: String,
+    val authorName: String,
+    val authorId: String?,
+    val rating: Int,
+    val comment: String?,
+    val createdAtMillis: Long?,
+    val internetSpeed: Int?,
+    val quietness: Int?,
+    val electricityReliability: Int?,
+    val origin: String,
+)
+
+@Dao
+interface ReviewDao {
+    @Query(
+        "SELECT * FROM reviews WHERE placeId = :placeId AND origin = :origin " +
+            "ORDER BY (createdAtMillis IS NULL), createdAtMillis DESC",
+    )
+    suspend fun forPlace(placeId: String, origin: String): List<ReviewEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(reviews: List<ReviewEntity>)
+
+    @Query("DELETE FROM reviews WHERE placeId = :placeId AND origin = :origin")
+    suspend fun deleteForPlace(placeId: String, origin: String)
+
+    @Query("DELETE FROM reviews WHERE id = :id AND origin = :origin")
+    suspend fun delete(id: String, origin: String)
+}
+
+/**
+ * A review written while the network was unavailable. Same owner scoping as
+ * the status queue: it is only read, counted and sent for the account that
+ * wrote it, and it is deleted only after the server accepts it or rejects it
+ * for good.
+ */
+@Entity(tableName = "pending_reviews")
+data class PendingReviewEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val ownerUserId: String,
+    val placeId: String,
+    val rating: Int,
+    val internetSpeed: Int,
+    val quietness: Int,
+    val electricityReliability: Int,
+    val comment: String?,
+    val createdAt: Long,
+)
+
+/** Projection for counting queued reviews per place for one account. */
+data class PendingReviewCount(
+    val placeId: String,
+    val count: Int,
+)
+
+@Dao
+interface PendingReviewDao {
+    @Query(
+        "SELECT * FROM pending_reviews WHERE ownerUserId = :ownerUserId " +
+            "ORDER BY createdAt ASC, id ASC",
+    )
+    suspend fun all(ownerUserId: String): List<PendingReviewEntity>
+
+    @Query(
+        "SELECT placeId, COUNT(*) AS count FROM pending_reviews " +
+            "WHERE ownerUserId = :ownerUserId GROUP BY placeId",
+    )
+    suspend fun counts(ownerUserId: String): List<PendingReviewCount>
+
+    @Insert
+    suspend fun insert(review: PendingReviewEntity): Long
+
+    @Query("DELETE FROM pending_reviews WHERE id = :id")
+    suspend fun delete(id: Long)
+}
+
 @Dao
 interface ContributionDao {
     @Query("SELECT * FROM contributions WHERE origin = :origin ORDER BY createdAtMillis DESC")
@@ -142,14 +227,22 @@ interface ContributionDao {
 }
 
 @Database(
-    entities = [PlaceEntity::class, ContributionEntity::class, PendingStatusReportEntity::class],
-    version = 4,
+    entities = [
+        PlaceEntity::class,
+        ContributionEntity::class,
+        PendingStatusReportEntity::class,
+        PendingReviewEntity::class,
+        ReviewEntity::class,
+    ],
+    version = 5,
     exportSchema = false,
 )
 abstract class WisalDatabase : RoomDatabase() {
     abstract fun placeDao(): PlaceDao
     abstract fun contributionDao(): ContributionDao
     abstract fun pendingStatusReportDao(): PendingStatusReportDao
+    abstract fun pendingReviewDao(): PendingReviewDao
+    abstract fun reviewDao(): ReviewDao
 
     companion object {
         const val NAME = "wisal-cache.db"
@@ -222,6 +315,38 @@ abstract class WisalDatabase : RoomDatabase() {
                     "CREATE TABLE IF NOT EXISTS `contributions` (" +
                         "`id` TEXT NOT NULL, `type` TEXT NOT NULL, `title` TEXT NOT NULL, " +
                         "`subtitle` TEXT, `status` TEXT, `createdAtMillis` INTEGER, " +
+                        "`origin` TEXT NOT NULL, PRIMARY KEY(`id`, `origin`))",
+                )
+            }
+        }
+
+        /**
+         * Adds the cached favorite-availability flag and the offline review
+         * queue. Existing places, favorites, contributions and queued status
+         * reports are kept; destructive fallback is not allowed.
+         */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE `places` " +
+                        "ADD COLUMN `isUnavailable` INTEGER NOT NULL DEFAULT 0",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `pending_reviews` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`ownerUserId` TEXT NOT NULL, `placeId` TEXT NOT NULL, " +
+                        "`rating` INTEGER NOT NULL, `internetSpeed` INTEGER NOT NULL, " +
+                        "`quietness` INTEGER NOT NULL, " +
+                        "`electricityReliability` INTEGER NOT NULL, `comment` TEXT, " +
+                        "`createdAt` INTEGER NOT NULL)",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `reviews` (" +
+                        "`id` TEXT NOT NULL, `placeId` TEXT NOT NULL, " +
+                        "`authorName` TEXT NOT NULL, `authorId` TEXT, " +
+                        "`rating` INTEGER NOT NULL, `comment` TEXT, " +
+                        "`createdAtMillis` INTEGER, `internetSpeed` INTEGER, " +
+                        "`quietness` INTEGER, `electricityReliability` INTEGER, " +
                         "`origin` TEXT NOT NULL, PRIMARY KEY(`id`, `origin`))",
                 )
             }

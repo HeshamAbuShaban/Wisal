@@ -102,6 +102,30 @@ class CacheMappersTest {
     }
 
     @Test
+    fun `favorite availability flag survives a cache round trip`() {
+        val restored = fullPlace.copy(isUnavailable = true).toEntity("real", reportedAt).toPlace()
+
+        assertTrue(restored.isUnavailable)
+    }
+
+    @Test
+    fun `review survives a cache round trip`() {
+        val review = ps.wisal.app.core.model.Review(
+            id = "review-1",
+            authorName = "ضيف وِصال",
+            authorId = "demo-user",
+            rating = 4,
+            comment = "هادئ",
+            createdAt = reportedAt,
+            internetSpeed = 3,
+            quietness = 5,
+            electricityReliability = 4,
+        )
+
+        assertEquals(review, review.toEntity("demo-1", "demo").toReview())
+    }
+
+    @Test
     fun `contribution with unknown type and no timestamp is restored safely`() {
         val restored = Contribution(
             id = "local-2",

@@ -28,6 +28,7 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
@@ -35,6 +36,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -66,6 +68,7 @@ import ps.wisal.app.core.model.Review
 import ps.wisal.app.core.model.ReviewDraft
 import ps.wisal.app.core.model.STATUS_NOTE_MAX_LENGTH
 import ps.wisal.app.core.model.Service
+import ps.wisal.app.core.model.StatusHistoryEntry
 import ps.wisal.app.core.model.StatusValue
 import ps.wisal.app.core.model.toggleReviewSuggestion
 import ps.wisal.app.core.util.confirmationText
@@ -73,6 +76,7 @@ import ps.wisal.app.core.util.relativeTimeAr
 import ps.wisal.app.core.util.ratingCountText
 import ps.wisal.app.core.util.seatsText
 import ps.wisal.app.ui.CachedDataBanner
+import ps.wisal.app.ui.PendingReviewNotice
 import ps.wisal.app.ui.PendingStatusNotice
 import ps.wisal.app.ui.WisalUiState
 import ps.wisal.app.ui.components.ErrorCard
@@ -103,11 +107,21 @@ fun DetailScreen(
     onConfirmStatus: () -> Unit,
     onSubmitStatus: (StatusValue, StatusValue, Int?, String?) -> Unit,
     onSubmitReview: (ReviewDraft) -> Unit,
+    onUpdateReview: (String, ReviewDraft) -> Unit,
+    onDeleteReview: (String) -> Unit,
+    onReportPlace: (String?) -> Unit,
     onDismissCachedBanner: () -> Unit,
 ) {
     val place = state.selectedPlace
+    val myReview = state.reviews.firstOrNull { review ->
+        val ownerId = state.session?.id
+        review.authorId != null && ownerId != null && review.authorId == ownerId
+    }
     var showStatusSheet by remember { mutableStateOf(false) }
     var showReviewSheet by remember { mutableStateOf(false) }
+    var editingReview by remember { mutableStateOf<Review?>(null) }
+    var reviewToDelete by remember { mutableStateOf<Review?>(null) }
+    var showReportSheet by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxSize()) {
         ScreenHeader(
@@ -145,10 +159,15 @@ fun DetailScreen(
                     state = state,
                     place = place,
                     pendingCount = state.pendingStatusByPlace[place.id] ?: 0,
+                    pendingReviewCount = state.pendingReviewByPlace[place.id] ?: 0,
+                    myReview = myReview,
                     onRetry = onRetry,
                     onConfirmStatus = onConfirmStatus,
                     onOpenStatusSheet = { showStatusSheet = true },
                     onOpenReviewSheet = { showReviewSheet = true },
+                    onEditReview = { review -> editingReview = review },
+                    onDeleteReview = { review -> reviewToDelete = review },
+                    onOpenReport = { showReportSheet = true },
                     onToggleFavorite = { onToggleFavorite(place.id) },
                     onDismissCachedBanner = onDismissCachedBanner,
                 )
@@ -176,6 +195,57 @@ fun DetailScreen(
                         },
                     )
                 }
+
+                editingReview?.let { review ->
+                    ReviewSheet(
+                        place = place,
+                        submitting = state.submitting,
+                        initial = review,
+                        onDismiss = { editingReview = null },
+                        onSubmit = { draft ->
+                            editingReview = null
+                            onUpdateReview(review.id, draft)
+                        },
+                    )
+                }
+
+                reviewToDelete?.let { review ->
+                    AlertDialog(
+                        onDismissRequest = { reviewToDelete = null },
+                        title = { Text("حذف التقييم") },
+                        text = { Text("سيُحذف تقييمك لهذا المكان نهائياً. هل تريد المتابعة؟") },
+                        confirmButton = {
+                            TextButton(
+                                onClick = {
+                                    reviewToDelete = null
+                                    onDeleteReview(review.id)
+                                },
+                            ) {
+                                Text(
+                                    text = "حذف",
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { reviewToDelete = null }) {
+                                Text("إلغاء")
+                            }
+                        },
+                    )
+                }
+
+                if (showReportSheet) {
+                    ReportSheet(
+                        place = place,
+                        submitting = state.submitting,
+                        onDismiss = { showReportSheet = false },
+                        onSubmit = { details ->
+                            showReportSheet = false
+                            onReportPlace(details)
+                        },
+                    )
+                }
             }
         }
     }
@@ -186,10 +256,15 @@ private fun DetailContent(
     state: WisalUiState,
     place: Place,
     pendingCount: Int,
+    pendingReviewCount: Int,
+    myReview: Review?,
     onRetry: () -> Unit,
     onConfirmStatus: () -> Unit,
     onOpenStatusSheet: () -> Unit,
     onOpenReviewSheet: () -> Unit,
+    onEditReview: (Review) -> Unit,
+    onDeleteReview: (Review) -> Unit,
+    onOpenReport: () -> Unit,
     onToggleFavorite: () -> Unit,
     onDismissCachedBanner: () -> Unit,
 ) {
@@ -324,6 +399,15 @@ private fun DetailContent(
             )
         }
 
+        if (state.statusHistory.isNotEmpty()) {
+            item {
+                StatusHistoryCard(
+                    entries = state.statusHistory.take(6),
+                    modifier = Modifier.padding(horizontal = Spacing.screenHorizontal),
+                )
+            }
+        }
+
         if (state.error != null) {
             item {
                 ErrorCard(
@@ -399,8 +483,22 @@ private fun DetailContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                PendingReviewNotice.badge(pendingReviewCount)?.let { badge ->
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                    ) {
+                        Text(
+                            text = badge,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        )
+                    }
+                    Spacer(Modifier.width(6.dp))
+                }
                 TextButton(onClick = onOpenReviewSheet) {
-                    Text("أضف تقييماً")
+                    Text(if (myReview != null) "عدّل تقييمك" else "أضف تقييماً")
                 }
             }
         }
@@ -416,8 +514,12 @@ private fun DetailContent(
             }
         } else {
             items(state.reviews, key = { it.id }) { review ->
+                val isMine = review.authorId != null && review.authorId == state.session?.id
                 ReviewCard(
                     review = review,
+                    isMine = isMine,
+                    onEdit = if (isMine) ({ onEditReview(review) }) else null,
+                    onDelete = if (isMine) ({ onDeleteReview(review) }) else null,
                     modifier = Modifier.padding(horizontal = Spacing.screenHorizontal),
                 )
             }
@@ -432,6 +534,208 @@ private fun DetailContent(
                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = Spacing.screenHorizontal),
             )
+        }
+
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Spacing.screenHorizontal),
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                TextButton(onClick = onOpenReport) {
+                    Text(
+                        text = "الإبلاغ عن معلومات غير دقيقة",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatusHistoryCard(
+    entries: List<StatusHistoryEntry>,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = "سجل تحديثات الحالة",
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = "آخر ما أبلغ به المجتمع عن هذا المكان",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            entries.forEach { entry ->
+                Spacer(Modifier.height(10.dp))
+                WisalDivider()
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.Top) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = relativeTimeAr(entry.reportedAt),
+                                style = MaterialTheme.typography.labelLarge,
+                            )
+                            if (entry.isConfirmation) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.primaryContainer,
+                                ) {
+                                    Text(
+                                        text = "تأكيد",
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    )
+                                }
+                            }
+                            if (entry.isExpired) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.surfaceVariant,
+                                ) {
+                                    Text(
+                                        text = "منتهي",
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(3.dp))
+                        Text(
+                            text = listOfNotNull(
+                                "كهرباء: ${entry.electricity.label}",
+                                "إنترنت: ${entry.internet.label}",
+                                entry.availableSeats?.let { seatsText(it) },
+                            ).joinToString(" · ")
+                                .replace("كهرباء: غير معروف", "كهرباء: غير معروف"),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        if (!entry.note.isNullOrBlank()) {
+                            Spacer(Modifier.height(3.dp))
+                            Text(
+                                text = entry.note,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        entry.reporterName?.let { name ->
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = "بواسطة $name",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ReportSheet(
+    place: Place,
+    submitting: Boolean,
+    onDismiss: () -> Unit,
+    onSubmit: (String?) -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var details by remember { mutableStateOf("") }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surface,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "الإبلاغ عن المكان",
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = "إغلاق",
+                    )
+                }
+            }
+            Text(
+                text = "${place.name} · ${place.category.label}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = "أبلغ إذا كانت المعلومات غير دقيقة أو المكان مغلق أو تغيّر. يراجع الفريق البلاغ قبل أي إجراء.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OutlinedTextField(
+                value = details,
+                onValueChange = { details = it.take(300) },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("ماذا حدث؟ (اختياري)") },
+                placeholder = { Text("مثلاً: المكان أغلق أبوابه هذا الأسبوع") },
+                supportingText = {
+                    Text(
+                        text = "${details.length}/300",
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.End,
+                    )
+                },
+                minLines = 2,
+                maxLines = 4,
+                shape = RoundedCornerShape(14.dp),
+            )
+            Button(
+                onClick = { onSubmit(details.takeIf { it.isNotBlank() }) },
+                enabled = !submitting,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp),
+                shape = RoundedCornerShape(16.dp),
+            ) {
+                if (submitting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                    )
+                } else {
+                    Text("إرسال البلاغ")
+                }
+            }
         }
     }
 }
@@ -637,6 +941,9 @@ private data class ReviewScoreTagData(
 @Composable
 private fun ReviewCard(
     review: Review,
+    isMine: Boolean = false,
+    onEdit: (() -> Unit)? = null,
+    onDelete: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val scoreTags = listOfNotNull(
@@ -703,6 +1010,44 @@ private fun ReviewCard(
                 ) {
                     scoreTags.forEach { tag ->
                         ReviewScoreTag(tag)
+                    }
+                }
+            }
+            if (isMine && (onEdit != null || onDelete != null)) {
+                Spacer(Modifier.height(4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "تقييمك",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (onEdit != null) {
+                        TextButton(onClick = onEdit) {
+                            Icon(
+                                imageVector = Icons.Filled.Edit,
+                                contentDescription = null,
+                                modifier = Modifier.size(14.dp),
+                            )
+                            Spacer(Modifier.width(3.dp))
+                            Text("تعديل", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                    if (onDelete != null) {
+                        TextButton(onClick = onDelete) {
+                            Icon(
+                                imageVector = Icons.Filled.Delete,
+                                contentDescription = null,
+                                modifier = Modifier.size(14.dp),
+                                tint = MaterialTheme.colorScheme.error,
+                            )
+                            Spacer(Modifier.width(3.dp))
+                            Text(
+                                text = "حذف",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
                     }
                 }
             }
@@ -1056,15 +1401,18 @@ private fun StatusChoiceSelector(
 private fun ReviewSheet(
     place: Place,
     submitting: Boolean,
+    initial: Review? = null,
     onDismiss: () -> Unit,
     onSubmit: (ReviewDraft) -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var rating by remember { mutableStateOf(5) }
-    var internetSpeed by remember { mutableStateOf(5) }
-    var quietness by remember { mutableStateOf(5) }
-    var electricityReliability by remember { mutableStateOf(5) }
-    var comment by remember { mutableStateOf("") }
+    var rating by remember { mutableStateOf(initial?.rating?.coerceIn(1, 5) ?: 5) }
+    var internetSpeed by remember { mutableStateOf(initial?.internetSpeed?.coerceIn(1, 5) ?: 5) }
+    var quietness by remember { mutableStateOf(initial?.quietness?.coerceIn(1, 5) ?: 5) }
+    var electricityReliability by remember {
+        mutableStateOf(initial?.electricityReliability?.coerceIn(1, 5) ?: 5)
+    }
+    var comment by remember { mutableStateOf(initial?.comment.orEmpty()) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -1081,7 +1429,7 @@ private fun ReviewSheet(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "إضافة التقييم",
+                    text = if (initial == null) "إضافة التقييم" else "تعديل التقييم",
                     style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.weight(1f),
                 )
@@ -1259,7 +1607,7 @@ private fun ReviewSheet(
                         modifier = Modifier.size(17.dp),
                     )
                     Spacer(Modifier.width(7.dp))
-                    Text("إرسال التقييم")
+                    Text(if (initial == null) "إرسال التقييم" else "حفظ التعديل")
                 }
             }
         }

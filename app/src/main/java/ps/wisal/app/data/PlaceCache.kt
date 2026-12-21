@@ -2,13 +2,16 @@ package ps.wisal.app.data
 
 import java.time.Instant
 import ps.wisal.app.core.model.Contribution
+import ps.wisal.app.core.model.PendingReview
 import ps.wisal.app.core.model.PendingStatusReport
 import ps.wisal.app.core.model.Place
+import ps.wisal.app.core.model.Review
 import ps.wisal.app.core.storage.cache.WisalDatabase
 import ps.wisal.app.core.storage.cache.toContribution
 import ps.wisal.app.core.storage.cache.toDomain
 import ps.wisal.app.core.storage.cache.toEntity
 import ps.wisal.app.core.storage.cache.toPlace
+import ps.wisal.app.core.storage.cache.toReview
 
 /** Cache scope for the offline demo world. */
 const val ORIGIN_DEMO = "demo"
@@ -41,6 +44,16 @@ interface PlaceCache {
     suspend fun pendingStatusCounts(ownerUserId: String): Map<String, Int>
     suspend fun addPendingStatusReport(report: PendingStatusReport)
     suspend fun removePendingStatusReport(id: Long)
+
+    suspend fun reviews(placeId: String): List<Review>
+    suspend fun saveReviews(placeId: String, reviews: List<Review>)
+    suspend fun addReview(placeId: String, review: Review)
+    suspend fun deleteReview(placeId: String, reviewId: String)
+
+    suspend fun pendingReviews(ownerUserId: String): List<PendingReview>
+    suspend fun pendingReviewCounts(ownerUserId: String): Map<String, Int>
+    suspend fun addPendingReview(review: PendingReview)
+    suspend fun removePendingReview(id: Long)
 }
 
 class RoomPlaceCache(
@@ -95,6 +108,45 @@ class RoomPlaceCache(
 
     override suspend fun removePendingStatusReport(id: Long) {
         database.pendingStatusReportDao().delete(id)
+    }
+
+    override suspend fun reviews(placeId: String): List<Review> =
+        database.reviewDao().forPlace(placeId, origin).map { it.toReview() }
+
+    override suspend fun saveReviews(placeId: String, reviews: List<Review>) {
+        database.reviewDao().deleteForPlace(placeId, origin)
+        database.reviewDao().upsert(reviews.map { it.toEntity(placeId, origin) })
+    }
+
+    override suspend fun addReview(placeId: String, review: Review) {
+        database.reviewDao().upsert(listOf(review.toEntity(placeId, origin)))
+    }
+
+    override suspend fun deleteReview(placeId: String, reviewId: String) {
+        database.reviewDao().delete(reviewId, origin)
+    }
+
+    override suspend fun pendingReviews(ownerUserId: String): List<PendingReview> =
+        if (ownerUserId.isBlank()) {
+            emptyList()
+        } else {
+            database.pendingReviewDao().all(ownerUserId).map { it.toDomain() }
+        }
+
+    override suspend fun pendingReviewCounts(ownerUserId: String): Map<String, Int> =
+        if (ownerUserId.isBlank()) {
+            emptyMap()
+        } else {
+            database.pendingReviewDao().counts(ownerUserId)
+                .associate { it.placeId to it.count }
+        }
+
+    override suspend fun addPendingReview(review: PendingReview) {
+        database.pendingReviewDao().insert(review.toEntity())
+    }
+
+    override suspend fun removePendingReview(id: Long) {
+        database.pendingReviewDao().delete(id)
     }
 }
 
@@ -172,10 +224,69 @@ class InMemoryPlaceCache private constructor(
         store.pending.remove(id)
     }
 
+    override suspend fun reviews(placeId: String): List<Review> =
+        store.reviews.values
+            .filter { it.placeId == placeId && it.origin == origin }
+            .sortedByDescending { it.review.createdAt ?: Instant.EPOCH }
+            .map { it.review }
+
+    override suspend fun saveReviews(placeId: String, reviews: List<Review>) {
+        store.reviews.values.removeAll { it.placeId == placeId && it.origin == origin }
+        reviews.forEach { store.reviews[it.id] = StoredReview(placeId, it, origin) }
+    }
+
+    override suspend fun addReview(placeId: String, review: Review) {
+        store.reviews[review.id] = StoredReview(placeId, review, origin)
+    }
+
+    override suspend fun deleteReview(placeId: String, reviewId: String) {
+        val entry = store.reviews[reviewId] ?: return
+        if (entry.origin == origin && entry.placeId == placeId) store.reviews.remove(reviewId)
+    }
+
+    override suspend fun pendingReviews(ownerUserId: String): List<PendingReview> =
+        if (ownerUserId.isBlank()) {
+            emptyList()
+        } else {
+            store.pendingReviews.values
+                .filter { it.ownerUserId == ownerUserId }
+                .sortedWith(
+                    compareBy<PendingReview> { it.createdAtMillis }.thenBy { it.id },
+                )
+        }
+
+    override suspend fun pendingReviewCounts(ownerUserId: String): Map<String, Int> =
+        if (ownerUserId.isBlank()) {
+            emptyMap()
+        } else {
+            store.pendingReviews.values
+                .filter { it.ownerUserId == ownerUserId }
+                .groupingBy { it.placeId }
+                .eachCount()
+        }
+
+    override suspend fun addPendingReview(review: PendingReview) {
+        val id = if (review.id > 0) review.id else store.nextPendingReviewId++
+        store.pendingReviews[id] = review.copy(id = id)
+    }
+
+    override suspend fun removePendingReview(id: Long) {
+        store.pendingReviews.remove(id)
+    }
+
+    private data class StoredReview(
+        val placeId: String,
+        val review: Review,
+        val origin: String,
+    )
+
     private class SharedStore {
         val places = LinkedHashMap<String, Pair<Place, String>>()
         val contributions = LinkedHashMap<String, Pair<Contribution, String>>()
+        val reviews = LinkedHashMap<String, StoredReview>()
         val pending = LinkedHashMap<Long, PendingStatusReport>()
+        val pendingReviews = LinkedHashMap<Long, PendingReview>()
         var nextPendingId = 1L
+        var nextPendingReviewId = 1L
     }
 }

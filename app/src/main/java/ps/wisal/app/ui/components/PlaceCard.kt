@@ -150,6 +150,20 @@ fun PlaceCard(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
                     )
+                    if (place.isUnavailable) {
+                        Spacer(Modifier.width(6.dp))
+                        Surface(
+                            shape = androidx.compose.foundation.shape.CircleShape,
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                        ) {
+                            Text(
+                                text = "لم يعد متاحاً",
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            )
+                        }
+                    }
                     Spacer(Modifier.weight(1f))
                     if (!place.distanceLabel.isNullOrBlank()) {
                         Text(

@@ -73,7 +73,7 @@ class DemoWisalRepositoryTest {
         val repository = DemoWisalRepository()
         val before = repository.getPlace("demo-1").getOrThrow()
 
-        val updated = repository.submitReview(
+        val result = repository.submitReview(
             "demo-1",
             ReviewDraft(
                 rating = 5,
@@ -83,6 +83,8 @@ class DemoWisalRepositoryTest {
                 comment = "تجربة ممتازة",
             ),
         ).getOrThrow()
+        assertTrue(result is ReviewSubmitResult.Sent)
+        val updated = (result as ReviewSubmitResult.Sent).place
 
         assertEquals(before.rating.count + 1, updated.rating.count)
         val review = repository.reviews("demo-1").getOrThrow().first()

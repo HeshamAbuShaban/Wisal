@@ -147,10 +147,14 @@ data class UserSummaryDto(
 
 data class ReviewDto(
     val id: String? = null,
+    val placeId: String? = null,
     val user: UserSummaryDto? = null,
+    /** The live API returns the writer under `author`; `user` is kept as a fallback. */
+    val author: UserSummaryDto? = null,
     val rating: Int? = null,
     val comment: String? = null,
     val createdAt: String? = null,
+    val updatedAt: String? = null,
     val internetSpeed: Int? = null,
     val quietness: Int? = null,
     val electricityReliability: Int? = null,
@@ -183,6 +187,17 @@ data class StatusReportDto(
     val createdAt: String? = null,
     val status: String? = null,
     val user: UserSummaryDto? = null,
+    // Fields of the public status history (`GET places/{id}/status-reports`).
+    val reportedAt: String? = null,
+    val validUntil: String? = null,
+    val isConfirmation: Boolean? = null,
+    val isExpired: Boolean? = null,
+    val reporter: UserSummaryDto? = null,
+)
+
+data class StatusReportsPageDto(
+    val items: List<StatusReportDto>? = null,
+    val pagination: PaginationDto? = null,
 )
 
 data class StatusReportDataDto(
@@ -274,4 +289,33 @@ data class SuggestedPlaceDto(
 
 data class SuggestPlaceDataDto(
     val place: SuggestedPlaceDto? = null,
+)
+
+data class UpdateReviewRequest(
+    val rating: Int,
+    val internetSpeed: Int? = null,
+    val quietness: Int? = null,
+    val electricityReliability: Int? = null,
+    val comment: String? = null,
+)
+
+data class ReviewDeleteDataDto(
+    val deleted: Boolean? = null,
+    val ratingSummary: RatingDto? = null,
+)
+
+data class ReportRequest(
+    val targetType: String,
+    val targetId: String,
+    val reasonType: String,
+    val details: String? = null,
+)
+
+data class ReportDto(
+    val id: String? = null,
+    val status: String? = null,
+)
+
+data class ReportDataDto(
+    val report: ReportDto? = null,
 )

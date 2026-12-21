@@ -12,6 +12,7 @@ import ps.wisal.app.core.model.PlaceFilters
 import ps.wisal.app.core.model.Review
 import ps.wisal.app.core.model.ReviewDraft
 import ps.wisal.app.core.model.ReviewRules
+import ps.wisal.app.core.model.StatusHistoryEntry
 import ps.wisal.app.core.model.StatusValue
 import ps.wisal.app.core.model.User
 import ps.wisal.app.core.model.UserStats
@@ -28,9 +29,6 @@ class DemoWisalRepository(
 ) : WisalRepository {
     override val areas: List<GazaArea> = DemoData.gazaAreas
 
-    private val reviewMap = DemoData.reviews()
-        .mapValues { (_, items) -> items.toMutableList() }
-        .toMutableMap()
     private var localSequence = 0
     private var reviewSequence = 100
     private var seeded = false
@@ -163,10 +161,11 @@ class DemoWisalRepository(
 
     override suspend fun reviews(id: String): Result<List<Review>> {
         delay(150)
-        return Result.success(reviewMap[id].orEmpty().toList())
+        cachedPlaces()
+        return Result.success(cache.reviews(id))
     }
 
-    override suspend fun submitReview(id: String, draft: ReviewDraft): Result<Place> {
+    override suspend fun submitReview(id: String, draft: ReviewDraft): Result<ReviewSubmitResult> {
         ReviewRules.firstError(draft)?.let { message ->
             return Result.failure(IllegalArgumentException(message))
         }
@@ -180,6 +179,7 @@ class DemoWisalRepository(
         val review = Review(
             id = "local-review-${++reviewSequence}",
             authorName = DemoData.user.displayName,
+            authorId = DemoData.user.id,
             rating = draft.rating,
             comment = draft.comment?.takeIf { it.isNotBlank() },
             createdAt = Instant.now(),
@@ -187,7 +187,7 @@ class DemoWisalRepository(
             quietness = draft.quietness,
             electricityReliability = draft.electricityReliability,
         )
-        reviewMap.getOrPut(id) { mutableListOf() }.add(0, review)
+        cache.addReview(id, review)
 
         val updated = updatePlace(id) { place ->
             place.copy(rating = place.rating.copy(average = newAverage, count = newCount))
@@ -198,7 +198,88 @@ class DemoWisalRepository(
             title = updated.name,
             subtitle = "تقييم ${draft.rating} نجوم",
         )
+        return Result.success(ReviewSubmitResult.Sent(updated))
+    }
+
+    override suspend fun updateReview(
+        placeId: String,
+        reviewId: String,
+        review: ReviewDraft,
+    ): Result<Place> {
+        ReviewRules.firstError(review)?.let { message ->
+            return Result.failure(IllegalArgumentException(message))
+        }
+        delay(200)
+        val current = cachedPlaces().firstOrNull { it.id == placeId }
+            ?: return Result.failure(NoSuchElementException("المكان غير موجود."))
+        val existing = cache.reviews(placeId).firstOrNull { it.id == reviewId }
+            ?: return Result.failure(NoSuchElementException("التقييم غير موجود."))
+        if (existing.authorId != DemoData.user.id) {
+            return Result.failure(IllegalStateException("يمكنك تعديل تقييمك فقط."))
+        }
+        val updatedReview = existing.copy(
+            rating = review.rating,
+            comment = review.comment?.takeIf { it.isNotBlank() },
+            internetSpeed = review.internetSpeed,
+            quietness = review.quietness,
+            electricityReliability = review.electricityReliability,
+        )
+        cache.addReview(placeId, updatedReview)
+        val count = current.rating.count.coerceAtLeast(1)
+        val newAverage = ((current.rating.average * count) - existing.rating + review.rating) / count
+        val updated = updatePlace(placeId) { place ->
+            place.copy(rating = place.rating.copy(average = newAverage))
+        } ?: current
         return Result.success(updated)
+    }
+
+    override suspend fun deleteReview(placeId: String, reviewId: String): Result<Place> {
+        delay(200)
+        val current = cachedPlaces().firstOrNull { it.id == placeId }
+            ?: return Result.failure(NoSuchElementException("المكان غير موجود."))
+        val existing = cache.reviews(placeId).firstOrNull { it.id == reviewId }
+            ?: return Result.failure(NoSuchElementException("التقييم غير موجود."))
+        if (existing.authorId != DemoData.user.id) {
+            return Result.failure(IllegalStateException("يمكنك حذف تقييمك فقط."))
+        }
+        cache.deleteReview(placeId, reviewId)
+        val newCount = (current.rating.count - 1).coerceAtLeast(0)
+        val newAverage = if (newCount == 0) {
+            0.0
+        } else {
+            val total = current.rating.average * current.rating.count - existing.rating
+            (total / newCount).coerceAtLeast(0.0)
+        }
+        val updated = updatePlace(placeId) { place ->
+            place.copy(rating = place.rating.copy(average = newAverage, count = newCount))
+        } ?: current
+        return Result.success(updated)
+    }
+
+    override suspend fun statusHistory(id: String): Result<List<StatusHistoryEntry>> {
+        delay(120)
+        val place = cachedPlaces().firstOrNull { it.id == id }
+            ?: return Result.failure(NoSuchElementException("المكان غير موجود."))
+        val status = place.liveStatus
+        val reportedAt = status.reportedAt
+            ?: return Result.success(emptyList())
+        val entry = StatusHistoryEntry(
+            id = "demo-status-${place.id}",
+            electricity = status.electricity,
+            internet = status.internet,
+            availableSeats = status.availableSeats,
+            reportedAt = reportedAt,
+            isConfirmation = false,
+            isExpired = status.isEffectivelyStale(),
+            reporterName = "تحديث مجتمعي",
+        )
+        return Result.success(listOf(entry))
+    }
+
+    override suspend fun reportPlace(placeId: String, details: String?): Result<Unit> {
+        delay(150)
+        if (placeId.isBlank()) return Result.failure(IllegalArgumentException("المكان غير موجود."))
+        return Result.success(Unit)
     }
 
     override suspend fun contributions(): Result<List<Contribution>> {
@@ -224,8 +305,8 @@ class DemoWisalRepository(
     private suspend fun demoUser(): User {
         ensureSeeded()
         val items = cache.contributions()
-        val myReviews = reviewMap.values.sumOf { list ->
-            list.count { it.authorName == DemoData.user.displayName }
+        val myReviews = DemoData.places().sumOf { place ->
+            cache.reviews(place.id).count { it.authorId == DemoData.user.id }
         }
         return DemoData.user.copy(
             stats = UserStats(
@@ -250,11 +331,22 @@ class DemoWisalRepository(
     private suspend fun ensureSeeded() {
         if (seeded) return
         seeded = true
-        if (cache.places().isNotEmpty()) return
+        if (cache.places().isEmpty()) {
+            cache.savePlaces(DemoData.places())
+            cache.saveFavorites(DemoData.places().filter { it.id in DemoData.favoriteIds })
+            DemoData.contributions().forEach { cache.addContribution(it) }
+        }
+        seedDemoReviews()
+    }
 
-        cache.savePlaces(DemoData.places())
-        cache.saveFavorites(DemoData.places().filter { it.id in DemoData.favoriteIds })
-        DemoData.contributions().forEach { cache.addContribution(it) }
+    /** Seeds the demo reviews once; a later upgrade with an empty review table is filled too. */
+    private suspend fun seedDemoReviews() {
+        val seededReviews = DemoData.reviews()
+        val alreadyHasAny = seededReviews.keys.any { cache.reviews(it).isNotEmpty() }
+        if (alreadyHasAny) return
+        seededReviews.forEach { (placeId, items) ->
+            cache.saveReviews(placeId, items)
+        }
     }
 
     private suspend fun updatePlace(id: String, transform: (Place) -> Place): Place? {

@@ -47,7 +47,7 @@ object StatusQueuePolicy {
      * payload is rejected, or the user has no permission. Such a queued
      * report is dropped instead of being retried forever.
      */
-    val REJECTED_HTTP_CODES = setOf(400, 403, 404, 422)
+    val REJECTED_HTTP_CODES = setOf(400, 403, 404, 409, 422)
 
     fun shouldQueue(error: Throwable?): Boolean =
         error is ApiException && error.code == NETWORK_ERROR_CODE

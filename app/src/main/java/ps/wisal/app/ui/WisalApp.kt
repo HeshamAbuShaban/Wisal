@@ -155,6 +155,9 @@ fun WisalApp(viewModel: WisalViewModel = viewModel()) {
                         onConfirmStatus = viewModel::confirmStatus,
                         onSubmitStatus = viewModel::submitStatus,
                         onSubmitReview = viewModel::submitReview,
+                        onUpdateReview = viewModel::updateReview,
+                        onDeleteReview = viewModel::deleteReview,
+                        onReportPlace = viewModel::reportPlace,
                         onDismissCachedBanner = viewModel::dismissCachedBanner,
                     )
 

@@ -32,13 +32,18 @@ import ps.wisal.app.core.network.dto.PlaceDataDto
 import ps.wisal.app.core.network.dto.PlacesPageDto
 import ps.wisal.app.core.network.dto.RefreshRequest
 import ps.wisal.app.core.network.dto.RegisterRequest
+import ps.wisal.app.core.network.dto.ReportDataDto
+import ps.wisal.app.core.network.dto.ReportRequest
 import ps.wisal.app.core.network.dto.ReviewDataDto
+import ps.wisal.app.core.network.dto.ReviewDeleteDataDto
 import ps.wisal.app.core.network.dto.ReviewRequest
 import ps.wisal.app.core.network.dto.ReviewsPageDto
 import ps.wisal.app.core.network.dto.StatusReportDataDto
 import ps.wisal.app.core.network.dto.StatusReportRequest
+import ps.wisal.app.core.network.dto.StatusReportsPageDto
 import ps.wisal.app.core.network.dto.SuggestPlaceDataDto
 import ps.wisal.app.core.network.dto.SuggestPlaceRequest
+import ps.wisal.app.core.network.dto.UpdateReviewRequest
 import ps.wisal.app.core.storage.TokenStore
 
 open class ApiException(
@@ -199,6 +204,22 @@ class ApiClient(
 
     suspend fun addReview(id: String, request: ReviewRequest): ReviewDataDto? =
         authPostOrNull("places/$id/reviews", request, ReviewDataDto::class.java)
+
+    suspend fun updateReview(reviewId: String, request: UpdateReviewRequest): ReviewDataDto? =
+        authRequestOrNull("PATCH", "reviews/$reviewId", request, ReviewDataDto::class.java)
+
+    suspend fun deleteReview(reviewId: String): ReviewDeleteDataDto? =
+        authRequestOrNull("DELETE", "reviews/$reviewId", null, ReviewDeleteDataDto::class.java)
+
+    suspend fun statusHistory(id: String, limit: Int = 10): StatusReportsPageDto =
+        publicGet(
+            path = "places/$id/status-reports",
+            type = StatusReportsPageDto::class.java,
+            query = mapOf("limit" to limit.toString()),
+        )
+
+    suspend fun submitReport(request: ReportRequest): ReportDataDto? =
+        authPostOrNull("reports", request, ReportDataDto::class.java)
 
     suspend fun suggestPlace(request: SuggestPlaceRequest): SuggestPlaceDataDto? =
         authPostOrNull("places", request, SuggestPlaceDataDto::class.java)

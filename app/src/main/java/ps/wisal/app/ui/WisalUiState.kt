@@ -6,6 +6,7 @@ import ps.wisal.app.core.model.Health
 import ps.wisal.app.core.model.Place
 import ps.wisal.app.core.model.PlaceFilters
 import ps.wisal.app.core.model.Review
+import ps.wisal.app.core.model.StatusHistoryEntry
 import ps.wisal.app.core.model.User
 import ps.wisal.app.core.model.UserStats
 import ps.wisal.app.ui.navigation.MainTab
@@ -27,6 +28,7 @@ data class WisalUiState(
     val favorites: List<Place> = emptyList(),
     val selectedPlace: Place? = null,
     val reviews: List<Review> = emptyList(),
+    val statusHistory: List<StatusHistoryEntry> = emptyList(),
     val filters: PlaceFilters = PlaceFilters(),
     val loading: Boolean = false,
     val detailLoading: Boolean = false,
@@ -34,6 +36,7 @@ data class WisalUiState(
     val placeDetailFromCache: Boolean = false,
     val cachedBannerDismissed: Boolean = false,
     val pendingStatusByPlace: Map<String, Int> = emptyMap(),
+    val pendingReviewByPlace: Map<String, Int> = emptyMap(),
     val favoritesLoading: Boolean = false,
     val profileLoading: Boolean = false,
     val submitting: Boolean = false,

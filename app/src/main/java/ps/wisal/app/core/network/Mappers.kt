@@ -9,6 +9,7 @@ import ps.wisal.app.core.model.PlaceDraft
 import ps.wisal.app.core.model.Rating
 import ps.wisal.app.core.model.Review
 import ps.wisal.app.core.model.Services
+import ps.wisal.app.core.model.StatusHistoryEntry
 import ps.wisal.app.core.model.StatusValue
 import ps.wisal.app.core.model.User
 import ps.wisal.app.core.model.UserStats
@@ -31,7 +32,10 @@ private const val DEFAULT_DISCLAIMER =
 fun parseInstantOrNull(value: String?): Instant? =
     value?.takeIf { it.isNotBlank() }?.let { runCatching { Instant.parse(it) }.getOrNull() }
 
-fun PlaceDto.toDomain(isFavorite: Boolean = false): Place {
+fun PlaceDto.toDomain(
+    isFavorite: Boolean = false,
+    isUnavailable: Boolean = false,
+): Place {
     val coordinates = location?.coordinates
     val longitude = coordinates?.getOrNull(0)
     val latitude = coordinates?.getOrNull(1)
@@ -51,6 +55,7 @@ fun PlaceDto.toDomain(isFavorite: Boolean = false): Place {
         rating = rating?.toDomain() ?: Rating(),
         primaryPhoto = primaryPhoto?.takeIf { it.isNotBlank() },
         isFavorite = isFavorite,
+        isUnavailable = isUnavailable,
         disclaimer = disclaimer?.takeIf { it.isNotBlank() } ?: DEFAULT_DISCLAIMER,
     )
 }
@@ -95,16 +100,35 @@ fun UserDto.toDomain(stats: StatsDto? = null): User = User(
     stats = stats?.toDomain() ?: UserStats(),
 )
 
-fun ReviewDto.toDomain(): Review = Review(
-    id = id.orEmpty(),
-    authorName = user?.displayName?.takeIf { it.isNotBlank() } ?: "مستخدم وِصال",
-    rating = rating ?: 0,
-    comment = comment?.takeIf { it.isNotBlank() },
-    createdAt = parseInstantOrNull(createdAt),
-    internetSpeed = internetSpeed,
-    quietness = quietness,
-    electricityReliability = electricityReliability,
-)
+fun ReviewDto.toDomain(): Review {
+    val writer = author ?: user
+    return Review(
+        id = id.orEmpty(),
+        authorName = writer?.displayName?.takeIf { it.isNotBlank() } ?: "مستخدم وِصال",
+        authorId = writer?.id?.takeIf { it.isNotBlank() },
+        rating = rating ?: 0,
+        comment = comment?.takeIf { it.isNotBlank() },
+        createdAt = parseInstantOrNull(createdAt),
+        internetSpeed = internetSpeed,
+        quietness = quietness,
+        electricityReliability = electricityReliability,
+    )
+}
+
+fun StatusReportDto.toHistoryEntry(): StatusHistoryEntry {
+    val writer = reporter ?: user
+    return StatusHistoryEntry(
+        id = id.orEmpty(),
+        electricity = StatusValue.fromApi(electricity),
+        internet = StatusValue.fromApi(internet),
+        availableSeats = availableSeats,
+        note = note?.takeIf { it.isNotBlank() },
+        reportedAt = parseInstantOrNull(reportedAt) ?: parseInstantOrNull(createdAt),
+        isConfirmation = isConfirmation == true,
+        isExpired = isExpired == true,
+        reporterName = writer?.displayName?.takeIf { it.isNotBlank() },
+    )
+}
 
 fun StatusReportDto.toContribution(): Contribution {
     val electricityLabel = StatusValue.fromApi(electricity).label

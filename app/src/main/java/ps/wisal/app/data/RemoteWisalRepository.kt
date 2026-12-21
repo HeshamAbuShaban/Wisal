@@ -6,6 +6,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import ps.wisal.app.core.model.Contribution
+import ps.wisal.app.core.model.PendingReview
 import ps.wisal.app.core.model.PendingStatusReport
 import ps.wisal.app.core.model.GazaArea
 import ps.wisal.app.core.model.Health
@@ -15,6 +16,7 @@ import ps.wisal.app.core.model.PlaceFilters
 import ps.wisal.app.core.model.Review
 import ps.wisal.app.core.model.ReviewDraft
 import ps.wisal.app.core.model.RegisterRules
+import ps.wisal.app.core.model.StatusHistoryEntry
 import ps.wisal.app.core.model.ReviewRules
 import ps.wisal.app.core.model.StatusValue
 import ps.wisal.app.core.model.User
@@ -23,10 +25,13 @@ import ps.wisal.app.core.network.ApiClient
 import ps.wisal.app.core.network.ApiException
 import ps.wisal.app.core.network.SessionExpiredException
 import ps.wisal.app.core.network.dto.AuthDataDto
+import ps.wisal.app.core.network.dto.ReportRequest
 import ps.wisal.app.core.network.dto.ReviewRequest
 import ps.wisal.app.core.network.dto.StatusReportRequest
+import ps.wisal.app.core.network.dto.UpdateReviewRequest
 import ps.wisal.app.core.network.toContribution
 import ps.wisal.app.core.network.toDomain
+import ps.wisal.app.core.network.toHistoryEntry
 import ps.wisal.app.core.network.toRequest
 import ps.wisal.app.core.storage.SessionHandle
 
@@ -42,6 +47,7 @@ class RemoteWisalRepository(
 
     /** Serialises flushes so the same report is never sent twice at once. */
     private val flushMutex = Mutex()
+    private val reviewFlushMutex = Mutex()
 
     @Volatile
     override var lastPlacesFromCache: Boolean = false
@@ -50,6 +56,24 @@ class RemoteWisalRepository(
     @Volatile
     override var lastPlaceFromCache: Boolean = false
         private set
+
+    override suspend fun refreshAreas(): Result<List<GazaArea>> = runApi {
+        val constants = api.constants()
+        val names = constants.gazaAreas.orEmpty()
+            .mapNotNull { it?.trim() }
+            .filter { it.isNotBlank() }
+        if (names.isEmpty()) {
+            DemoData.gazaAreas
+        } else {
+            names.map { name ->
+                DemoData.area(name) ?: GazaArea(
+                    name = name,
+                    latitude = DEFAULT_GAZA_LAT,
+                    longitude = DEFAULT_GAZA_LNG,
+                )
+            }
+        }
+    }
 
     override suspend fun health(): Result<Health> = runApi {
         val data = api.health()
@@ -194,13 +218,16 @@ class RemoteWisalRepository(
     override suspend fun favorites(): Result<List<Place>> {
         val remote = runApi {
             val page = api.favorites()
-            val places = page.items.orEmpty().mapNotNull { it.place }
+            val places = page.items.orEmpty()
+                .mapNotNull { item ->
+                    item.place?.let { place ->
+                        place.toDomain(isFavorite = true, isUnavailable = item.isUnavailable == true)
+                    }
+                }
             favoriteIds.clear()
             places.mapNotNullTo(favoriteIds) { it.id }
             favoritesLoaded = true
-            places
-                .map { it.toDomain(isFavorite = true) }
-                .sortedBy { it.distanceMeters ?: Int.MAX_VALUE }
+            places.sortedBy { it.distanceMeters ?: Int.MAX_VALUE }
         }
 
         // Favorites are the user's own list, not a community report, so serving
@@ -347,13 +374,68 @@ class RemoteWisalRepository(
         api.reviews(id).items.orEmpty().map { it.toDomain() }
     }
 
-    override suspend fun submitReview(id: String, review: ReviewDraft): Result<Place> = runApi {
+    override suspend fun submitReview(id: String, review: ReviewDraft): Result<ReviewSubmitResult> {
+        val send = runApi {
+            ReviewRules.firstError(review)?.let { message ->
+                throw ApiException("VALIDATION", message)
+            }
+            api.addReview(
+                id = id,
+                request = ReviewRequest(
+                    rating = review.rating,
+                    internetSpeed = review.internetSpeed,
+                    quietness = review.quietness,
+                    electricityReliability = review.electricityReliability,
+                    comment = review.comment?.takeIf { it.isNotBlank() },
+                ),
+            )
+        }
+        if (send.isFailure) {
+            val error = send.exceptionOrNull()
+            val owner = currentOwnerId()
+            if (error != null && owner != null && StatusQueuePolicy.shouldQueue(error)) {
+                cache.addPendingReview(
+                    PendingReview(
+                        ownerUserId = owner,
+                        placeId = id,
+                        rating = review.rating,
+                        internetSpeed = review.internetSpeed,
+                        quietness = review.quietness,
+                        electricityReliability = review.electricityReliability,
+                        comment = review.comment?.takeIf { it.isNotBlank() },
+                        createdAtMillis = System.currentTimeMillis(),
+                    ),
+                )
+                return Result.success(ReviewSubmitResult.Queued)
+            }
+            return Result.failure(
+                error ?: ApiException("UNKNOWN", "تعذّر إرسال التقييم."),
+            )
+        }
+        val fetched = runApi { fetchPlace(id) }
+        if (fetched.isSuccess) {
+            return Result.success(ReviewSubmitResult.Sent(fetched.getOrThrow()))
+        }
+        // The server already accepted the review: never queue it again.
+        val cached = cache.places().firstOrNull { it.id == id }
+            ?: return Result.failure(
+                fetched.exceptionOrNull()
+                    ?: ApiException("UNKNOWN", "تعذّر تحديث بيانات المكان."),
+            )
+        return Result.success(ReviewSubmitResult.Sent(cached))
+    }
+
+    override suspend fun updateReview(
+        placeId: String,
+        reviewId: String,
+        review: ReviewDraft,
+    ): Result<Place> = runApi {
         ReviewRules.firstError(review)?.let { message ->
             throw ApiException("VALIDATION", message)
         }
-        api.addReview(
-            id = id,
-            request = ReviewRequest(
+        api.updateReview(
+            reviewId = reviewId,
+            request = UpdateReviewRequest(
                 rating = review.rating,
                 internetSpeed = review.internetSpeed,
                 quietness = review.quietness,
@@ -361,7 +443,78 @@ class RemoteWisalRepository(
                 comment = review.comment?.takeIf { it.isNotBlank() },
             ),
         )
-        fetchPlace(id)
+        fetchPlace(placeId)
+    }
+
+    override suspend fun deleteReview(placeId: String, reviewId: String): Result<Place> = runApi {
+        api.deleteReview(reviewId)
+        fetchPlace(placeId)
+    }
+
+    override suspend fun pendingReviewCounts(): Map<String, Int> {
+        val owner = currentOwnerId() ?: return emptyMap()
+        return cache.pendingReviewCounts(owner)
+    }
+
+    override suspend fun flushPendingReviews(): Result<ReviewFlushSummary> =
+        reviewFlushMutex.withLock {
+            val owner = currentOwnerId()
+                ?: return@withLock Result.success(ReviewFlushSummary(sent = 0, remaining = 0))
+            val queued = cache.pendingReviews(owner)
+            var sent = 0
+            var dropped = 0
+            for (review in queued) {
+                if (currentOwnerId() != owner) break
+                if (review.ownerUserId.isBlank() || review.ownerUserId != owner) continue
+                val result = runApi {
+                    api.addReview(
+                        id = review.placeId,
+                        request = ReviewRequest(
+                            rating = review.rating,
+                            internetSpeed = review.internetSpeed,
+                            quietness = review.quietness,
+                            electricityReliability = review.electricityReliability,
+                            comment = review.comment?.takeIf { it.isNotBlank() },
+                        ),
+                    )
+                }
+                if (result.isSuccess) {
+                    cache.removePendingReview(review.id)
+                    sent++
+                    continue
+                }
+                when (StatusQueuePolicy.flushAction(result.exceptionOrNull())) {
+                    StatusFlushAction.SESSION_EXPIRED ->
+                        return@withLock Result.failure(
+                            result.exceptionOrNull() ?: SessionExpiredException(),
+                        )
+                    StatusFlushAction.KEEP_AND_STOP -> break
+                    StatusFlushAction.DROP_AND_CONTINUE -> {
+                        cache.removePendingReview(review.id)
+                        dropped++
+                    }
+                }
+            }
+            val remaining = cache.pendingReviewCounts(owner).values.sum()
+            Result.success(
+                ReviewFlushSummary(sent = sent, remaining = remaining, dropped = dropped),
+            )
+        }
+
+    override suspend fun statusHistory(id: String): Result<List<StatusHistoryEntry>> = runApi {
+        api.statusHistory(id).items.orEmpty().map { it.toHistoryEntry() }
+    }
+
+    override suspend fun reportPlace(placeId: String, details: String?): Result<Unit> = runApi {
+        api.submitReport(
+            ReportRequest(
+                targetType = "place",
+                targetId = placeId,
+                reasonType = "inaccurate",
+                details = details?.trim()?.takeIf { it.isNotBlank() },
+            ),
+        )
+        Unit
     }
 
     override suspend fun contributions(): Result<List<Contribution>> = runApi {
@@ -404,6 +557,11 @@ class RemoteWisalRepository(
         throw error
     } catch (error: Exception) {
         Result.failure(error.asApiException())
+    }
+
+    private companion object {
+        const val DEFAULT_GAZA_LAT = 31.50
+        const val DEFAULT_GAZA_LNG = 34.45
     }
 
     private fun Throwable.asApiException(): ApiException = when (this) {

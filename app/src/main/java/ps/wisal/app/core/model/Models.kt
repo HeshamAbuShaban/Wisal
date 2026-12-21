@@ -107,6 +107,7 @@ data class Place(
     val rating: Rating = Rating(),
     val primaryPhoto: String? = null,
     val isFavorite: Boolean = false,
+    val isUnavailable: Boolean = false,
     val disclaimer: String? = null,
 ) {
     val hasCoordinates: Boolean
@@ -131,12 +132,31 @@ data class Place(
 data class Review(
     val id: String,
     val authorName: String,
+    val authorId: String? = null,
     val rating: Int,
     val comment: String? = null,
     val createdAt: Instant? = null,
     val internetSpeed: Int? = null,
     val quietness: Int? = null,
     val electricityReliability: Int? = null,
+)
+
+/**
+ * One entry of a place's public status history as returned by
+ * `GET places/{id}/status-reports`. [isConfirmation] marks a one-tap
+ * confirmation of the previous status; [isExpired] marks a report whose
+ * validity window has passed.
+ */
+data class StatusHistoryEntry(
+    val id: String,
+    val electricity: StatusValue = StatusValue.UNKNOWN,
+    val internet: StatusValue = StatusValue.UNKNOWN,
+    val availableSeats: Int? = null,
+    val note: String? = null,
+    val reportedAt: Instant? = null,
+    val isConfirmation: Boolean = false,
+    val isExpired: Boolean = false,
+    val reporterName: String? = null,
 )
 
 data class UserStats(
@@ -219,6 +239,23 @@ data class PlaceDraft(
     val services: Services = Services(),
     val latitude: Double? = null,
     val longitude: Double? = null,
+)
+
+/**
+ * A review a user wrote that could not be sent because the network was
+ * unavailable. Owner-scoped like the status queue: it is only sent while the
+ * account that wrote it is signed in.
+ */
+data class PendingReview(
+    val id: Long = 0,
+    val ownerUserId: String,
+    val placeId: String,
+    val rating: Int,
+    val internetSpeed: Int,
+    val quietness: Int,
+    val electricityReliability: Int,
+    val comment: String?,
+    val createdAtMillis: Long,
 )
 
 data class PlaceFilters(

@@ -7,7 +7,9 @@ import ps.wisal.app.core.model.LiveStatus
 import ps.wisal.app.core.model.Place
 import ps.wisal.app.core.model.PlaceCategory
 import ps.wisal.app.core.model.Rating
+import ps.wisal.app.core.model.Review
 import ps.wisal.app.core.model.Services
+import ps.wisal.app.core.model.PendingReview
 import ps.wisal.app.core.model.PendingStatusReport
 import ps.wisal.app.core.model.StatusValue
 
@@ -45,6 +47,7 @@ fun Place.toEntity(origin: String, cachedAt: Instant = Instant.now()): PlaceEnti
     primaryPhoto = primaryPhoto,
     disclaimer = disclaimer,
     isFavorite = isFavorite,
+    isUnavailable = isUnavailable,
     cachedAtMillis = cachedAt.toEpochMilli(),
     origin = origin,
 )
@@ -78,6 +81,33 @@ fun PlaceEntity.toPlace(): Place = Place(
     primaryPhoto = primaryPhoto,
     disclaimer = disclaimer,
     isFavorite = isFavorite,
+    isUnavailable = isUnavailable,
+)
+
+fun Review.toEntity(placeId: String, origin: String): ReviewEntity = ReviewEntity(
+    id = id,
+    placeId = placeId,
+    authorName = authorName,
+    authorId = authorId,
+    rating = rating,
+    comment = comment,
+    createdAtMillis = createdAt?.toEpochMilli(),
+    internetSpeed = internetSpeed,
+    quietness = quietness,
+    electricityReliability = electricityReliability,
+    origin = origin,
+)
+
+fun ReviewEntity.toReview(): Review = Review(
+    id = id,
+    authorName = authorName,
+    authorId = authorId,
+    rating = rating,
+    comment = comment,
+    createdAt = createdAtMillis?.let { runCatching { Instant.ofEpochMilli(it) }.getOrNull() },
+    internetSpeed = internetSpeed,
+    quietness = quietness,
+    electricityReliability = electricityReliability,
 )
 
 fun PendingStatusReportEntity.toDomain(): PendingStatusReport = PendingStatusReport(
@@ -99,6 +129,30 @@ fun PendingStatusReport.toEntity(): PendingStatusReportEntity = PendingStatusRep
     internet = internet.apiValue,
     seats = seats,
     note = note,
+    createdAt = createdAtMillis,
+)
+
+fun PendingReviewEntity.toDomain(): PendingReview = PendingReview(
+    id = id,
+    ownerUserId = ownerUserId,
+    placeId = placeId,
+    rating = rating,
+    internetSpeed = internetSpeed,
+    quietness = quietness,
+    electricityReliability = electricityReliability,
+    comment = comment,
+    createdAtMillis = createdAt,
+)
+
+fun PendingReview.toEntity(): PendingReviewEntity = PendingReviewEntity(
+    id = id,
+    ownerUserId = ownerUserId,
+    placeId = placeId,
+    rating = rating,
+    internetSpeed = internetSpeed,
+    quietness = quietness,
+    electricityReliability = electricityReliability,
+    comment = comment,
     createdAt = createdAtMillis,
 )
 
