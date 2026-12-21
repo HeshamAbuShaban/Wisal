@@ -1,21 +1,32 @@
 package ps.wisal.app.ui.screens
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -70,6 +81,7 @@ fun MapScreen(
     state: WisalUiState,
     onOpenPlace: (String) -> Unit,
 ) {
+    val context = LocalContext.current
     val places = state.places.filter { it.hasCoordinates }
     var selectedId by remember { mutableStateOf<String?>(null) }
     var mapFailed by remember { mutableStateOf(false) }
@@ -163,17 +175,48 @@ fun MapScreen(
                 onClick = { onOpenPlace(selected.id) },
                 modifier = Modifier.padding(horizontal = Spacing.screenHorizontal),
             )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Spacing.screenHorizontal, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Button(
+                    onClick = { onOpenPlace(selected.id) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(44.dp),
+                    shape = RoundedCornerShape(14.dp),
+                ) {
+                    Text("التفاصيل")
+                }
+                OutlinedButton(
+                    onClick = { openDirections(context, selected) },
+                    enabled = selected.hasCoordinates,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(44.dp),
+                    shape = RoundedCornerShape(14.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.LocationOn,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(Modifier.width(5.dp))
+                    Text("الاتجاهات")
+                }
+            }
             Text(
-                text = "آخر تحديث ${relativeTimeAr(selected.liveStatus.reportedAt)} · اضغط البطاقة للتفاصيل",
+                text = "آخر تحديث ${relativeTimeAr(selected.liveStatus.reportedAt)} · الحالة مجتمعية وقد تتغير",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(
                     start = Spacing.screenHorizontal + 4.dp,
                     end = Spacing.screenHorizontal + 4.dp,
-                    top = 4.dp,
+                    bottom = 8.dp,
                 ),
             )
-            Spacer(Modifier.height(8.dp))
         } else {
             Text(
                 text = "اضغط على علامة في الخريطة لعرض بطاقة المكان.",
@@ -188,6 +231,23 @@ fun MapScreen(
             )
         }
     }
+}
+
+private fun openDirections(context: Context, place: Place) {
+    val lat = place.latitude ?: return
+    val lng = place.longitude ?: return
+    val label = Uri.encode(place.name)
+    val geoIntent = Intent(
+        Intent.ACTION_VIEW,
+        Uri.parse("geo:$lat,$lng?q=$lat,$lng($label)"),
+    )
+    if (runCatching { context.startActivity(geoIntent) }.isSuccess) return
+    // No maps app installed: fall back to OpenStreetMap in the browser (no API key).
+    val webIntent = Intent(
+        Intent.ACTION_VIEW,
+        Uri.parse("https://www.openstreetmap.org/?mlat=$lat&mlon=$lng#map=17/$lat/$lng"),
+    )
+    runCatching { context.startActivity(webIntent) }
 }
 
 @Composable

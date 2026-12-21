@@ -229,12 +229,23 @@ fun WisalTheme(
 }
 
 @Composable
+fun statusToneColor(tone: StatusTone): Color {
+    val dark = isSystemInDarkTheme()
+    return when (tone) {
+        StatusTone.GREEN -> if (dark) Color(0xFF7ED9AB) else Color(0xFF1E7A4B)
+        StatusTone.BLUE -> if (dark) Color(0xFF8FC9F2) else Color(0xFF1F5F8B)
+        StatusTone.AMBER -> if (dark) Color(0xFFF0C27A) else Color(0xFF8A560D)
+        StatusTone.RED -> if (dark) Color(0xFFF3A49C) else Color(0xFFB23A30)
+        StatusTone.NEUTRAL -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+}
+
+@Composable
 fun statusColor(value: StatusValue, stale: Boolean = false): Color {
     if (stale) return MaterialTheme.colorScheme.onSurfaceVariant
-    val dark = isSystemInDarkTheme()
     return when (value) {
-        StatusValue.AVAILABLE -> if (dark) Color(0xFF8AD6B4) else Color(0xFF2E7D5B)
-        StatusValue.UNAVAILABLE -> if (dark) Color(0xFFF0A39A) else Color(0xFFB3453A)
-        StatusValue.UNKNOWN -> if (dark) Color(0xFFE8C27A) else Color(0xFF8A5F18)
+        StatusValue.AVAILABLE -> statusToneColor(StatusTone.GREEN)
+        StatusValue.UNAVAILABLE -> statusToneColor(StatusTone.RED)
+        StatusValue.UNKNOWN -> statusToneColor(StatusTone.AMBER)
     }
 }

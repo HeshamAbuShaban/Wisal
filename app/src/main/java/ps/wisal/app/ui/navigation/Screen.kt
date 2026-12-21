@@ -37,7 +37,7 @@ sealed interface Screen {
 }
 
 enum class MainTab(val label: String) {
-    HOME("الرئيسية"),
+    HOME("الأماكن"),
     MAP("الخريطة"),
     FAVORITES("المفضلة"),
     PROFILE("حسابي"),

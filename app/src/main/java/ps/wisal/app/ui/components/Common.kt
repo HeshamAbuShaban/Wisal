@@ -63,7 +63,12 @@ import ps.wisal.app.core.model.StatusValue
 import ps.wisal.app.core.util.ratingCountText
 import ps.wisal.app.core.util.seatsText
 import ps.wisal.app.ui.theme.Spacing
+import ps.wisal.app.ui.theme.StatusTone
+import ps.wisal.app.ui.theme.seatsTone
+import ps.wisal.app.ui.theme.serviceStatusValueLabel
 import ps.wisal.app.ui.theme.statusColor
+import ps.wisal.app.ui.theme.statusToneColor
+import ps.wisal.app.ui.theme.statusToneFor
 
 @Composable
 fun PaperBackground(
@@ -209,28 +214,38 @@ fun StatusPill(
     value: StatusValue,
     modifier: Modifier = Modifier,
     stale: Boolean = false,
+    service: Service? = null,
+    tone: StatusTone? = null,
 ) {
-    val color = statusColor(value, stale)
+    val color = statusToneColor(tone ?: statusToneFor(service, value, stale))
     Surface(
         modifier = modifier,
         shape = CircleShape,
-        color = color.copy(alpha = 0.10f),
+        color = color.copy(alpha = 0.11f),
         border = androidx.compose.foundation.BorderStroke(
             width = 1.dp,
-            color = color.copy(alpha = 0.22f),
+            color = color.copy(alpha = 0.28f),
         ),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(6.dp)
-                    .clip(CircleShape)
-                    .background(color),
-            )
-            Spacer(Modifier.width(6.dp))
+            if (service != null) {
+                ServiceIcon(
+                    service = service,
+                    tint = color,
+                    modifier = Modifier.size(13.dp),
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(6.dp)
+                        .clip(CircleShape)
+                        .background(color),
+                )
+            }
+            Spacer(Modifier.width(5.dp))
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
@@ -286,14 +301,14 @@ fun ServiceStatusTile(
     modifier: Modifier = Modifier,
     stale: Boolean = false,
 ) {
-    val color = statusColor(value, stale)
+    val color = statusToneColor(statusToneFor(service, value, stale))
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
-        color = color.copy(alpha = 0.07f),
+        color = color.copy(alpha = 0.09f),
         border = androidx.compose.foundation.BorderStroke(
             width = 1.dp,
-            color = color.copy(alpha = 0.16f),
+            color = color.copy(alpha = 0.24f),
         ),
     ) {
         Column(
@@ -311,7 +326,7 @@ fun ServiceStatusTile(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                text = if (stale) "قديم" else value.label,
+                text = if (stale) "قديم" else serviceStatusValueLabel(service, value),
                 style = MaterialTheme.typography.labelLarge,
                 color = color,
                 fontWeight = FontWeight.SemiBold,
@@ -326,18 +341,14 @@ fun SeatsTile(
     modifier: Modifier = Modifier,
     stale: Boolean = false,
 ) {
-    val color = if (stale) {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    } else {
-        MaterialTheme.colorScheme.tertiary
-    }
+    val color = statusToneColor(seatsTone(seats, stale))
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
-        color = color.copy(alpha = 0.07f),
+        color = color.copy(alpha = 0.09f),
         border = androidx.compose.foundation.BorderStroke(
             width = 1.dp,
-            color = color.copy(alpha = 0.16f),
+            color = color.copy(alpha = 0.24f),
         ),
     ) {
         Column(

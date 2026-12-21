@@ -3,7 +3,7 @@
     <string name="app_name">وِصال</string>
     <string name="app_tagline">دليلك إلى مساحات العمل والخدمات في غزة</string>
 
-    <string name="nav_home">الرئيسية</string>
+    <string name="nav_home">الأماكن</string>
     <string name="nav_map">الخريطة</string>
     <string name="nav_favorites">المفضلة</string>
     <string name="nav_profile">حسابي</string>

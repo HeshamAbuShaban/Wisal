@@ -2,6 +2,8 @@ package ps.wisal.app.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,10 +23,12 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Info
@@ -34,8 +38,6 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -54,15 +56,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ps.wisal.app.core.model.Place
+import ps.wisal.app.core.model.REVIEW_COMMENT_MAX_LENGTH
+import ps.wisal.app.core.model.REVIEW_SUGGESTIONS
 import ps.wisal.app.core.model.Review
 import ps.wisal.app.core.model.ReviewDraft
+import ps.wisal.app.core.model.STATUS_NOTE_MAX_LENGTH
 import ps.wisal.app.core.model.Service
 import ps.wisal.app.core.model.StatusValue
+import ps.wisal.app.core.model.toggleReviewSuggestion
 import ps.wisal.app.core.util.confirmationText
 import ps.wisal.app.core.util.relativeTimeAr
 import ps.wisal.app.core.util.ratingCountText
@@ -79,11 +84,15 @@ import ps.wisal.app.ui.components.RatingStars
 import ps.wisal.app.ui.components.RatingSummary
 import ps.wisal.app.ui.components.ScreenHeader
 import ps.wisal.app.ui.components.SeatsTile
+import ps.wisal.app.ui.components.ServiceIcon
 import ps.wisal.app.ui.components.ServiceStatusTile
 import ps.wisal.app.ui.components.StatusPill
 import ps.wisal.app.ui.components.WisalDivider
 import ps.wisal.app.ui.theme.Spacing
-import ps.wisal.app.ui.theme.statusColor
+import ps.wisal.app.ui.theme.StatusTone
+import ps.wisal.app.ui.theme.serviceStatusValueLabel
+import ps.wisal.app.ui.theme.statusToneColor
+import ps.wisal.app.ui.theme.statusToneFor
 
 @Composable
 fun DetailScreen(
@@ -158,6 +167,7 @@ fun DetailScreen(
 
                 if (showReviewSheet) {
                     ReviewSheet(
+                        place = place,
                         submitting = state.submitting,
                         onDismiss = { showReviewSheet = false },
                         onSubmit = { review ->
@@ -317,7 +327,7 @@ private fun DetailContent(
         item {
             Column(modifier = Modifier.padding(horizontal = Spacing.screenHorizontal)) {
                 Text(
-                    text = "الخدمات",
+                    text = "الخدمات المتوفرة",
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
@@ -440,7 +450,7 @@ private fun LiveStatusCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "الحالة الآن",
+                        text = "الحالة الحالية (تحديث مجتمعي)",
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Text(
@@ -465,17 +475,11 @@ private fun LiveStatusCard(
                     Spacer(Modifier.width(6.dp))
                 }
                 if (stale) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.errorContainer,
-                    ) {
-                        Text(
-                            text = "تحتاج تحديثاً",
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onErrorContainer,
-                        )
-                    }
+                    StatusPill(
+                        label = "تحتاج تحديثاً",
+                        value = StatusValue.UNKNOWN,
+                        tone = StatusTone.AMBER,
+                    )
                 }
             }
 
@@ -517,7 +521,7 @@ private fun LiveStatusCard(
                     imageVector = Icons.Filled.CheckCircle,
                     contentDescription = null,
                     modifier = Modifier.size(15.dp),
-                    tint = statusColor(StatusValue.AVAILABLE, stale = false).copy(alpha = 0.7f),
+                    tint = statusToneColor(StatusTone.GREEN).copy(alpha = 0.75f),
                 )
                 Spacer(Modifier.width(5.dp))
                 Text(
@@ -529,41 +533,49 @@ private fun LiveStatusCard(
                 StatusPill(
                     label = if (stale) "بيانات قديمة" else "بيانات حديثة",
                     value = if (stale) StatusValue.UNKNOWN else StatusValue.AVAILABLE,
-                    stale = false,
+                    tone = if (stale) StatusTone.AMBER else StatusTone.GREEN,
                 )
             }
 
             Spacer(Modifier.height(14.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
-                    onClick = onConfirmStatus,
-                    enabled = !submitting,
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(14.dp),
-                ) {
-                    if (submitting) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.onPrimary,
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.Filled.Check,
-                            contentDescription = null,
-                            modifier = Modifier.size(17.dp),
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text("أؤكد الحالة")
-                    }
-                }
-                OutlinedButton(
-                    onClick = onOpenStatusSheet,
-                    enabled = !submitting,
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(14.dp),
-                ) {
-                    Text("حدّث الحالة")
+            Button(
+                onClick = onOpenStatusSheet,
+                enabled = !submitting,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+                shape = RoundedCornerShape(14.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Edit,
+                    contentDescription = null,
+                    modifier = Modifier.size(17.dp),
+                )
+                Spacer(Modifier.width(6.dp))
+                Text("الإبلاغ عن الحالة")
+            }
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(
+                onClick = onConfirmStatus,
+                enabled = !submitting,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(46.dp),
+                shape = RoundedCornerShape(14.dp),
+            ) {
+                if (submitting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Filled.Check,
+                        contentDescription = null,
+                        modifier = Modifier.size(17.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text("أؤكد أن الحالة كما هي")
                 }
             }
         }
@@ -572,45 +584,62 @@ private fun LiveStatusCard(
 
 @Composable
 private fun ServiceChip(service: Service, available: Boolean) {
-    val container = if (available) {
-        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
-    } else {
-        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-    }
-    val content = if (available) {
-        MaterialTheme.colorScheme.onPrimaryContainer
+    val color = if (available) {
+        statusToneColor(statusToneFor(service, StatusValue.AVAILABLE))
     } else {
         MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
     }
     Surface(
         shape = CircleShape,
-        color = container,
+        color = if (available) color.copy(alpha = 0.11f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (available) color.copy(alpha = 0.26f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+        ),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                imageVector = if (available) Icons.Filled.Check else Icons.Filled.Info,
-                contentDescription = null,
+            ServiceIcon(
+                service = service,
+                tint = color,
                 modifier = Modifier.size(14.dp),
-                tint = content,
             )
             Spacer(Modifier.width(5.dp))
             Text(
-                text = service.label,
+                text = if (available) service.label else "${service.label} · غير متوفر",
                 style = MaterialTheme.typography.labelMedium,
-                color = content,
+                color = color,
             )
         }
     }
 }
 
+private data class ReviewScoreTagData(
+    val label: String,
+    val score: Int,
+    val tone: StatusTone,
+    val service: Service?,
+)
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ReviewCard(
     review: Review,
     modifier: Modifier = Modifier,
 ) {
+    val scoreTags = listOfNotNull(
+        review.internetSpeed?.let {
+            ReviewScoreTagData("إنترنت", it, StatusTone.BLUE, Service.INTERNET)
+        },
+        review.electricityReliability?.let {
+            ReviewScoreTagData("كهرباء", it, StatusTone.AMBER, Service.ELECTRICITY)
+        },
+        review.quietness?.let {
+            ReviewScoreTagData("هدوء", it, StatusTone.GREEN, null)
+        },
+    )
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
@@ -656,9 +685,61 @@ private fun ReviewCard(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
             }
+            if (scoreTags.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    scoreTags.forEach { tag ->
+                        ReviewScoreTag(tag)
+                    }
+                }
+            }
         }
     }
 }
+
+@Composable
+private fun ReviewScoreTag(tag: ReviewScoreTagData) {
+    val color = statusToneColor(tag.tone)
+    Surface(
+        shape = CircleShape,
+        color = color.copy(alpha = 0.10f),
+        border = BorderStroke(1.dp, color.copy(alpha = 0.24f)),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (tag.service != null) {
+                ServiceIcon(
+                    service = tag.service,
+                    tint = color,
+                    modifier = Modifier.size(12.dp),
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Filled.Star,
+                    contentDescription = null,
+                    tint = color,
+                    modifier = Modifier.size(12.dp),
+                )
+            }
+            Spacer(Modifier.width(4.dp))
+            Text(
+                text = "${tag.label} ${tag.score}/5",
+                style = MaterialTheme.typography.labelSmall,
+                color = color,
+            )
+        }
+    }
+}
+
+private const val SEATS_PRESET_FULL = 0
+private const val SEATS_PRESET_LIMITED = 2
+private const val SEATS_PRESET_PLENTY = 8
+private const val SEATS_MAX = 99
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -672,7 +753,7 @@ private fun StatusSheet(
     var electricity by remember { mutableStateOf(place.liveStatus.electricity) }
     var internet by remember { mutableStateOf(place.liveStatus.internet) }
     var seats by remember {
-        mutableStateOf(place.liveStatus.availableSeats?.toString().orEmpty())
+        mutableStateOf(place.liveStatus.availableSeats?.coerceIn(0, SEATS_MAX))
     }
     var note by remember { mutableStateOf("") }
 
@@ -684,48 +765,138 @@ private fun StatusSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "الإبلاغ عن حالة المكان",
+                        style = MaterialTheme.typography.headlineSmall,
+                    )
+                    Text(
+                        text = "${place.name} · ${place.category.label}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = "إغلاق",
+                    )
+                }
+            }
             Text(
-                text = "تحديث حالة المكان",
-                style = MaterialTheme.typography.headlineSmall,
-            )
-            Text(
-                text = "شارك ما تراه الآن. سينشر التحديث بعد المراجعة أو فوراً حسب إعدادات المنصة.",
+                text = "شارك ما تراه الآن. الحالة مجتمعية وقد تتغير، وتحديثك يساعد غيرك قبل التوجه.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
-            StatusSelector(
+            StatusChoiceSelector(
                 title = "الكهرباء",
+                service = Service.ELECTRICITY,
                 selected = electricity,
                 onSelect = { electricity = it },
             )
-            StatusSelector(
+            StatusChoiceSelector(
                 title = "الإنترنت",
+                service = Service.INTERNET,
                 selected = internet,
                 onSelect = { internet = it },
             )
 
-            OutlinedTextField(
-                value = seats,
-                onValueChange = { value -> seats = value.filter(Char::isDigit).take(3) },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("عدد المقاعد المتاحة (اختياري)") },
-                supportingText = { seatsText(seats.toIntOrNull()) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "المقاعد المتاحة (اختياري)",
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 10.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        OutlinedButton(
+                            onClick = { seats = ((seats ?: 1) - 1).coerceAtLeast(0) },
+                            enabled = seats != null && seats!! > 0,
+                            modifier = Modifier.size(44.dp),
+                            shape = CircleShape,
+                            contentPadding = PaddingValues(0.dp),
+                        ) {
+                            Text("−", style = MaterialTheme.typography.titleLarge)
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            val seatCount = seats
+                            Text(
+                                text = when (seatCount) {
+                                    null -> "غير محدد"
+                                    else -> seatsText(seatCount)
+                                },
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            Text(
+                                text = when (seatCount) {
+                                    null -> "اضغط + لإضافة عدد"
+                                    in 0..0 -> "ممتلئ"
+                                    in 1..3 -> "محدود"
+                                    else -> "شاغر"
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = { seats = ((seats ?: 0) + 1).coerceAtMost(SEATS_MAX) },
+                            enabled = seats == null || seats!! < SEATS_MAX,
+                            modifier = Modifier.size(44.dp),
+                            shape = CircleShape,
+                            contentPadding = PaddingValues(0.dp),
+                        ) {
+                            Text("+", style = MaterialTheme.typography.titleLarge)
+                        }
+                    }
+                }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    SeatsPresetChip("شاغر", SEATS_PRESET_PLENTY, seats, onSelect = { seats = it })
+                    SeatsPresetChip("محدود", SEATS_PRESET_LIMITED, seats, onSelect = { seats = it })
+                    SeatsPresetChip("ممتلئ", SEATS_PRESET_FULL, seats, onSelect = { seats = it })
+                    if (seats != null) {
+                        TextButton(onClick = { seats = null }) {
+                            Text("مسح", style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                }
+            }
 
             OutlinedTextField(
                 value = note,
-                onValueChange = { note = it.take(280) },
+                onValueChange = { note = it.take(STATUS_NOTE_MAX_LENGTH) },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("ملاحظة (اختياري)") },
-                placeholder = { Text("مثلاً: الإنترنت ضعيف في الطابق الثاني") },
+                label = { Text("ملاحظة إضافية (اختياري)") },
+                placeholder = { Text("مثلاً: المولد يعمل والمقاعد قليلة") },
+                supportingText = {
+                    Text(
+                        text = "${note.length}/$STATUS_NOTE_MAX_LENGTH",
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.End,
+                    )
+                },
                 minLines = 2,
                 maxLines = 4,
                 shape = RoundedCornerShape(14.dp),
@@ -736,7 +907,7 @@ private fun StatusSheet(
                     onSubmit(
                         electricity,
                         internet,
-                        seats.toIntOrNull(),
+                        seats,
                         note.takeIf { it.isNotBlank() },
                     )
                 },
@@ -746,7 +917,21 @@ private fun StatusSheet(
                     .height(52.dp),
                 shape = RoundedCornerShape(16.dp),
             ) {
-                Text("إرسال التحديث")
+                if (submitting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.Send,
+                        contentDescription = null,
+                        modifier = Modifier.size(17.dp),
+                    )
+                    Spacer(Modifier.width(7.dp))
+                    Text("إرسال التحديث")
+                }
             }
             Text(
                 text = "لا ترسل معلومات شخصية في الملاحظة.",
@@ -759,43 +944,107 @@ private fun StatusSheet(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun StatusSelector(
+private fun SeatsPresetChip(
+    label: String,
+    preset: Int,
+    selected: Int?,
+    onSelect: (Int) -> Unit,
+) {
+    val active = selected == preset
+    Surface(
+        onClick = { onSelect(preset) },
+        shape = CircleShape,
+        color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            1.dp,
+            if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+        ),
+    ) {
+        Text(
+            text = label,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            style = MaterialTheme.typography.labelMedium,
+            color = if (active) {
+                MaterialTheme.colorScheme.onPrimary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+        )
+    }
+}
+
+@Composable
+private fun StatusChoiceSelector(
     title: String,
+    service: Service,
     selected: StatusValue,
     onSelect: (StatusValue) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-        )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(text = title, style = MaterialTheme.typography.titleSmall)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StatusValue.entries.forEach { value ->
-                FilterChip(
-                    selected = selected == value,
+                val color = statusToneColor(statusToneFor(service, value))
+                val active = selected == value
+                Surface(
                     onClick = { onSelect(value) },
-                    label = {
-                        Text(
-                            text = value.label,
-                            style = MaterialTheme.typography.labelMedium,
-                        )
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(14.dp),
+                    color = if (active) {
+                        color.copy(alpha = 0.16f)
+                    } else {
+                        MaterialTheme.colorScheme.surface
                     },
-                    shape = CircleShape,
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaterialTheme.colorScheme.primary,
-                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                    border = BorderStroke(
+                        width = if (active) 1.5.dp else 1.dp,
+                        color = if (active) {
+                            color.copy(alpha = 0.7f)
+                        } else {
+                            MaterialTheme.colorScheme.outlineVariant
+                        },
                     ),
-                )
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        ServiceIcon(
+                            service = service,
+                            tint = if (active) color else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = serviceStatusValueLabel(service, value),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (active) color else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                        )
+                        Box(
+                            modifier = Modifier.size(13.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (active) {
+                                Icon(
+                                    imageVector = Icons.Filled.Check,
+                                    contentDescription = "محدد",
+                                    tint = color,
+                                    modifier = Modifier.size(13.dp),
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun ReviewSheet(
+    place: Place,
     submitting: Boolean,
     onDismiss: () -> Unit,
     onSubmit: (ReviewDraft) -> Unit,
@@ -815,57 +1064,159 @@ private fun ReviewSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text(
-                text = "أضف تقييمك",
-                style = MaterialTheme.typography.headlineSmall,
-            )
-            Text(
-                text = "كيف كانت تجربتك في هذا المكان؟",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "إضافة التقييم",
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = "إغلاق",
+                    )
+                }
+            }
 
-            ReviewScoreRow(
-                label = "التقييم العام",
-                value = rating,
-                onChange = { rating = it },
-                emphasized = true,
-            )
-            Text(
-                text = "قيّم كل جانب على حدة:",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            ReviewScoreRow(
-                label = "سرعة الإنترنت",
-                value = internetSpeed,
-                onChange = { internetSpeed = it },
-            )
-            ReviewScoreRow(
-                label = "الهدوء",
-                value = quietness,
-                onChange = { quietness = it },
-            )
-            ReviewScoreRow(
-                label = "استقرار الكهرباء",
-                value = electricityReliability,
-                onChange = { electricityReliability = it },
-            )
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    PlaceArtwork(place = place, modifier = Modifier.size(56.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = place.name,
+                            style = MaterialTheme.typography.titleSmall,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = place.locationLabel,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        RatingSummary(
+                            average = place.rating.average,
+                            count = place.rating.count,
+                        )
+                    }
+                }
+            }
+
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    ReviewScoreRow(
+                        label = "التقييم العام للمكان",
+                        value = rating,
+                        onChange = { rating = it },
+                        emphasized = true,
+                    )
+                    WisalDivider()
+                    Text(
+                        text = "تقييم الخدمات",
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    ReviewScoreRow(
+                        label = "جودة وسرعة الإنترنت",
+                        value = internetSpeed,
+                        onChange = { internetSpeed = it },
+                    )
+                    ReviewScoreRow(
+                        label = "استقرار الكهرباء",
+                        value = electricityReliability,
+                        onChange = { electricityReliability = it },
+                    )
+                    ReviewScoreRow(
+                        label = "الهدوء وملاءمة العمل والدراسة",
+                        value = quietness,
+                        onChange = { quietness = it },
+                    )
+                }
+            }
 
             OutlinedTextField(
                 value = comment,
-                onValueChange = { comment = it.take(280) },
+                onValueChange = { comment = it.take(REVIEW_COMMENT_MAX_LENGTH) },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("تعليق (اختياري)") },
-                placeholder = { Text("ما الذي أعجبك أو لم يعجبك؟") },
+                label = { Text("ملاحظتك وتجربتك في المكان (اختياري)") },
+                placeholder = {
+                    Text("شارك تجربتك: حالة الكهرباء والإنترنت، مدى الهدوء، ونصائحك للزوار…")
+                },
+                supportingText = {
+                    Text(
+                        text = "${comment.length}/$REVIEW_COMMENT_MAX_LENGTH",
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.End,
+                    )
+                },
                 minLines = 3,
                 maxLines = 5,
                 shape = RoundedCornerShape(14.dp),
             )
+
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                REVIEW_SUGGESTIONS.forEach { suggestion ->
+                    val selected = comment.contains(suggestion)
+                    Surface(
+                        onClick = {
+                            comment = toggleReviewSuggestion(comment, suggestion)
+                        },
+                        shape = CircleShape,
+                        color = if (selected) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surface
+                        },
+                        border = BorderStroke(
+                            1.dp,
+                            if (selected) {
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                            } else {
+                                MaterialTheme.colorScheme.outlineVariant
+                            },
+                        ),
+                    ) {
+                        Text(
+                            text = suggestion,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (selected) {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
+                    }
+                }
+            }
 
             Button(
                 onClick = {
@@ -885,10 +1236,32 @@ private fun ReviewSheet(
                     .height(52.dp),
                 shape = RoundedCornerShape(16.dp),
             ) {
-                Text("نشر التقييم")
+                if (submitting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.Send,
+                        contentDescription = null,
+                        modifier = Modifier.size(17.dp),
+                    )
+                    Spacer(Modifier.width(7.dp))
+                    Text("إرسال التقييم")
+                }
             }
         }
     }
+}
+
+private fun reviewRatingWord(rating: Int): String = when (rating) {
+    1 -> "سيئ"
+    2 -> "ضعيف"
+    3 -> "مقبول"
+    4 -> "جيد جداً"
+    else -> "ممتاز"
 }
 
 @Composable
@@ -898,36 +1271,66 @@ private fun ReviewScoreRow(
     onChange: (Int) -> Unit,
     emphasized: Boolean = false,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(
-            text = label,
-            style = if (emphasized) {
-                MaterialTheme.typography.titleSmall
-            } else {
-                MaterialTheme.typography.labelLarge
-            },
-            color = MaterialTheme.colorScheme.onSurface,
-        )
+    val starColor = Color(0xFFD99A2B)
+    val emptyColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.22f)
+    if (emphasized) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Row(horizontalArrangement = Arrangement.Center) {
+                repeat(5) { index ->
+                    val score = index + 1
+                    IconButton(
+                        onClick = { onChange(score) },
+                        modifier = Modifier.size(40.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Star,
+                            contentDescription = "$label: $score من 5",
+                            modifier = Modifier.size(32.dp),
+                            tint = if (score <= value) starColor else emptyColor,
+                        )
+                    }
+                }
+            }
+            Text(
+                text = "${reviewRatingWord(value)} · $value/5",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    } else {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = if (emphasized) Arrangement.Center else Arrangement.Start,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            repeat(5) { index ->
-                val score = index + 1
-                IconButton(
-                    onClick = { onChange(score) },
-                    modifier = if (emphasized) Modifier else Modifier.size(40.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Star,
-                        contentDescription = "$label: $score من 5",
-                        modifier = Modifier.size(if (emphasized) 34.dp else 26.dp),
-                        tint = if (score <= value) {
-                            Color(0xFFD99A2B)
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f)
-                        },
-                    )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f),
+            )
+            Row {
+                repeat(5) { index ->
+                    val score = index + 1
+                    IconButton(
+                        onClick = { onChange(score) },
+                        modifier = Modifier.size(32.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Star,
+                            contentDescription = "$label: $score من 5",
+                            modifier = Modifier.size(22.dp),
+                            tint = if (score <= value) starColor else emptyColor,
+                        )
+                    }
                 }
             }
         }

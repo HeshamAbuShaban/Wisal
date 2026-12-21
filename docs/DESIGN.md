@@ -6,17 +6,33 @@
 
 Avoid: purple gradients, glassmorphism, neon glows, emoji labels, oversized marketing headlines, fake dashboards, "AI-generated" card soup.
 
-## Redesign note (2026-12-20 — pending approval)
+## Redesign note (updated 2026-12-21 — merged Home approved, Figma alignment applied)
 
-The current Compose UI has drifted toward AI slop: a large teal gradient hero with decorative arcs, translucent stat tiles nested inside the hero card, pill badges and chip rows everywhere, oversized 24–32 dp radii, and colored monogram artwork. The product needs a quieter, more honest look.
+Hisham's feedback on the 2026-12-20 paper prototype: its ordering and restraint were good, but it lost the old Home's warmth and color; the team liked the old direction while knowing it was preliminary. The merged Home candidate kept the new structure and freshness honesty while restoring the old Home's warmth; **Hisham approved it on 2026-12-21**, and its language (teal/clay/paper identity) remains the app's direction.
 
-Proposed direction (five lines, waiting for Hisham's approval):
+On the same day the useful parts of the team's Figma were borrowed into the approved direction — semantic status colors, cleaner report/review forms, map peek actions — without copying the Figma's steel-blue takeover, stock cover or out-of-scope features (OTP, owner accounts, permissions). What was borrowed:
+
+- **Semantic status tones** (`ui/theme/StatusTones.kt`, unit-tested): green = available, blue = internet, amber = electricity/seats/stale, red = unavailable, neutral = unknown; light and dark variants. Used by `StatusPill`, `ServiceStatusTile`, `SeatsTile`, the status choices and review score tags.
+- **Status pills** show the service icon instead of a bare dot when the service is known.
+- **Detail live-status card**: «الحالة الحالية (تحديث مجتمعي)» + «آخر تحديث», primary «الإبلاغ عن الحالة», secondary «أؤكد أن الحالة كما هي».
+- **Status sheet**: place subtitle, intro line, semantic three-choice selectors (each choice tinted by its tone), seats stepper (+/− with شاغر/محدود/ممتلء presets and clear), optional note with 0/100 counter, «إرسال التحديث».
+- **Review sheet**: place summary card, emphasized overall rating + three service rows with Figma labels («جودة وسرعة الإنترنت»، «استقرار الكهرباء»، «الهدوء وملاءمة العمل والدراسة»), optional comment with 0/500 counter and suggestion chips, «إرسال التقييم». Review cards show score tags (إنترنت/كهرباء/هدوء n/5).
+- **Map peek card**: «التفاصيل» + «الاتجاهات» (Android geo intent, OpenStreetMap web fallback; no keys, no new dependencies) + freshness caption.
+- **Favorites**: «الأماكن المفضلة» title and client-side category filter chips.
+- **Bottom tab**: «الرئيسية» renamed to «الأماكن» (it lists places; the tab bar has no house metaphor).
+- **Auth**: simple user registration (name, email, phone, password + optional confirmation) matching `POST auth/register`; no OTP, no owner flow.
+
+API limits: note is capped at 100 characters, review comment at 500 — both enforced client-side; the backend's own limits are undocumented in the OpenAPI file (examples only).
+
+Direction (five lines):
 
 - **Product.** A living field guide to study/work places in Gaza, built on community-reported freshness.
-- **Character.** Calm, practical, plain, readable on a phone in daylight.
-- **World.** A field notebook and map with status marks; warm neutral paper/ink surfaces; the existing teal stays the single accent.
-- **Moments.** The live-status block is the one rich element: electricity, internet, seats, last-updated time, and a fresh/stale stamp.
-- **Signature.** A small freshness stamp (dot + Arabic relative time) instead of decorative shapes.
+- **Character.** Warm, calm and practical, readable on a phone in daylight.
+- **World.** Warm paper and sand, deep sea-teal as the color anchor on the live-status hero, clay accents for favorites/demo/contribute, category-tinted artwork and tinted service pills.
+- **Moments.** The teal live-status hero is the one rich element: old human headline «قبل ما تتحرك، اعرف وين الكهرباء والإنترنت», big available count, fresh/total meter, flat electricity/internet/seats columns, with no decorative arcs or nested translucent tiles.
+- **Signature.** The freshness stamp (dot + Arabic relative time; amber hollow ring for stale) on the hero and every place card; demo data is marked in the header and named as local demo data in the hero.
+
+Merged Home anchors: old logo/greeting/`DemoBadge`, 22–24 dp cards, `PlaceArtwork` category tile, tinted `StatusPill`s, clay contribute card, shared `SearchField` (18 dp), filled-teal filter chips, shared empty/error/banner components; new ordering, compact card meta/distance row, hairline borders, freshness stamp/meter and pure `HomeSummary.kt` logic.
 
 Method: `unslop` passes in order (spacing, color, icons, copy, type, layout, details, motion), applied to Compose by hand. The brand font stays IBM Plex Sans Arabic. The sections below describe the implemented system until the redesign lands.
 

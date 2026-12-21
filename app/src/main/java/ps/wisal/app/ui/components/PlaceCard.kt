@@ -206,11 +206,13 @@ fun PlaceCard(
                         label = servicePillLabel(Service.ELECTRICITY, place.liveStatus.electricity, stale),
                         value = place.liveStatus.electricity,
                         stale = stale,
+                        service = Service.ELECTRICITY,
                     )
                     StatusPill(
                         label = servicePillLabel(Service.INTERNET, place.liveStatus.internet, stale),
                         value = place.liveStatus.internet,
                         stale = stale,
+                        service = Service.INTERNET,
                     )
                 }
                 Spacer(Modifier.height(6.dp))
@@ -279,11 +281,13 @@ fun CompactPlaceCard(
                         label = servicePillLabel(Service.ELECTRICITY, place.liveStatus.electricity, stale),
                         value = place.liveStatus.electricity,
                         stale = stale,
+                        service = Service.ELECTRICITY,
                     )
                     StatusPill(
                         label = servicePillLabel(Service.INTERNET, place.liveStatus.internet, stale),
                         value = place.liveStatus.internet,
                         stale = stale,
+                        service = Service.INTERNET,
                     )
                 }
             }
@@ -297,7 +301,7 @@ fun CompactPlaceCard(
     }
 }
 
-private fun servicePillLabel(
+fun servicePillLabel(
     service: Service,
     value: StatusValue,
     stale: Boolean,

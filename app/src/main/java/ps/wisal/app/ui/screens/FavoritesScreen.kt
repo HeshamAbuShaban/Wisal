@@ -10,12 +10,19 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import ps.wisal.app.core.model.PlaceCategory
 import ps.wisal.app.core.util.placesCountText
 import ps.wisal.app.ui.WisalUiState
+import ps.wisal.app.ui.components.CategoryFilterRow
 import ps.wisal.app.ui.components.EmptyState
 import ps.wisal.app.ui.components.PlaceCard
 import ps.wisal.app.ui.components.ScreenHeader
@@ -32,6 +39,11 @@ fun FavoritesScreen(
     onContribute: () -> Unit,
     onRefresh: () -> Unit,
 ) {
+    var selectedCategory by remember { mutableStateOf<PlaceCategory?>(null) }
+    val filteredFavorites = state.favorites.filter { place ->
+        selectedCategory == null || place.category == selectedCategory
+    }
+
     PullToRefreshBox(
         isRefreshing = state.refreshing,
         onRefresh = onRefresh,
@@ -44,7 +56,7 @@ fun FavoritesScreen(
     ) {
         item {
             ScreenHeader(
-                title = "المفضلة",
+                title = "الأماكن المفضلة",
                 subtitle = if (state.favorites.isEmpty()) {
                     "الأماكن التي حفظتها ستظهر هنا"
                 } else {
@@ -78,7 +90,7 @@ fun FavoritesScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        androidx.compose.material3.TextButton(onClick = onContribute) {
+                        TextButton(onClick = onContribute) {
                             Text("اقترح مكاناً جديداً")
                         }
                     }
@@ -86,13 +98,37 @@ fun FavoritesScreen(
             }
 
             else -> {
-                items(state.favorites, key = { it.id }) { place ->
-                    PlaceCard(
-                        place = place,
-                        onClick = { onOpenPlace(place.id) },
-                        onFavoriteClick = { onToggleFavorite(place.id) },
-                        modifier = Modifier.padding(horizontal = Spacing.screenHorizontal),
+                item {
+                    CategoryFilterRow(
+                        selected = selectedCategory,
+                        onSelect = { selectedCategory = it },
+                        modifier = Modifier.padding(top = Spacing.xxs),
                     )
+                }
+                if (filteredFavorites.isEmpty()) {
+                    item {
+                        Column(
+                            modifier = Modifier.padding(horizontal = Spacing.screenHorizontal),
+                        ) {
+                            Text(
+                                text = "لا أماكن محفوظة في هذا التصنيف.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            TextButton(onClick = { selectedCategory = null }) {
+                                Text("عرض كل المفضلة")
+                            }
+                        }
+                    }
+                } else {
+                    items(filteredFavorites, key = { it.id }) { place ->
+                        PlaceCard(
+                            place = place,
+                            onClick = { onOpenPlace(place.id) },
+                            onFavoriteClick = { onToggleFavorite(place.id) },
+                            modifier = Modifier.padding(horizontal = Spacing.screenHorizontal),
+                        )
+                    }
                 }
                 item {
                     Text(
