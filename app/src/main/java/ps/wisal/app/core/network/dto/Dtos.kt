@@ -121,6 +121,18 @@ data class PlaceDataDto(
     val place: PlaceDto? = null,
 )
 
+data class FavoriteItemDto(
+    val favoriteId: String? = null,
+    val savedAt: String? = null,
+    val isUnavailable: Boolean? = null,
+    val place: PlaceDto? = null,
+)
+
+data class FavoritesPageDto(
+    val items: List<FavoriteItemDto>? = null,
+    val pagination: PaginationDto? = null,
+)
+
 data class FavoriteDataDto(
     val placeId: String? = null,
     val isFavorite: Boolean? = null,

@@ -194,10 +194,11 @@ class RemoteWisalRepository(
     override suspend fun favorites(): Result<List<Place>> {
         val remote = runApi {
             val page = api.favorites()
+            val places = page.items.orEmpty().mapNotNull { it.place }
             favoriteIds.clear()
-            page.items.orEmpty().mapNotNullTo(favoriteIds) { it.id }
+            places.mapNotNullTo(favoriteIds) { it.id }
             favoritesLoaded = true
-            page.items.orEmpty()
+            places
                 .map { it.toDomain(isFavorite = true) }
                 .sortedBy { it.distanceMeters ?: Int.MAX_VALUE }
         }
@@ -393,7 +394,7 @@ class RemoteWisalRepository(
         if (favoritesLoaded) return
         val page = runCatching { api.favorites() }.getOrNull() ?: return
         favoriteIds.clear()
-        page.items.orEmpty().mapNotNullTo(favoriteIds) { it.id }
+        page.items.orEmpty().mapNotNull { it.place }.mapNotNullTo(favoriteIds) { it.id }
         favoritesLoaded = true
     }
 

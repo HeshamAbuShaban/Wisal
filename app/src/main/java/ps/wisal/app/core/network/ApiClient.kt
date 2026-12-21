@@ -22,6 +22,7 @@ import ps.wisal.app.core.network.dto.AuthDataDto
 import ps.wisal.app.core.network.dto.ConstantsDataDto
 import ps.wisal.app.core.network.dto.ContributionsDataDto
 import ps.wisal.app.core.network.dto.FavoriteDataDto
+import ps.wisal.app.core.network.dto.FavoritesPageDto
 import ps.wisal.app.core.network.dto.HealthDataDto
 import ps.wisal.app.core.network.dto.LoginRequest
 import ps.wisal.app.core.network.dto.LogoutDataDto
@@ -144,10 +145,10 @@ class ApiClient(
     suspend fun place(id: String): PlaceDataDto =
         publicGet("places/$id", PlaceDataDto::class.java)
 
-    suspend fun favorites(): PlacesPageDto =
+    suspend fun favorites(): FavoritesPageDto =
         authGet(
             path = "users/me/favorites",
-            type = PlacesPageDto::class.java,
+            type = FavoritesPageDto::class.java,
             query = mapOf("limit" to "50"),
         )
 
