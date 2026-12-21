@@ -12,13 +12,18 @@ Contract snapshot: `docs/source/openapi.json` (2026-12-14). The snapshot is the 
 | `GET /api/v1/meta/constants` | `200` — categories, services, liveStatusValues, 18 `gazaAreas` |
 | `GET /openapi.json` (live) | identical to `docs/source/openapi.json` — 48 operations, 1.0.0 |
 | Registration, login, profile, places, favorites, status report, review, favorite toggle | verified end-to-end on emulator API 36 on 2026-12-21 with a real account; logcat clean |
-| Confirm status | refused by the server cooldown right after a report («لقد أرسلت تحديثاً لهذا المكان مؤخراً…»); not yet verified |
-| Logout, contributions, suggest place | not yet verified end-to-end |
+| Confirm status | verified 2026-12-21 on the same emulator (after the earlier cooldown message cleared): «آخر تحديث الآن», «تأكيدان», «بيانات حديثة» |
+| Logout → login again | verified 2026-12-21 on the emulator: logout returned to Auth with «تم تسجيل الخروج.», then the test user signed in again |
+| Contributions | verified 2026-12-21: `users/me/contributions` returned 8 places and 0 status reports for the test user; all 8 were listed in «حسابي» |
+| Suggest place | verified 2026-12-21: a clearly named test suggestion («مكتبة اختبار وِصال») was accepted, the success snackbar showed, and it appeared in that account's contributions with moderation pending |
+| Offline queue flush | verified 2026-12-21 on the emulator: airplane mode → report queued («بانتظار الإرسال (1)») → airplane mode off → queue flushed automatically (server `reportedAt` updated, pending rows 0) |
 
 Earlier check on 2026-12-20: `/health` was `503 degraded` (`database: disconnected`) and `/places` was `500`.
 The app's real login screen now shows «متصل» (2026-12-21, emulator API 36).
 
-**Consequence:** the database is healthy and the core real-mode flows are verified. Do not claim real-mode verification beyond the checks recorded here.
+**Consequence:** the database is healthy and the real-mode flows listed above are verified. The test
+suggestion «مكتبة اختبار وِصال» is pending moderation on the live backend and can be rejected by an
+admin. Pagination (`nextCursor`) was not exercised on live data (7 approved places, below page size).
 
 ## Client coverage (2026-12-20)
 
@@ -183,7 +188,12 @@ The snapshot lacks schemas for several payloads, so the client assumes:
 - missing address → `"غزة"`;
 - invalid timestamp → `null`;
 - missing disclaimer → the standard community disclaimer;
-- review items may arrive with `"user": null` (seen on 2026-12-21); the author falls back to «مستخدم وِصال».
+- review items may arrive with `"user": null` (seen on 2026-12-21); the author falls back to «مستخدم وِصال»;
+- write endpoints may answer `200` with `data: null`; the client accepts that as success for writes
+  (favorite add/remove, status report, confirm, review, suggest place, logout) while reads still
+  treat a null payload as an error;
+- `GET /health` may answer `503` with a valid degraded payload (`{status:"degraded", database:"disconnected"}`);
+  the client keeps that payload and shows «وضع محدود», while a network failure shows «تعذّر الاتصال».
 
 Do not "tighten" DTOs to non-null without checking the live API.
 

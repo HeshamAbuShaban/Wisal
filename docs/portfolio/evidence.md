@@ -482,3 +482,90 @@ Rechecked 2026-12-20 00:42 local (2026-12-19 22:42 UTC), `GET https://wisal.mida
 unit tests against a fake network and an in-memory cache only. The Room migration itself has not
 been executed on a device or emulator in this environment. The demo flow (home, map, place detail,
 review sheet with four rating scales) was seen on a device on 2026-12-20.
+
+---
+
+## 2026-12-21 (UTC) — reliability fixes, real-mode completion, design rollout, migrations, smoke tests
+
+### Build + unit tests
+
+Command (repo root):
+
+```
+./gradlew testDebugUnitTest assembleDebug
+```
+
+Result: `BUILD SUCCESSFUL` (exit code 0).
+
+Test result XML (`app/build/test-results/testDebugUnitTest/`), aggregated:
+
+| Metric | Value |
+|---|---|
+| tests | 129 |
+| test files | 27 |
+| failures + errors | 0 |
+| skipped | 0 |
+
+Reliability changes covered by the 10 new tests:
+
+- `core/model/HealthTest` — healthy → «متصل», degraded database → «وضع محدود», unreachable → «تعذّر الاتصال»
+- `data/RemoteHealthTest` — a 503 health payload is kept as degraded; a network failure fails the call
+- `data/RemoteWriteNullDataTest` — favorite toggle, status report, confirm, review and suggest place accept a `data:null` success body; reads still reject it
+- `data/CacheIsolationTest` — demo rows are invisible to the real cache scope; offline real repositories never fall back to demo rows
+
+### Connected tests (instrumented)
+
+Command (repo root, emulator `api36`, Android 16):
+
+```
+./gradlew connectedDebugAndroidTest
+```
+
+Result: `BUILD SUCCESSFUL`. 5 tests, 0 failures, 0 skipped:
+`demoLoginOpenFirstPlaceAndToggleFavorite`, `demoSearchFiltersPlaces`, `demoQuickFilterAndClear`,
+`demoFirstPlaceOpensStatusSheetAndCloses`, `demoContributeRejectsEmptyName`.
+
+### APK
+
+| Item | Value |
+|---|---|
+| Path | `app/build/outputs/apk/debug/app-debug.apk` |
+| Size | 63,204,258 bytes (≈ 60.3 MiB) |
+| Variant | debug, debug signing |
+
+### Backend snapshot
+
+`GET https://wisal.midad.xyz/api/v1/health` → `200`, `status: ok`, `database: connected`
+(server timestamp `2026-12-21T20:50:28Z`).
+
+### Real-mode checks on emulator API 36 (test user account)
+
+- logout returned to Auth with «تم تسجيل الخروج.»; login again reached Home with the user's name
+- contributions: the API returned 8 places and 0 status reports for the account; the profile listed them
+- confirm status on a place with an hour-old report: «آخر تحديث الآن», «تأكيدان», «بيانات حديثة»
+- suggest place: the clearly named test suggestion «مكتبة اختبار وِصال» was accepted («تم استلام اقتراح المكان وإرساله للمراجعة.») and appeared in that account's contributions as pending moderation
+- offline detail: cached place shown with «بيانات محفوظة» and the stale-data warning
+- offline queue: airplane mode → report queued, badge «بانتظار الإرسال (1)» → airplane mode off → queue flushed automatically (pending rows 0; server reported `reportedAt 2026-12-21T21:30:41Z`, electricity/internet available)
+
+### Room migrations and cache isolation on device
+
+- Built an old APK from commit `e8efdd8` (schema v1), installed it, entered demo mode (8 places seeded), then installed the current APK over it. The app opened without a crash and the DB ended at `user_version = 4` with the `origin` columns and composite primary keys; demo rows were under `origin = demo` (8 places, 3 contributions).
+- Switching to real mode and signing in kept the demo rows and added `real|7` places; real Home showed the 7 real places. No demo rows appeared in real mode.
+- The 3 → 4 step (installed v3 DB → current APK) was also observed: `user_version = 4`, empty cache tables after the one-time clear, real data reloaded.
+
+### Design and accessibility
+
+- All `docs/screenshots/` recaptured from emulator API 36 (13 files: 01–12 plus `13-register.png`), light and dark.
+- Layout bounds check: no clickable target under 44 dp on Home, Detail, Profile, Contribute and Map.
+- 200% font scale checked on Login, Home and Detail; the Detail favorite pill was fixed so «احفظ» stays on one line.
+
+### Not done
+
+- TalkBack spoken walkthrough on a device.
+- Numeric contrast audit (only token review).
+- Live pagination (`nextCursor`): only 7 approved places, below the page size.
+- Physical-device re-run (phone was not checked this session).
+
+**Consequence:** the reliability fixes, real-mode flows, migrations, cache isolation, design rollout and
+smoke tests above are ✅ VERIFIED on emulator API 36 on 2026-12-21. TalkBack and live pagination remain
+⚠️ UNVERIFIED.

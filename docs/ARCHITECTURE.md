@@ -43,7 +43,7 @@ Single-activity, single-ViewModel, one immutable UI state. No Navigation Compose
 
 ## Data flow
 
-1. `AppContainer` owns `SessionStore`, `SettingsStore`, `ApiClient`, the `WisalDatabase` and a `RoomPlaceCache` shared by both repositories.
+1. `AppContainer` owns `SessionStore`, `SettingsStore`, `ApiClient`, the `WisalDatabase` and one `RoomPlaceCache` per origin ("demo" and "real") over the same database file, so the two modes never share rows.
 2. `WisalViewModel` picks the repository from `demoMode` on every call.
 3. Screens emit intent callbacks; the ViewModel updates `WisalUiState` and loads data.
 4. Repositories return `Result<T>`; `ApiClient` throws typed `ApiException` with Arabic messages.
@@ -52,13 +52,22 @@ Single-activity, single-ViewModel, one immutable UI state. No Navigation Compose
 ## Local cache
 
 `PlaceCache` stores the last known places, favorites, contributions and the pending status-report
-queue in Room (`wisal-cache.db`, v3). Version 2 adds only the `pending_status_reports` table through
+queue in Room (`wisal-cache.db`, v4). Version 2 adds only the `pending_status_reports` table through
 `WisalDatabase.MIGRATION_1_2`; version 3 adds `ownerUserId` to that table through
 `WisalDatabase.MIGRATION_2_3` with `ALTER TABLE ... ADD COLUMN ownerUserId TEXT NOT NULL DEFAULT ''`
 and deletes the rows that predate ownership (the queue was never released with real data, and an
-unattributed row must not be sent as whoever signs in next). Destructive fallback is not enabled, so
-existing cached places, favorites and contributions survive every upgrade. `AppContainer` registers
-both migrations on the database builder.
+unattributed row must not be sent as whoever signs in next). Version 4 scopes `places` and
+`contributions` to their origin (`demo` / `real`, composite primary key `(id, origin)`) through
+`WisalDatabase.MIGRATION_3_4`; that migration drops and recreates the two tables once because rows
+written before the mode existed cannot be attributed to the right side (the cache refills from the
+server or the demo seed; the pending-report queue and its owner are kept). Destructive fallback is
+not enabled. `AppContainer` registers all three migrations.
+
+- **Demo and real caches are separate.** Each repository gets its own `RoomPlaceCache` bound to
+  `ORIGIN_DEMO` or `ORIGIN_REAL`. Switching modes can no longer show demo places/favorites as real
+  data and the real offline fallback never serves demo rows (verified on device 2026-12-21: the
+  database held `demo|8` places + `demo|3` contributions next to `real|7` places, and real Home
+  showed the 7 real places).
 
 - **Demo mode is now cache-backed.** Demo data is seeded into the cache once per install, and writes
   (favorites, status reports, reviews, suggestions) go through the cache, so they survive process death.
@@ -252,18 +261,26 @@ Unit tests cover:
   `flushAction` separates permanent rejections from temporary failures; demo `submitStatus` never
   queues
 
-One instrumented smoke test exists: `app/src/androidTest/.../SmokeFlowTest.kt` covers launch → demo
-login → open the first place (cards carry `testTag("place-card")`) → toggle favorite and checks that
-the Arabic favorite description flips. It passed on a physical device (Android 13 / API 33) on
-2026-12-20. The demo flow and the MapLibre map were also exercised on the API 36 emulator via
-Android CLI on 2026-12-20: light and dark map styles, marker tap → place card → detail,
-airplane-mode fallback to the schematic canvas, and retry back to the map.
+Instrumented smoke tests live in `app/src/androidTest/.../SmokeFlowTest.kt` (5 tests): demo login →
+open the first place → toggle favorite; Arabic search returns a matching place; quick filter +
+clear; open the status sheet and close it; contribute rejects an empty name. All 5 passed on the
+API 36 emulator on 2026-12-21 (the first single-test version passed on a physical device
+Android 13 / API 33 on 2026-12-20). The demo flow and the MapLibre map were also exercised on the
+API 36 emulator via Android CLI on 2026-12-20: light and dark map styles, marker tap → place card
+→ detail, airplane-mode fallback to the schematic canvas, and retry back to the map.
+
+Room migrations were executed on the API 36 emulator on 2026-12-21: an old APK built from commit
+`e8efdd8` (schema v1) seeded the demo cache, the current APK was installed over it, and the DB
+ended at `user_version = 4` with the `origin` columns and composite keys present, demo rows under
+`origin = demo`, and no crash. The 3 → 4 step was also observed directly on an existing v3 install.
 
 ## Known technical debt
 
-1. Remote mode has not been exercised against a healthy database; pagination, the split review
-   payload and the status queue have only been tested against a fake OkHttp network, never against
-   the live API.
+1. Remote mode has been exercised against the healthy live database (2026-12-21, emulator API 36)
+   for login/logout, registration, places/detail, favorites, status report, confirm, review,
+   contributions, suggest place and the offline queue flush on network return. Pagination is still
+   only tested against a fake network: the live list had 7 approved places, below the page size, so
+   `nextCursor` was not exercised on live data.
 2. Demo place coordinates are approximate; map tiles need network (no offline tile download yet),
    and there is no geocoding, user-location permission or near-me sort.
 3. Manual navigation lacks deep links and saved state.
@@ -273,3 +290,10 @@ airplane-mode fallback to the schematic canvas, and retry back to the map.
    queue» action yet.
 6. MapLibre native libraries add ~41 MB across four ABIs to the debug APK (63.2 MB total); ABI
    splits/App Bundle trimming are not configured yet.
+7. Accessibility: content descriptions, touch targets (no clickable under 44 dp on Home, Detail,
+   Profile, Contribute and Map) and 200% font scale on Home/Detail/Login were checked on 2026-12-21
+   (the Detail favorite pill was fixed at 200%); a TalkBack spoken walkthrough and a numeric
+   contrast audit were not done.
+8. `isUnavailable` on favorite items is parsed but not shown in the UI; the health endpoint's
+   degraded 503 payload is now kept (`وضع محدود`) and an unreachable server shows «تعذّر الاتصال»;
+   write calls accept a `data: null` success body.

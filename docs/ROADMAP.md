@@ -36,9 +36,10 @@ Ordered by field-training value, not by technical novelty. Ship evidence first; 
 - [x] Add pagination: load more on scroll using `nextCursor`.
 - [x] Add pull-to-refresh on Home/Favorites.
 - [x] Split review sub-scores (internet speed, quietness, electricity reliability) in the UI.
-- [x] Instrumented smoke test: launch → demo login → open first place → favorite (run on device API 33 on 2026-12-20; passed).
+- [x] Instrumented smoke tests: 5 tests in `SmokeFlowTest` (favorite toggle, Arabic search, quick filter + clear, status sheet open/close, contribute empty-name validation). First single test passed on device API 33 on 2026-12-20; all 5 passed on emulator API 36 on 2026-12-21.
 - [x] Real-mode verification (2026-12-21, emulator API 36, real account): registration + auto-login, profile, places list/detail, favorites add/remove, status report, review, favorite toggle; logcat clean. Favorites response wrapper parsed correctly and covered by `RemoteFavoritesTest`.
-- [ ] Real-mode remaining: confirm status (the server refused it with its cooldown message right after a report), logout, contributions, suggest place, offline queue flush on a device; fresh screenshots of the final design.
+- [x] Real-mode remaining (2026-12-21, emulator API 36, test user account): confirm status («آخر تحديث الآن», «تأكيدان»), logout → login again, contributions (8 places, 0 status reports), suggest place (test suggestion «مكتبة اختبار وِصال» pending moderation), offline queue flush on network return (queued in airplane mode, flushed automatically, server `reportedAt` updated). Room migrations 1→2→3→4 executed on the emulator from an old v1 APK; cache isolation verified (demo and real rows in separate scopes).
+- [x] Reliability fixes (2026-12-21): demo/real cache scoping (Room v4), `data:null` write responses accepted, health 503 degraded payload kept with distinct «وضع محدود» / «تعذّر الاتصال» copy, queue flush on pull-to-refresh and when the network returns; 10 new unit tests (129 total in 27 files).
 - [ ] Baseline profile or Macrobenchmark only if time allows; not required for the course.
 
 ## Week 2 — product depth
@@ -47,13 +48,14 @@ Ordered by field-training value, not by technical novelty. Ship evidence first; 
 - [ ] Location permission + "near me" sort, with a clear privacy note and graceful denial (not started; needs separate approval).
 - [x] Account registration (`POST auth/register`) implemented and verified on the live backend (2026-12-21).
 - [ ] Team scope decision: place photo upload (`photos` / `uploads`) and alerts (only with a notification policy). Confirm before building.
-- [ ] Design overhaul (direction in `docs/DESIGN.md`, Home merged candidate awaiting Hisham's approval on 2026-12-21): old Home's teal status hero, artwork, tinted pills and clay warmth with the new ordering, freshness stamps and cleaner metrics; apply to remaining screens and recapture all `docs/screenshots/` afterwards.
+- [x] Design overhaul (direction in `docs/DESIGN.md`, Home approved 2026-12-21): old Home's teal status hero, artwork, tinted pills and clay warmth with the new ordering, freshness stamps and cleaner metrics; applied across Auth, Home, Map, Detail, Favorites, Profile, Contribute, About and the sheets; all `docs/screenshots/` recaptured (13 files, light + dark + register).
 - [ ] Image upload for place suggestions (multipart + compression + retry).
 - [ ] Nearby status alerts only if the team agrees on notification policy; otherwise leave out.
 - [x] Offline queue for status reports with explicit "will send later" state.
 - [ ] Offline queue for reviews (not implemented; reports only).
 - [ ] Moderation status polling for the user's own contributions.
-- [ ] Accessibility pass: TalkBack labels, 200% font scale, contrast.
+- [x] Accessibility pass (2026-12-21): content-description audit, no clickable target under 44 dp on Home/Detail/Profile/Contribute/Map, 200% font scale checked on Home/Detail/Login (Detail favorite pill fixed to stay one line). Contrast checked by token review, not a numeric audit.
+- [ ] TalkBack spoken walkthrough on a device (not done).
 - [ ] Arabic copy review with a native speaker (Salwa/Marah).
 
 ## Before release (not required for field training)

@@ -2,7 +2,7 @@
 
 The Android client for **Wisal**, a community platform for finding workspaces, internet, electricity and charging points in Gaza. This repository is Hisham's mobile track inside the Wisal team project and his field-training artifact. It is **not** a replacement for the Wisal web app or the admin dashboard.
 
-> **Status:** foundation / starter. The app runs end-to-end in **demo mode** with local data. The real backend is wired but currently cannot be exercised because its database is disconnected.
+> **Status:** field-training build. The app runs end-to-end in **demo mode** with local data (the default), and the real backend (`https://wisal.midad.xyz/api/v1/`, `database: connected` on 2026-12-21) is wired and verified end-to-end on an emulator on 2026-12-21: login/logout, registration, places, detail, favorites, status report, confirm, review, contributions, suggest place and the offline queue flush when the network returns.
 
 ---
 
@@ -45,18 +45,19 @@ Do not commit test accounts, tokens or `local.properties`.
 
 | Area | Demo | Real server |
 |---|---|---|
-| Login / session restore | demo guest | implemented, untestable while DB is down |
-| Place list + Arabic search + filters | yes | implemented (HTTP 500 today) |
-| Place details, live status, confirmations | yes | implemented |
-| Favorites | Room-backed | implemented |
-| Status report + review | local (Room-backed), updates aggregates | implemented |
-| Offline status queue | applies immediately in demo | implemented; real-mode check blocked by DB |
-| Suggest a place | local pending contribution | implemented |
-| Profile stats + contributions | computed locally | implemented |
+| Login / logout / session restore | demo guest | verified 2026-12-21 |
+| Account registration | — | verified 2026-12-21 |
+| Place list + Arabic search + filters | yes | verified 2026-12-21 (7 real places) |
+| Place details, live status, confirmations | yes | verified 2026-12-21 |
+| Favorites | Room-backed | verified 2026-12-21 |
+| Status report + review | local (Room-backed), updates aggregates | verified 2026-12-21 |
+| Offline status queue + flush | applies immediately in demo | verified 2026-12-21 (queued in airplane mode, flushed automatically when the network returned) |
+| Suggest a place | local pending contribution | verified 2026-12-21 |
+| Profile stats + contributions | computed locally | verified 2026-12-21 |
 | Open-source map (MapLibre + OpenFreeMap) | yes; schematic fallback offline | works with returned coordinates |
 | RTL + dark theme | yes | yes |
 
-Known gaps: location permission / near-me sort, account registration screen, push/nearby alerts, image upload, admin/moderation screens. The UI redesign is awaiting approval of the direction in `docs/DESIGN.md`. Room cache (v3), session-expiry handling, the offline status queue, pagination and pull-to-refresh are implemented. See `docs/ROADMAP.md`.
+Known gaps: location permission / near-me sort, push/nearby alerts, image upload, admin/moderation screens, review queue (reports only), `isUnavailable` on favorite items not shown yet, TalkBack spoken walkthrough not done. Room cache (v4, demo and real rows in separate scopes), session-expiry handling, the offline status queue, pagination and pull-to-refresh are implemented. The design direction in `docs/DESIGN.md` is applied and the screenshots are refreshed (13 in `docs/screenshots/`). See `docs/ROADMAP.md`.
 
 ## Stack
 
