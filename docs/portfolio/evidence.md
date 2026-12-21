@@ -465,7 +465,7 @@ left installed on the phone.
 2. Opened home, map, the first place detail, and the review sheet.
 3. The review sheet shows all four rating scales: التقييم العام، سرعة الإنترنت، الهدوء،
    استقرار الكهرباء. The review was not submitted.
-4. Screenshots saved to `/tmp/opencode/device-shots/` (outside the repo): `01-launch.png`,
+4. Screenshots saved outside the repo: `01-launch.png`,
    `02-home-demo.png`, `03-map.png`, `04-place-detail.png`, `05-review-sheet.png`.
 5. No `FATAL` crash and no Room/SQLite error in logcat for the app process.
 
