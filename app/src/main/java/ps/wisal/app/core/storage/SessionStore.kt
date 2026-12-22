@@ -25,51 +25,69 @@ interface SessionHandle : TokenStore {
 }
 
 /**
- * Small, synchronous session store. Tokens are kept in private SharedPreferences
- * for the starter. Before a production release, move them to
- * EncryptedSharedPreferences or a Keystore-backed DataStore.
+ * Small, synchronous session store. Tokens and the cached user profile are
+ * encrypted with an Android Keystore key before they are written to private
+ * SharedPreferences ([AndroidKeyStoreCipher]). Plain values from older
+ * installs are read once and re-encrypted on the next save.
  */
 class SessionStore(
     context: Context,
     private val gson: Gson = Gson(),
+    private val cipher: SecretCipher = AndroidKeyStoreCipher(),
 ) : SessionHandle {
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     override val accessToken: String?
-        get() = prefs.getString(KEY_ACCESS_TOKEN, null)
+        get() = readSecret(KEY_ACCESS_TOKEN)
 
     override val refreshToken: String?
-        get() = prefs.getString(KEY_REFRESH_TOKEN, null)
+        get() = readSecret(KEY_REFRESH_TOKEN)
 
     override val hasSession: Boolean
         get() = !accessToken.isNullOrBlank()
 
     override fun currentUser(): User? =
-        prefs.getString(KEY_USER, null)?.let { raw ->
+        readSecret(KEY_USER)?.let { raw ->
             runCatching { gson.fromJson(raw, User::class.java) }.getOrNull()
         }
 
     override fun save(user: User, accessToken: String, refreshToken: String?) {
         prefs.edit()
-            .putString(KEY_ACCESS_TOKEN, accessToken)
-            .putString(KEY_REFRESH_TOKEN, refreshToken)
-            .putString(KEY_USER, gson.toJson(user))
+            .putSecret(KEY_ACCESS_TOKEN, accessToken)
+            .putSecret(KEY_REFRESH_TOKEN, refreshToken)
+            .putSecret(KEY_USER, gson.toJson(user))
             .apply()
     }
 
     override fun saveTokens(accessToken: String, refreshToken: String?) {
         prefs.edit()
-            .putString(KEY_ACCESS_TOKEN, accessToken)
-            .putString(KEY_REFRESH_TOKEN, refreshToken)
+            .putSecret(KEY_ACCESS_TOKEN, accessToken)
+            .putSecret(KEY_REFRESH_TOKEN, refreshToken)
             .apply()
     }
 
     override fun saveUser(user: User) {
-        prefs.edit().putString(KEY_USER, gson.toJson(user)).apply()
+        prefs.edit().putSecret(KEY_USER, gson.toJson(user)).apply()
     }
 
     override fun clear() {
         prefs.edit().clear().apply()
+    }
+
+    private fun readSecret(key: String): String? {
+        val raw = prefs.getString(key, null) ?: return null
+        return cipher.decrypt(raw)
+    }
+
+    private fun android.content.SharedPreferences.Editor.putSecret(
+        key: String,
+        value: String?,
+    ): android.content.SharedPreferences.Editor {
+        if (value == null) return remove(key)
+        // If the Keystore cannot encrypt on a broken device, keep the session
+        // usable instead of failing login; the next save retries encryption.
+        val stored = runCatching { cipher.encrypt(value) }.getOrDefault(value)
+        return putString(key, stored)
     }
 
     private companion object {

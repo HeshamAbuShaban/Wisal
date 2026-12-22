@@ -28,6 +28,18 @@ val apiBaseUrl = configValue("WISAL_API_BASE_URL", "https://wisal.midad.xyz/api/
     .let { if (it.endsWith("/")) it else "$it/" }
 val demoMode = configValue("WISAL_DEMO_MODE", "true").toBooleanStrictOrNull() ?: true
 
+// Optional release signing: set these keys in local.properties or the
+// environment. When they are absent, assembleRelease still builds an unsigned
+// APK so R8 and resource shrinking can be checked without a keystore.
+val releaseStoreFile = configValue("WISAL_RELEASE_STORE_FILE", "")
+val releaseStorePassword = configValue("WISAL_RELEASE_STORE_PASSWORD", "")
+val releaseKeyAlias = configValue("WISAL_RELEASE_KEY_ALIAS", "")
+val releaseKeyPassword = configValue("WISAL_RELEASE_KEY_PASSWORD", "")
+val hasReleaseSigning = releaseStoreFile.isNotBlank() &&
+    releaseStorePassword.isNotBlank() &&
+    releaseKeyAlias.isNotBlank() &&
+    releaseKeyPassword.isNotBlank()
+
 android {
     namespace = "ps.wisal.app"
     compileSdk = 36
@@ -36,8 +48,8 @@ android {
         applicationId = "ps.wisal.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
@@ -46,13 +58,28 @@ android {
         buildConfigField("boolean", "WISAL_DEMO_MODE", demoMode.toString())
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = rootProject.file(releaseStoreFile)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 
