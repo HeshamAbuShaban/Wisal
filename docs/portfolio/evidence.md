@@ -569,3 +569,65 @@ Result: `BUILD SUCCESSFUL`. 5 tests, 0 failures, 0 skipped:
 **Consequence:** the reliability fixes, real-mode flows, migrations, cache isolation, design rollout and
 smoke tests above are ✅ VERIFIED on emulator API 36 on 2026-12-21. TalkBack and live pagination remain
 ⚠️ UNVERIFIED.
+
+---
+
+## 2026-12-22 — v1.0.0 completion round (emulator API 36, emulator time UTC+2)
+
+### Build and tests
+
+```
+./gradlew testDebugUnitTest assembleDebug
+BUILD SUCCESSFUL
+158 tests in 32 classes, 0 failures, 0 skipped
+
+./gradlew assembleRelease
+BUILD SUCCESSFUL
+app/build/outputs/apk/release/app-release-unsigned.apk   44,611,582 bytes (≈ 42.5 MiB, R8 + shrinkResources)
+
+app/build/outputs/apk/debug/app-debug.apk                57,746,654 bytes (≈ 55.1 MiB)
+
+./gradlew connectedDebugAndroidTest   (app data cleared first)
+5 tests, 0 failures, 0 errors on emulator API 36
+```
+
+### New unit test classes (2026-12-22)
+
+- `core/storage/SecretCipherTest` — AES-256-GCM round trip, legacy plaintext read, missing/corrupt key
+- `ui/theme/ContrastTest` — 36 light/dark pairs ≥ 4.5:1 (WCAG AA); `Clay` token darkened to `#A3541F`
+- `data/RemoteLivePayloadsTest` — review `author`, status-history reporter/flags, favorite `isUnavailable`, pagination cursor
+- `data/RemoteReviewQueueTest`, `data/DemoReviewTest` — offline review queue, edit/delete, 409 drop
+
+### Real-mode checks on emulator API 36 (2026-12-21/22, test user accounts)
+
+- registered a new QA account from the Register screen, auto-login, 7 live places listed
+- force-stop and relaunch: session restored; `shared_prefs/wisal_session.xml` has `access_token`, `refresh_token`, `user` all prefixed `v1:`
+- favorites: add on Home, appears in Favorites tab (response parsed with `isUnavailable`)
+- detail: «سجل تحديثات الحالة» shows reporter names and تأكيد/منتهي badges; review authors shown from `author` («Wisal QA Test», «أحمد - مطور مستقل»)
+- review: POST saved (count shown, «تقييمك/تعديل/حذف»), PATCH edit 5→4 stars («تم تحديث تقييمك.»), DELETE removed («تم حذف تقييمك.»، count restored)
+- filters: 18 areas from `meta/constants` (رفح، بيت لاهيا، …)
+- offline review queue: airplane mode → review on «مركز المعرفة - دير البلح» → snackbar «تم حفظ تقييمك وسيُرسل عند عودة الاتصال.» + «تقييم بانتظار الإرسال (1)» → airplane off → auto-send, badge clears, review shows «الآن», then deleted from the app
+- Room on device after installing over v4: `user_version = 5`, `reviews` and `pending_reviews` tables and `isUnavailable` column present, `pending_reviews = 0`
+- report-place sheet: exercised in demo mode only (no report written to production)
+
+### Live API recheck (2026-12-22)
+
+- `GET /api/v1/health` → 200 `ok`
+- `GET /api/v1/meta/constants` → 200, 18 areas
+- `GET /api/v1/places?limit=2` → 200, `hasMore=true`, `nextCursor` worked for the following page
+- `GET /api/v1/places/{id}/status-reports` → 200, `reporter`, `reportedAt`, `isConfirmation`, `isExpired`
+- `GET /api/v1/places/{id}/reviews` → 200, `author` and `ratingSummary` sub-averages
+
+### Screenshots and docs
+
+- `docs/screenshots/` refreshed on emulator API 36 (2026-12-22): 01–14, light and dark; `14-status-history.png` added; `13-register.png` now used in the portfolio.
+- `docs/portfolio/portfolio.html`, `README.md`, `START_HERE.md`, `docs/ARCHITECTURE.md`, `docs/API.md`, `docs/ROADMAP.md`, `CHANGELOG.md` updated to the 2026-12-22 state.
+
+### Not done (still unverified)
+
+- TalkBack spoken walkthrough on a device.
+- `nextCursor` pagination inside the app (only via API with `limit=2`).
+- «بيانات محفوظة» banner on a device (unit-tested only).
+- live `POST reports` on production.
+- release APK signed with Hisham's keystore.
+- physical phone `35d5637e` (API 33) not rechecked this session.

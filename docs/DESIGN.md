@@ -38,10 +38,11 @@ Method: `unslop` passes in order (spacing, color, icons, copy, type, layout, det
 
 Rollout status (2026-12-21): the approved direction is applied across Auth, Home, Map,
 Detail, Favorites, Profile, Contribute and About, including the status/review sheets. All
-`docs/screenshots/` were recaptured from emulator API 36 on 2026-12-21 (light and dark; a new
-`13-register.png` covers the registration form). Accessibility checks found no clickable target
-under 44 dp on Home, Detail, Profile, Contribute and Map, and 200% font scale holds on Home,
-Detail and Login after fixing the Detail favorite pill so «احفظ» stays one line.
+`docs/screenshots/` were recaptured from emulator API 36 on 2026-12-22 (14 files, light and dark;
+`13-register.png` covers registration and `14-status-history.png` the status-history card).
+Accessibility checks found no clickable target under 44 dp on Home, Detail, Profile, Contribute and
+Map, and 200% font scale holds on Home, Detail and Login after fixing the Detail favorite pill so
+«احفظ» stays one line. Numeric contrast is enforced by `ContrastTest` (36 pairs, WCAG AA).
 
 ## Identity
 

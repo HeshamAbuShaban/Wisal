@@ -51,8 +51,8 @@ Single-activity, single-ViewModel, one immutable UI state. No Navigation Compose
 
 ## Local cache
 
-`PlaceCache` stores the last known places, favorites, contributions and the pending status-report
-queue in Room (`wisal-cache.db`, v4). Version 2 adds only the `pending_status_reports` table through
+`PlaceCache` stores the last known places, favorites, contributions, reviews, pending reviews and the
+pending status-report queue in Room (`wisal-cache.db`, v5). Version 2 adds only the `pending_status_reports` table through
 `WisalDatabase.MIGRATION_1_2`; version 3 adds `ownerUserId` to that table through
 `WisalDatabase.MIGRATION_2_3` with `ALTER TABLE ... ADD COLUMN ownerUserId TEXT NOT NULL DEFAULT ''`
 and deletes the rows that predate ownership (the queue was never released with real data, and an
@@ -60,8 +60,11 @@ unattributed row must not be sent as whoever signs in next). Version 4 scopes `p
 `contributions` to their origin (`demo` / `real`, composite primary key `(id, origin)`) through
 `WisalDatabase.MIGRATION_3_4`; that migration drops and recreates the two tables once because rows
 written before the mode existed cannot be attributed to the right side (the cache refills from the
-server or the demo seed; the pending-report queue and its owner are kept). Destructive fallback is
-not enabled. `AppContainer` registers all three migrations.
+server or the demo seed; the pending-report queue and its owner are kept). Version 5 adds the
+`isUnavailable` column to `places`, a `reviews` table and a `pending_reviews` table through
+`WisalDatabase.MIGRATION_4_5` (verified on device 2026-12-22: v4 install upgraded over it, data kept,
+`pending_reviews = 0` after flush). Destructive fallback is not enabled. `AppContainer` registers all
+four migrations.
 
 - **Demo and real caches are separate.** Each repository gets its own `RoomPlaceCache` bound to
   `ORIGIN_DEMO` or `ORIGIN_REAL`. Switching modes can no longer show demo places/favorites as real
@@ -145,6 +148,32 @@ not enabled. `AppContainer` registers all three migrations.
   place id for the signed-in account). Detail shows a small «بانتظار الإرسال (n)» badge in the
   live-status card when that place has queued reports. `PendingStatusNotice` holds the copy.
 
+## Offline review queue
+
+- `submitReview` returns `Result<ReviewSubmitResult>`: `Sent(review)` or `Queued` (plus edit/delete
+  paths that are refused offline). A new review written without network is stored in
+  `pending_reviews` (Room v5, scoped to `ownerUserId` like status reports) and shown in Detail with a
+  «تقييم بانتظار الإرسال» badge and a count notice.
+- `flushPendingReviews()` runs on bootstrap, after login, when connectivity returns, on manual
+  retry and on pull-to-refresh, oldest first, behind a `Mutex` + single ViewModel job. A duplicate
+  review (HTTP 409) is dropped and the pass continues; 400/403/404/422 drop the row; 429/5xx or a
+  network error keep it and stop; an expired session stops and returns to Auth. After a successful
+  flush the ViewModel reloads Detail, contributions and profile.
+- Demo mode never queues: the review is applied locally at once. The policy is shared with
+  `StatusQueuePolicy` (`RemoteReviewQueueTest`, `DemoReviewTest`).
+
+## Place info: reviews, history, favorites, reports
+
+- Review author comes from `author` (fallback `user`); `Review.authorId` is kept separate from the
+  display name so the owner sees تعديل/حذف on their own review (`PATCH`/`DELETE reviews/{id}`).
+- `GET places/{id}/status-reports` feeds the Detail «سجل تحديثات الحالة» card (`StatusHistoryEntry`:
+  reporter, time, change summary, confirmation/expired badges).
+- Favorites: `Place.isUnavailable` is cached and shown as a «لم يعد متاحاً» badge on cards plus a
+  banner on the Favorites screen.
+- `POST reports` (`targetType=place`, `targetId`, `reasonType`, optional `details`) backs the report
+  sheet in Detail; the live call was not exercised on production to avoid writing a report there.
+- Areas come from `meta/constants` through `refreshAreas()` with the bundled list as fallback.
+
 ## State model
 
 `WisalUiState` holds:
@@ -180,7 +209,10 @@ not enabled. `AppContainer` registers all three migrations.
 - Envelope parsing is generic: `ApiEnvelope<T>`.
 - `parseError` extracts `error.code` / `error.message`, else falls back to Arabic status messages.
 - Timeouts: 15 s connect, 25 s read/write.
-- Tokens live in private `SharedPreferences` for the starter. **Production:** migrate to Keystore-backed storage.
+- Session tokens and the cached user are stored in private `SharedPreferences` encrypted with
+  AES-256-GCM via Android Keystore (`SecretCipher` / `AndroidKeyStoreCipher`, values prefixed `v1:` +
+  Base64). Legacy plaintext values are read as-is and re-encrypted on the next save; if the keystore
+  key is lost the ciphertext is discarded instead of crashing (`SecretCipherTest`).
 
 ## DTO → domain mapping
 
@@ -260,12 +292,20 @@ Unit tests cover:
   middle of a pass stops the rest; `StatusQueuePolicy` accepts only `NETWORK_ERROR` and
   `flushAction` separates permanent rejections from temporary failures; demo `submitStatus` never
   queues
+- live payload shapes (`RemoteLivePayloadsTest`): review `author`, status-history reporter/flags,
+  favorite `isUnavailable`, `pagination` cursor
+- offline review queue and edit/delete (`RemoteReviewQueueTest`, `DemoReviewTest`)
+- session encryption round trip, legacy plaintext read, wrong/absent key handling (`SecretCipherTest`)
+- WCAG AA contrast for 36 light/dark color pairs (`ContrastTest`)
+
+Total: 158 unit tests in 32 classes (2026-12-22).
 
 Instrumented smoke tests live in `app/src/androidTest/.../SmokeFlowTest.kt` (5 tests): demo login →
 open the first place → toggle favorite; Arabic search returns a matching place; quick filter +
 clear; open the status sheet and close it; contribute rejects an empty name. All 5 passed on the
-API 36 emulator on 2026-12-21 (the first single-test version passed on a physical device
-Android 13 / API 33 on 2026-12-20). The demo flow and the MapLibre map were also exercised on the
+API 36 emulator on 2026-12-21 and again on 2026-12-22 (clear app data before running, otherwise the
+app opens already logged in and the demo-entry step times out); the first single-test version passed
+on a physical device Android 13 / API 33 on 2026-12-20. The demo flow and the MapLibre map were also exercised on the
 API 36 emulator via Android CLI on 2026-12-20: light and dark map styles, marker tap → place card
 → detail, airplane-mode fallback to the schematic canvas, and retry back to the map.
 
@@ -273,18 +313,22 @@ Room migrations were executed on the API 36 emulator on 2026-12-21: an old APK b
 `e8efdd8` (schema v1) seeded the demo cache, the current APK was installed over it, and the DB
 ended at `user_version = 4` with the `origin` columns and composite keys present, demo rows under
 `origin = demo`, and no crash. The 3 → 4 step was also observed directly on an existing v3 install.
+The 4 → 5 migration was observed on 2026-12-22 (new tables/column present, `pending_reviews = 0`
+after the queued review flushed).
 
 ## Known technical debt
 
-1. Remote mode has been exercised against the healthy live database (2026-12-21, emulator API 36)
-   for login/logout, registration, places/detail, favorites, status report, confirm, review,
-   contributions, suggest place and the offline queue flush on network return. Pagination is still
-   only tested against a fake network: the live list had 7 approved places, below the page size, so
-   `nextCursor` was not exercised on live data.
+1. Remote mode has been exercised against the healthy live database (2026-12-21/22, emulator API 36)
+   for login/logout, registration, places/detail, favorites, status report, confirm, review
+   add/edit/delete, status history, contributions, suggest place, review queue and the offline queue
+   flushes. Pagination inside the app is still only tested against a fake network: the live list had 7
+   approved places, below the page size; `nextCursor` itself was verified through the API with
+   `limit=2` on 2026-12-22. `POST reports` was not called on production.
 2. Demo place coordinates are approximate; map tiles need network (no offline tile download yet),
    and there is no geocoding, user-location permission or near-me sort.
 3. Manual navigation lacks deep links and saved state.
-4. Only debug signing is configured; release hardening/minify is pending.
+4. Release builds use R8 minify + resource shrink and version 1.0.0/2, but produce an unsigned APK
+   until Hisham provides a keystore (`WISAL_RELEASE_STORE_*` env vars are wired).
 5. Queued status reports are scoped to their owner and never sent for another account; rows from an
    old account stay on the device until that account signs in again. There is no manual «discard
    queue» action yet.
@@ -292,8 +336,7 @@ ended at `user_version = 4` with the `origin` columns and composite keys present
    splits/App Bundle trimming are not configured yet.
 7. Accessibility: content descriptions, touch targets (no clickable under 44 dp on Home, Detail,
    Profile, Contribute and Map) and 200% font scale on Home/Detail/Login were checked on 2026-12-21
-   (the Detail favorite pill was fixed at 200%); a TalkBack spoken walkthrough and a numeric
-   contrast audit were not done.
-8. `isUnavailable` on favorite items is parsed but not shown in the UI; the health endpoint's
-   degraded 503 payload is now kept (`وضع محدود`) and an unreachable server shows «تعذّر الاتصال»;
-   write calls accept a `data: null` success body.
+   (the Detail favorite pill was fixed at 200%); numeric contrast is covered by `ContrastTest`
+   (36 pairs, WCAG AA). A TalkBack spoken walkthrough was not done.
+8. The health endpoint's degraded 503 payload is kept (`وضع محدود`) and an unreachable server shows
+   «تعذّر الاتصال»; write calls accept a `data: null` success body.

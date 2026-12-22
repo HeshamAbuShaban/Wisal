@@ -12,7 +12,7 @@ Ordered by field-training value, not by technical novelty. Ship evidence first; 
 - [x] Session and settings stores.
 - [x] Repository contract, demo repository with local mutations, remote repository.
 - [x] ViewModel + state model + custom navigation + bottom bar.
-- [x] Screens: Auth, Home, Map (schematic), Detail, Favorites, Profile, Contribute, About.
+- [x] Screens: Auth, Home, Map (MapLibre; schematic offline fallback), Detail, Favorites, Profile, Contribute, About.
 - [x] Components: cards, pills, tiles, banners, skeletons, empty states, filter sheet.
 - [x] Unit tests (models, time, mappers, demo repository).
 - [x] `assembleDebug` + `testDebugUnitTest` green.
@@ -20,12 +20,12 @@ Ordered by field-training value, not by technical novelty. Ship evidence first; 
 ## Now — evidence and honesty (next 3 days)
 
 - [x] Run the APK on an emulator (API 36); demo flow exercised end-to-end, no crashes; dark theme fixed for contrast.
-- [x] Capture screenshots at a consistent size (12 in `docs/screenshots/`, light + dark).
+- [x] Capture screenshots at a consistent size (14 in `docs/screenshots/`, light + dark; refreshed 2026-12-22, added `14-status-history.png`).
 - [x] Recheck `/health` and `/places`; recorded: 2026-12-14 degraded / HTTP 500; rechecked 2026-12-21: 200 `ok` / `database: connected` (recheck each session).
 - [x] Git initialized; starter committed.
 - [ ] Record a 60–90 second screen capture of the demo flow for the portfolio.
 - [ ] Send the written approval request to the supervisor (see `FIELD_TRAINING_CONTEXT.md`) — **highest priority; blocks the portfolio cover**.
-- [x] Build the portfolio skeleton in `docs/portfolio/` from the official structure (`portfolio.html`, 21 A4 pages, print-ready; evidence in `evidence.md`). Remaining: fill placeholders (entity, links, weekly log), render PDF.
+- [x] Build the portfolio skeleton in `docs/portfolio/` from the official structure (`portfolio.html`, 22 A4 pages, print-ready; evidence in `evidence.md`, updated to 2026-12-22 facts). Remaining: fill placeholders (entity, links, weekly log), render PDF.
 
 ## Week 1 — reliability
 
@@ -52,20 +52,23 @@ Ordered by field-training value, not by technical novelty. Ship evidence first; 
 - [ ] Image upload for place suggestions (multipart + compression + retry).
 - [ ] Nearby status alerts only if the team agrees on notification policy; otherwise leave out.
 - [x] Offline queue for status reports with explicit "will send later" state.
-- [ ] Offline queue for reviews (not implemented; reports only).
+- [x] Offline queue for reviews (Room v5 `pending_reviews`, badge «تقييم بانتظار الإرسال», auto-send on network return, 409 dropped); verified on emulator API 36 2026-12-22.
+- [x] Review author from `author`, favorite `isUnavailable` in UI, status history card, owner review edit/delete, report-place sheet (`POST reports`), areas from `meta/constants` (2026-12-22).
 - [ ] Moderation status polling for the user's own contributions.
-- [x] Accessibility pass (2026-12-21): content-description audit, no clickable target under 44 dp on Home/Detail/Profile/Contribute/Map, 200% font scale checked on Home/Detail/Login (Detail favorite pill fixed to stay one line). Contrast checked by token review, not a numeric audit.
+- [x] Accessibility pass (2026-12-21): content-description audit, no clickable target under 44 dp on Home/Detail/Profile/Contribute/Map, 200% font scale checked on Home/Detail/Login (Detail favorite pill fixed to stay one line).
+- [x] Numeric contrast audit (2026-12-22): `ContrastTest` checks 36 light/dark pairs against WCAG AA (4.5:1); `Clay` darkened to `#A3541F`.
 - [ ] TalkBack spoken walkthrough on a device (not done).
 - [ ] Arabic copy review with a native speaker (Salwa/Marah).
 
 ## Before release (not required for field training)
 
-- [ ] Move tokens to EncryptedSharedPreferences/Keystore.
-- [ ] Release signing, minify, shrink resources, baseline profile.
+- [x] Move tokens to Keystore-backed encryption (AES-256-GCM via Android Keystore, 2026-12-22).
+- [x] Release build: R8 minify + resource shrink enabled, version 1.0.0/2, unsigned `app-release-unsigned.apk` builds (2026-12-22).
+- [ ] Release signing with Hisham's keystore (env vars wired; key not provided yet) and baseline profile.
 - [ ] Crash reporting with consent and no PII.
 - [ ] Privacy policy and data-retention note.
 - [ ] CI: build + unit tests + lint on every push.
-- [ ] Versioning and changelog.
+- [x] Versioning and changelog (`CHANGELOG.md`, 2026-12-22).
 
 ## Explicitly not planned
 

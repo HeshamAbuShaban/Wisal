@@ -2,7 +2,9 @@
 
 The Android client for **Wisal**, a community platform for finding workspaces, internet, electricity and charging points in Gaza. This repository is Hisham's mobile track inside the Wisal team project and his field-training artifact. It is **not** a replacement for the Wisal web app or the admin dashboard.
 
-> **Status:** field-training build. The app runs end-to-end in **demo mode** with local data (the default), and the real backend (`https://wisal.midad.xyz/api/v1/`, `database: connected` on 2026-12-21) is wired and verified end-to-end on an emulator on 2026-12-21: login/logout, registration, places, detail, favorites, status report, confirm, review, contributions, suggest place and the offline queue flush when the network returns.
+> **Status:** version 1.0.0, field-training build. The app runs end-to-end in **demo mode** with local data (the default), and the real backend (`https://wisal.midad.xyz/api/v1/`, `database: connected` on 2026-12-22) is wired and verified end-to-end on an emulator (2026-12-21/22): login/logout, registration, places, detail, favorites, status report, confirm, review add/edit/delete, status history, place report, contributions, suggest place and the offline status and review queues.
+>
+> Verification: `./gradlew testDebugUnitTest` = 158 tests / 0 failures; `./gradlew connectedDebugAndroidTest` = 5/5 on emulator API 36; `assembleDebug` and `assembleRelease` (R8, unsigned) succeed. Session tokens are encrypted with Android Keystore (AES-256-GCM). See `CHANGELOG.md` and `START_HERE.md`.
 
 ---
 
@@ -45,19 +47,26 @@ Do not commit test accounts, tokens or `local.properties`.
 
 | Area | Demo | Real server |
 |---|---|---|
-| Login / logout / session restore | demo guest | verified 2026-12-21 |
-| Account registration | — | verified 2026-12-21 |
-| Place list + Arabic search + filters | yes | verified 2026-12-21 (7 real places) |
-| Place details, live status, confirmations | yes | verified 2026-12-21 |
-| Favorites | Room-backed | verified 2026-12-21 |
-| Status report + review | local (Room-backed), updates aggregates | verified 2026-12-21 |
-| Offline status queue + flush | applies immediately in demo | verified 2026-12-21 (queued in airplane mode, flushed automatically when the network returned) |
+| Login / logout / session restore (encrypted tokens) | demo guest | verified 2026-12-21/22 |
+| Account registration | — | verified 2026-12-21/22 |
+| Place list + Arabic search + filters (areas from `meta/constants`) | yes | verified 2026-12-22 (7 real places, 18 areas) |
+| Place details, live status, confirmations, status history | yes | verified 2026-12-22 |
+| Favorites (with «لم يعد متاحاً» notice) | Room-backed | verified 2026-12-22 |
+| Status report | local (Room-backed) | verified 2026-12-21 |
+| Review add / edit / delete | local (Room-backed), updates aggregates | verified 2026-12-22 |
+| Report inaccurate place info | demo feedback | wired to `POST reports` (live call not exercised on production) |
+| Offline status queue + flush | applies immediately in demo | verified 2026-12-21 |
+| Offline review queue + flush | applies immediately in demo | verified 2026-12-22 (airplane mode → badge → auto-send → delete) |
 | Suggest a place | local pending contribution | verified 2026-12-21 |
 | Profile stats + contributions | computed locally | verified 2026-12-21 |
 | Open-source map (MapLibre + OpenFreeMap) | yes; schematic fallback offline | works with returned coordinates |
-| RTL + dark theme | yes | yes |
+| RTL + dark theme (WCAG AA contrast test) | yes | yes |
 
-Known gaps: location permission / near-me sort, push/nearby alerts, image upload, admin/moderation screens, review queue (reports only), `isUnavailable` on favorite items not shown yet, TalkBack spoken walkthrough not done. Room cache (v4, demo and real rows in separate scopes), session-expiry handling, the offline status queue, pagination and pull-to-refresh are implemented. The design direction in `docs/DESIGN.md` is applied and the screenshots are refreshed (13 in `docs/screenshots/`). See `docs/ROADMAP.md`.
+Known gaps: location permission / near-me sort, push/nearby alerts, image/avatar upload, profile editing, admin/moderation screens, TalkBack spoken walkthrough, pagination `nextCursor` inside the app (only 7 live places; checked via API with `limit=2`), release APK signing (config ready, needs Hisham's keystore). Room cache (v5, demo and real rows in separate scopes, review + pending review tables), session-expiry handling, encrypted session, the offline status and review queues, pagination and pull-to-refresh are implemented. The design direction in `docs/DESIGN.md` is applied and the screenshots are refreshed (14 in `docs/screenshots/`). See `docs/ROADMAP.md`.
+
+## Release build
+
+`./gradlew assembleRelease` produces `app/build/outputs/apk/release/app-release-unsigned.apk` (R8 + resource shrinking). To sign it, set `WISAL_RELEASE_STORE_FILE`, `WISAL_RELEASE_STORE_PASSWORD`, `WISAL_RELEASE_KEY_ALIAS` and `WISAL_RELEASE_KEY_PASSWORD` in the environment or `local.properties`; never commit the keystore or passwords.
 
 ## Stack
 

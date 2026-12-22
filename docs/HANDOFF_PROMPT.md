@@ -1,10 +1,10 @@
 # Handoff Prompt — Mission Brief for the Next Agent
 
-> **Superseded snapshot (2026-12-20):** `START_HERE.md` is the authoritative current state.
-> The map is now a real MapLibre/OpenFreeMap map with schematic offline fallback (verified
-> 2026-12-20), and unit tests are 95 in 17 files. The dated 2026-12-15 state and priorities inside
-> the block below are kept for history; where they conflict with `START_HERE.md`, follow
-> `START_HERE.md`.
+> **Superseded snapshot (2026-12-20, updated 2026-12-22):** `START_HERE.md` is the authoritative
+> current state. The map is a real MapLibre/OpenFreeMap map with schematic offline fallback;
+> Room v5 cache, offline status and review queues, session encryption, release R8 build and
+> 158 unit tests in 32 files are done; real mode is verified (2026-12-21/22). The dated 2026-12-15
+> block below is kept for history; where it conflicts with `START_HERE.md`, follow `START_HERE.md`.
 
 Copy everything inside the block below into the new agent's session, rooted at
 `/home/oldbrain_exe/WorkingOn/Wisal`. This supersedes the older short handoff.
