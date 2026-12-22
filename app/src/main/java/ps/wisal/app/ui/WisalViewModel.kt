@@ -658,9 +658,11 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
         if (flushJob?.isActive == true) return
         flushJob = viewModelScope.launch {
             var expired = false
+            var sent = 0
             var droppedMessage: String? = null
             repository.flushPendingStatusReports()
                 .onSuccess { summary ->
+                    sent += summary.sent
                     if (summary.dropped > 0) {
                         droppedMessage = PendingStatusNotice.FLUSH_FAILED_MESSAGE
                     }
@@ -671,6 +673,7 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
             if (!expired) {
                 repository.flushPendingReviews()
                     .onSuccess { summary ->
+                        sent += summary.sent
                         if (summary.dropped > 0) {
                             droppedMessage = droppedMessage ?: PendingReviewNotice.FLUSH_FAILED_MESSAGE
                         }
@@ -682,7 +685,17 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
             if (droppedMessage != null && !expired) {
                 _ui.update { it.copy(lastMessage = droppedMessage) }
             }
-            if (!expired && _ui.value.session != null) refreshPendingCounts()
+            if (!expired && _ui.value.session != null) {
+                refreshPendingCounts()
+                // Server data changed after a queued item was accepted: refresh
+                // the open detail and the account totals so the screen agrees.
+                if (sent > 0) {
+                    val screen = _ui.value.screen
+                    if (screen is Screen.Detail) loadDetail(screen.placeId)
+                    loadContributions()
+                    loadProfile()
+                }
+            }
         }
     }
 

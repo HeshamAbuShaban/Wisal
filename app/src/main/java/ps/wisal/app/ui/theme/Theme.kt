@@ -22,7 +22,9 @@ val Sand = Color(0xFFF5F1E8)
 val Paper = Color(0xFFFFFCF5)
 val Ink = Color(0xFF17201D)
 val Teal = Color(0xFF0D5C4F)
-val Clay = Color(0xFFB5622C)
+// Darkened from #B5622C so clay text and white-on-clay controls reach WCAG AA
+// (4.5:1) on sand and paper; see ContrastTest.
+val Clay = Color(0xFFA3541F)
 val Sky = Color(0xFF2F628C)
 val Moss = Color(0xFF2F6B4F)
 val Amber = Color(0xFF9A6A1C)

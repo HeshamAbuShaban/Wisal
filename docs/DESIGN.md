@@ -59,7 +59,7 @@ Light theme:
 | Paper | `#FFFCF5` | cards/surfaces |
 | Ink | `#17201D` | text |
 | Teal | `#0D5C4F` | primary, brand, available actions |
-| Clay | `#B5622C` | secondary, favorites, warmth |
+| Clay | `#A3541F` | secondary, favorites, warmth (darkened from `#B5622C` on 2026-12-22 so text and controls reach WCAG AA) |
 | Sky | `#2F628C` | tertiary, seats/info |
 | Moss | `#2F6B4F` | available status |
 | Amber | `#9A6A1C` | unknown/stale warning |
