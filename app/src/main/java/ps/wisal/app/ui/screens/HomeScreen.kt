@@ -236,7 +236,9 @@ fun HomeScreen(
                             now = now,
                             onClick = { onOpenPlace(place.id) },
                             onFavoriteClick = { onToggleFavorite(place.id) },
-                            modifier = Modifier.padding(horizontal = Spacing.screenHorizontal),
+                            modifier = Modifier
+                                .padding(horizontal = Spacing.screenHorizontal)
+                                .animateItem(),
                         )
                     }
                 }

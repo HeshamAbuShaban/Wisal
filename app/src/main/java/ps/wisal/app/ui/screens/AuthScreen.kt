@@ -57,6 +57,8 @@ import ps.wisal.app.ui.components.DemoBadge
 import ps.wisal.app.ui.components.ErrorCard
 import ps.wisal.app.ui.components.InfoBanner
 import ps.wisal.app.ui.components.PaperBackground
+import ps.wisal.app.ui.components.softCardBorder
+import ps.wisal.app.ui.components.softCardShadow
 import ps.wisal.app.ui.theme.Spacing
 
 @Composable
@@ -240,8 +242,8 @@ private fun DemoEntryCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shadowElevation = 0.dp,
+        shadowElevation = softCardShadow(),
+        border = softCardBorder(),
     ) {
         Column(
             modifier = Modifier.padding(20.dp),
@@ -316,7 +318,8 @@ private fun LoginCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shadowElevation = softCardShadow(),
+        border = softCardBorder(),
     ) {
         Column(
             modifier = Modifier.padding(20.dp),
@@ -495,7 +498,8 @@ private fun RegisterCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shadowElevation = softCardShadow(),
+        border = softCardBorder(),
     ) {
         Column(
             modifier = Modifier.padding(20.dp),

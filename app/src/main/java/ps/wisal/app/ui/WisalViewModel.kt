@@ -59,10 +59,19 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
         application.getSystemService(ConnectivityManager::class.java)
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
-            // The connection came back: send anything queued while offline.
+            // The connection came back: show it and send anything queued while offline.
+            _ui.update { it.copy(online = true) }
             viewModelScope.launch { flushPending() }
         }
+
+        override fun onLost(network: Network) {
+            _ui.update { it.copy(online = false) }
+        }
     }
+
+    private fun isOnlineNow(): Boolean = runCatching {
+        connectivityManager?.activeNetwork != null
+    }.getOrDefault(true)
 
     init {
         bootstrap()
@@ -309,7 +318,8 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
         draftStore.save(owner, draft)
     }
 
-    private fun clearPlaceDraft() {
+    /** Removes the saved suggestion draft from the device. */
+    fun clearPlaceDraft() {
         _ui.update { it.copy(placeDraft = null) }
         val owner = _ui.value.session?.id?.takeIf { it.isNotBlank() } ?: return
         draftStore.clear(owner)
@@ -796,6 +806,7 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun refreshAll(showLoading: Boolean = false) {
+        _ui.update { it.copy(online = isOnlineNow()) }
         loadPlaces(showLoading)
         loadFavorites()
         loadContributions()

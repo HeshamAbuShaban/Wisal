@@ -90,14 +90,17 @@ IBM Plex Sans Arabic (OFL), four weights bundled: Regular, Medium, SemiBold, Bol
 
 Tokens in `Spacing`: 4/8/12/16/20/24/32/44 dp. Screen gutter 20 dp. Section gap 24 dp.
 
-Shapes: 12–18 dp for controls, 22–28 dp for cards/sheets, circles for pills and icon buttons. Before round 1 the system used 1 dp `outlineVariant` borders everywhere and almost no elevation. Round 1 (Home) moves to borderless surfaces with a soft neutral shadow in light and a 0.55-alpha hairline in dark; borders stay for input focus and selection only. The other screens keep the old border treatment until round 1 is approved and rolled out.
+Shapes: 14–16 dp for fields and controls, 20–26 dp for cards, 26–28 dp for auth cards and sheets, circles for chips and icon buttons. Before round 1 the system used 1 dp `outlineVariant` borders everywhere and almost no elevation. Round 1 moves every surface to `WisalCard` / `softCardBorder()` / `softCardShadow()`: borderless with a soft neutral 1 dp shadow in light, a 0.55-alpha hairline and no shadow in dark. Borders stay for input focus and selection only.
 
 ## Components
 
-- `PlaceCard` — artwork tile, category, name, area, two status pills, seats, rating, favorite.
-- `StatusPill` — dot + Arabic label, tinted by status.
-- `ServiceStatusTile` — icon, service name, value.
-- `SeatsTile` — seat count with Arabic plural.
+- `WisalCard` — shared soft surface (radius 20 by default, shadow in light, hairline in dark).
+- `SectionHeading` — 18 sp SemiBold section title with optional subtitle and trailing slot.
+- `PlaceCard` — Home-style card: category or «لم يعد متاحاً», freshness dot + time, header heart, flat artwork with the Wisal arc, name, area, quiet status icon + text, rating · seats · distance.
+- `StatusPill` — quiet status: small service icon or dot + colored Arabic label, no container.
+- `ServiceStatusTile` — neutral surface tile: icon, service name, colored value.
+- `SeatsTile` — seat count with Arabic plural on a neutral surface.
+- `WisalTextField` / `AreaPicker` — filled borderless field (label above, radius 14 surface) used by Contribute; matches the Home search field.
 - `RatingStars` / `RatingSummary` — star row and average/count.
 - `InfoBanner` — inline explanation/warning; used for disclaimers, server degradation, conflicts.
 - `ErrorCard` — Arabic message + retry/demo actions.
@@ -114,8 +117,8 @@ Shapes: 12–18 dp for controls, 22–28 dp for cards/sheets, circles for pills 
 3. **Map** — open-source MapLibre vector map (OpenFreeMap/OSM, light/dark styles), category-tinted markers, selected halo, place-count chip, required attribution chip, selected place card with freshness caption; schematic fallback with error banner and retry when tiles cannot load.
 4. **Detail** — artwork, title/rating, live-status panel with freshness and confirmations, services, address, reviews, disclaimers.
 5. **Favorites** — saved places, empty state with explore action.
-6. **Profile** — identity, four stats, contributions with moderation status, demo switch, about, logout.
-7. **Contribute** — name, area, category, landmark, details, services; location picker explicitly marked unavailable.
+6. **Profile** — compact header + refresh; identity card (avatar, name + demo badge, role, email, reputation); one four-column stats card; «بانتظار الإرسال» with offline banner and queued items when present; «مساهماتي» heading with a small «اقترح» button and a grouped contributions card (icon per kind, moderation status as dot + label); settings card (demo switch, «عن وِصال» row with chevron); quiet text logout.
+7. **Contribute** — header; live draft-status strip (saved on device / offline / empty) with «مسح المسودة»; info banner; filled borderless fields (name, area, category, landmark, details, services); offline banner near submit; submit button label switches to «حفظ الاقتراح» while offline.
 8. **About** — product explanation, what it does/does not do, team, version, licenses.
 
 ## RTL
@@ -124,7 +127,7 @@ The whole composition is wrapped in `LayoutDirection.Rtl` in `MainActivity`. Use
 
 ## Motion
 
-Calm and minimal: default Material transitions, Coil crossfade, bottom sheets, no looping/pulsing decoration. Avoid animation that implies live tracking.
+Calm and minimal: default Material transitions, Coil crossfade, bottom sheets, and short state transitions (200 ms fade / expand) — the draft strip and offline banner on Contribute, error cards, refreshed metric values on Profile, queued items and list items settling with `animateItem()`. No looping, pulsing or decorative motion. Avoid animation that implies live tracking.
 
 ## Copy rules
 
@@ -164,3 +167,24 @@ What changed on Home (passes in order):
 Showcase: `docs/showcase/round-1/01-home-before.png`, `01-home-after.png`, `01-home-after-dark.png` and the side-by-side `01-home-before-after.png` (emulator API 36, demo mode, 2026-12-24).
 
 Verified: `./gradlew testDebugUnitTest assembleDebug` green (164 tests) on both passes (2026-12-24); Home checked visually in light and dark on emulator API 36 after each pass. Not verified: instrumented smoke tests after this change, TalkBack, and other screens (not touched).
+
+## UI polish round 1 — rollout to all screens (2026-12-24, same branch)
+
+After Hisham accepted the Home sample and asked for a critic iteration, the same language moved to every other screen. Shared pieces: `WisalCard` (soft card), `softCardBorder()` / `softCardShadow()` (replacing 1 dp borders in light with a soft shadow, keeping a hairline in dark), quiet `StatusPill`, neutral `ServiceStatusTile` / `SeatsTile`, flat `PlaceArtwork` with the Wisal arc, `SectionHeading` (18 sp SemiBold), `WisalTextField` and borderless `AreaPicker`.
+
+Per screen:
+
+- **Profile (rebuilt).** The old 2×2 large metric tiles and bordered rows were replaced: identity card with reputation at the trailing side; one compact four-column stats card with `AnimatedContent` on value changes; pending queue section with an offline banner (only in real mode when the device has no network) and `animateItem()` rows; «مساهماتي» heading with a small primary «اقترح» button; contributions grouped in one card with kind icons (place pin, status refresh, review star) and moderation status as a colored dot + label («منشور» green, «قيد المراجعة» amber, «مرفوض» red); settings card (demo switch, «عن وِصال» as a full row with a chevron); logout as a quiet centered text action. Reputation moved from settings into the identity card.
+- **Favorites.** Refresh icon in the header; uses the rebuilt shared `PlaceCard` (borderless, flat artwork, quiet status); cards animate when a favorite is removed.
+- **Detail.** Flat arc hero artwork; favorite chip under the name removed (the header heart is the single favorite control); cards use `WisalCard`; services chips and review score tags lost their borders; «أؤكد أن الحالة كما هي» is a tonal primary-container button; primary action is 52 dp radius 16; section titles use `SectionHeading`; reviews settle with `animateItem()`.
+- **Contribute.** Filled borderless fields with labels above (also for the area picker); live draft-status strip under the header — «المسودة محفوظة على هذا الجهاز» + «مسح المسودة», or the offline line «بلا اتصال · يُرسل الاقتراح تلقائياً عند العودة»; offline banner above the submit button and the button label becomes «حفظ الاقتراح» while offline; banners and errors enter/leave with a 200 ms fade + expand.
+- **Auth / About.** Cards lose the hard border in light (soft shadow) and keep a hairline in dark. Auth layout, fields and copy stay as they were.
+- **App shell.** Snackbar restyled (radius 16, inverse surface colors).
+
+State and offline work behind this: `WisalUiState.online` + `offline` (demo mode is always online), fed by `ConnectivityManager.NetworkCallback` (`onAvailable` also flushes queues, `onLost` shows the offline state), and `WisalViewModel.clearPlaceDraft()` for «مسح المسودة».
+
+Self-critique pass before committing: the first capture showed a duplicate favorite control on Detail and a loose gap before «مساهماتي»; both were fixed (chip removed, gap reduced), then recaptured. Also found the area picker still outlined while text fields were borderless; restyled it to match.
+
+Showcase (all in `docs/showcase/round-1/`): `02-profile-before-after.png` (+ raw `02-profile-before.png`, `02-profile-after.png`, `02-profile-after-bottom.png`, `02-profile-after-dark.png`), `03-favorites-before-after.png`, `04-detail-before-after.png`, `05-contribute-draft-after.png`, `06-auth-after.png`.
+
+Verified: `./gradlew testDebugUnitTest assembleDebug` green (164 tests) on all three builds; on emulator API 36 (demo mode): Profile light + dark, Favorites, Detail, Contribute with a saved draft (draft strip and restore after relaunch), Auth — all viewed, no crash. Not verified: offline banner / pending rows in real mode (needs a real account and no network), TalkBack, instrumented tests, Map (blank in the emulator WebView/GL check, unchanged).

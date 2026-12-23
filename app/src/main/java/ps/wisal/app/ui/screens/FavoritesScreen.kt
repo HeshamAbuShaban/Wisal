@@ -7,7 +7,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -62,6 +66,15 @@ fun FavoritesScreen(
                     "الأماكن التي حفظتها ستظهر هنا"
                 } else {
                     placesCountText(state.favorites.size)
+                },
+                actions = {
+                    IconButton(onClick = onRefresh) {
+                        Icon(
+                            imageVector = Icons.Filled.Refresh,
+                            contentDescription = "تحديث المفضلة",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 },
             )
         }
@@ -136,7 +149,9 @@ fun FavoritesScreen(
                             place = place,
                             onClick = { onOpenPlace(place.id) },
                             onFavoriteClick = { onToggleFavorite(place.id) },
-                            modifier = Modifier.padding(horizontal = Spacing.screenHorizontal),
+                            modifier = Modifier
+                                .padding(horizontal = Spacing.screenHorizontal)
+                                .animateItem(),
                         )
                     }
                 }

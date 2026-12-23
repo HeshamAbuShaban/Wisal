@@ -45,6 +45,8 @@ data class WisalUiState(
     val favoritesLoading: Boolean = false,
     val profileLoading: Boolean = false,
     val submitting: Boolean = false,
+    /** Device connectivity; demo mode never needs the network. */
+    val online: Boolean = true,
     val error: String? = null,
     val health: Health? = null,
     val contributions: List<Contribution> = emptyList(),
@@ -65,4 +67,8 @@ data class WisalUiState(
 
     val activeFilterCount: Int
         get() = filters.activeCount
+
+    /** True only in real mode when the device has no network. */
+    val offline: Boolean
+        get() = !demoMode && !online
 }

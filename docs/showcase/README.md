@@ -3,12 +3,23 @@
 Before/after images for the UI polish rounds. The existing app screenshots stay in
 `docs/screenshots/` and do not change here.
 
-Each round lives in its own folder:
+## round-1 — UI polish (2026-12-24, branch `feat/ui-polish-round-1`)
 
-- `round-1/` — Home screen sample (2026-12-24, branch `feat/ui-polish-round-1`):
-  - `01-home-before.png` — Home before the round (emulator API 36, demo mode, light).
-  - `01-home-after.png` — Home after the round (same device and data, light).
-  - `01-home-after-dark.png` — Home after the round, dark theme.
-  - `01-home-before-after.png` — side-by-side comparison used for approval.
+All images: emulator API 36, demo mode, light theme unless the name says dark.
 
-The round was applied to Home only. The other screens change after approval of this sample.
+- Home sample (approved, then refined):
+  - `01-home-before.png`, `01-home-after.png`, `01-home-after-dark.png`
+  - `01-home-before-after.png` — side-by-side used for approval.
+- Profile (rebuilt):
+  - `02-profile-before.png`, `02-profile-after.png`, `02-profile-after-bottom.png`, `02-profile-after-dark.png`
+  - `02-profile-before-after.png`
+- Favorites:
+  - `03-favorites-before.png`, `03-favorites-after.png`, `03-favorites-before-after.png`
+- Detail:
+  - `04-detail-before.png`, `04-detail-after.png`, `04-detail-before-after.png`
+- Contribute and Auth (after only):
+  - `05-contribute-draft-after.png` — draft strip «المسودة محفوظة على هذا الجهاز» with the «مسح المسودة» action.
+  - `06-auth-after.png` — soft card without the hard border.
+
+Round 1 started as the Home sample and, after approval, moved to every screen
+with the same rules (see `docs/DESIGN.md`, "UI polish round 1 — rollout").

@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,12 +12,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.Icon
@@ -30,25 +32,30 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
 import ps.wisal.app.core.model.Place
 import ps.wisal.app.core.model.Service
 import ps.wisal.app.core.model.StatusValue
 import ps.wisal.app.core.util.relativeTimeAr
 import ps.wisal.app.core.util.seatsText
-import ps.wisal.app.ui.theme.Spacing
-import ps.wisal.app.ui.theme.statusColor
+import ps.wisal.app.ui.theme.StatusTone
+import ps.wisal.app.ui.theme.statusToneColor
+import ps.wisal.app.ui.theme.statusToneFor
 
+/**
+ * Flat category tile with the Wisal arc motif and the category letter. The
+ * same motif as the Home cards, so a place looks the same in every list.
+ */
 @Composable
 fun PlaceArtwork(
     place: Place,
@@ -57,49 +64,28 @@ fun PlaceArtwork(
     val tint = Color(place.category.tint)
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(
-                        tint.copy(alpha = 0.92f),
-                        tint.copy(alpha = 0.66f),
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.78f),
-                    ),
-                ),
-            ),
+            .clip(RoundedCornerShape(14.dp))
+            .background(tint),
         contentAlignment = Alignment.Center,
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            drawCircle(
-                color = Color.White.copy(alpha = 0.08f),
-                radius = size.minDimension * 0.46f,
-                center = Offset(size.width * 0.82f, size.height * 0.16f),
-            )
-            val stroke = size.minDimension * 0.055f
-            repeat(3) { index ->
-                val inset = size.minDimension * (0.16f + index * 0.13f)
-                drawArc(
-                    color = Color.White.copy(alpha = 0.10f),
-                    startAngle = 180f,
-                    sweepAngle = 180f,
-                    useCenter = false,
-                    topLeft = Offset(inset, size.height * 0.52f),
-                    size = Size(size.width - inset * 2f, size.height * 0.6f),
-                    style = Stroke(width = stroke, cap = StrokeCap.Round),
-                )
-            }
-            drawLine(
-                color = Color.White.copy(alpha = 0.10f),
-                start = Offset(0f, size.height * 0.88f),
-                end = Offset(size.width, size.height * 0.88f),
-                strokeWidth = stroke,
+            val stroke = size.minDimension * 0.12f
+            val inset = size.minDimension * 0.16f + stroke / 2f
+            drawArc(
+                color = Color.White.copy(alpha = 0.16f),
+                startAngle = 35f,
+                sweepAngle = 285f,
+                useCenter = false,
+                topLeft = Offset(inset, inset),
+                size = Size(size.width - inset * 2f, size.height - inset * 2f),
+                style = Stroke(width = stroke, cap = StrokeCap.Round),
             )
         }
         Text(
             text = place.category.shortLabel,
             style = MaterialTheme.typography.headlineMedium,
-            color = Color.White.copy(alpha = 0.92f),
-            fontWeight = FontWeight.Bold,
+            color = Color.White.copy(alpha = 0.95f),
+            fontWeight = FontWeight.SemiBold,
         )
 
         if (!place.primaryPhoto.isNullOrBlank()) {
@@ -109,7 +95,7 @@ fun PlaceArtwork(
                     .crossfade(true)
                     .build(),
                 contentDescription = place.name,
-                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -124,127 +110,159 @@ fun PlaceCard(
     modifier: Modifier = Modifier,
 ) {
     val stale = place.liveStatus.isEffectivelyStale()
+    val dark = isSystemInDarkTheme()
+    val freshnessColor = statusToneColor(if (stale) StatusTone.AMBER else StatusTone.GREEN)
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .testTag("place-card")
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.85f),
-        ),
-        shadowElevation = 0.dp,
+        shadowElevation = if (dark) 0.dp else 1.dp,
+        border = if (dark) {
+            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+        } else {
+            null
+        },
     ) {
-        Row(modifier = Modifier.padding(12.dp)) {
-            PlaceArtwork(
-                place = place,
-                modifier = Modifier.size(88.dp),
-            )
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (place.isUnavailable) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                    ) {
+                        Text(
+                            text = "لم يعد متاحاً",
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        )
+                    }
+                } else {
                     Text(
                         text = place.category.label,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
                     )
-                    if (place.isUnavailable) {
-                        Spacer(Modifier.width(6.dp))
-                        Surface(
-                            shape = androidx.compose.foundation.shape.CircleShape,
-                            color = MaterialTheme.colorScheme.secondaryContainer,
-                        ) {
-                            Text(
-                                text = "لم يعد متاحاً",
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                            )
-                        }
-                    }
-                    Spacer(Modifier.weight(1f))
-                    if (!place.distanceLabel.isNullOrBlank()) {
-                        Text(
-                            text = place.distanceLabel.orEmpty(),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Spacer(Modifier.width(4.dp))
-                    IconButton(
-                        onClick = onFavoriteClick,
-                        modifier = Modifier.size(34.dp),
-                    ) {
-                        Icon(
-                            imageVector = if (place.isFavorite) {
-                                Icons.Filled.Favorite
-                            } else {
-                                Icons.Filled.FavoriteBorder
-                            },
-                            contentDescription = if (place.isFavorite) {
-                                "إزالة من المفضلة"
-                            } else {
-                                "إضافة إلى المفضلة"
-                            },
-                            tint = if (place.isFavorite) {
-                                MaterialTheme.colorScheme.secondary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
                 }
-                Text(
-                    text = place.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                Spacer(Modifier.weight(1f))
+                Box(
+                    modifier = Modifier
+                        .size(6.dp)
+                        .clip(CircleShape)
+                        .background(freshnessColor),
                 )
+                Spacer(Modifier.width(5.dp))
                 Text(
-                    text = place.locationLabel,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = if (stale) {
+                        "آخر تحديث ${relativeTimeAr(place.liveStatus.reportedAt)}"
+                    } else {
+                        "محدّث ${relativeTimeAr(place.liveStatus.reportedAt)}"
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = muted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(Modifier.height(7.dp))
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                IconButton(
+                    onClick = onFavoriteClick,
+                    modifier = Modifier.size(36.dp),
                 ) {
-                    StatusPill(
-                        label = servicePillLabel(Service.ELECTRICITY, place.liveStatus.electricity, stale),
-                        value = place.liveStatus.electricity,
-                        stale = stale,
-                        service = Service.ELECTRICITY,
-                    )
-                    StatusPill(
-                        label = servicePillLabel(Service.INTERNET, place.liveStatus.internet, stale),
-                        value = place.liveStatus.internet,
-                        stale = stale,
-                        service = Service.INTERNET,
-                    )
-                }
-                Spacer(Modifier.height(6.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    NeutralPill(text = seatsText(place.liveStatus.availableSeats))
-                    Spacer(Modifier.width(7.dp))
-                    RatingSummary(
-                        average = place.rating.average,
-                        count = place.rating.count,
+                    Icon(
+                        imageVector = if (place.isFavorite) {
+                            Icons.Filled.Favorite
+                        } else {
+                            Icons.Filled.FavoriteBorder
+                        },
+                        contentDescription = if (place.isFavorite) {
+                            "إزالة من المفضلة"
+                        } else {
+                            "إضافة إلى المفضلة"
+                        },
+                        tint = if (place.isFavorite) {
+                            MaterialTheme.colorScheme.secondary
+                        } else {
+                            muted
+                        },
+                        modifier = Modifier.size(19.dp),
                     )
                 }
-                if (stale) {
-                    Spacer(Modifier.height(4.dp))
+            }
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PlaceArtwork(
+                    place = place,
+                    modifier = Modifier.size(84.dp),
+                )
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "آخر تحديث ${relativeTimeAr(place.liveStatus.reportedAt)}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        text = place.name,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.SemiBold,
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
+                    Text(
+                        text = place.locationLabel,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = muted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.size(6.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        ServiceStatusText(
+                            service = Service.ELECTRICITY,
+                            value = place.liveStatus.electricity,
+                            stale = stale,
+                        )
+                        ServiceStatusText(
+                            service = Service.INTERNET,
+                            value = place.liveStatus.internet,
+                            stale = stale,
+                        )
+                    }
+                    Spacer(Modifier.size(6.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RatingSummary(
+                            average = place.rating.average,
+                            count = place.rating.count,
+                        )
+                        val seats = place.liveStatus.availableSeats
+                        if (seats != null) {
+                            Text(
+                                text = "·",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = muted,
+                                modifier = Modifier.padding(horizontal = 6.dp),
+                            )
+                            Text(
+                                text = seatsText(seats),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = muted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        if (!place.distanceLabel.isNullOrBlank()) {
+                            Spacer(Modifier.weight(1f))
+                            Text(
+                                text = place.distanceLabel.orEmpty(),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = muted,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -258,23 +276,26 @@ fun CompactPlaceCard(
     modifier: Modifier = Modifier,
 ) {
     val stale = place.liveStatus.isEffectivelyStale()
+    val dark = isSystemInDarkTheme()
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant,
-        ),
+        shadowElevation = if (dark) 0.dp else 1.dp,
+        border = if (dark) {
+            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+        } else {
+            null
+        },
     ) {
         Row(
-            modifier = Modifier.padding(10.dp),
+            modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             PlaceArtwork(place = place, modifier = Modifier.size(56.dp))
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = place.name,
@@ -289,29 +310,50 @@ fun CompactPlaceCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(Modifier.height(4.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    StatusPill(
-                        label = servicePillLabel(Service.ELECTRICITY, place.liveStatus.electricity, stale),
+                Spacer(Modifier.size(4.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ServiceStatusText(
+                        service = Service.ELECTRICITY,
                         value = place.liveStatus.electricity,
                         stale = stale,
-                        service = Service.ELECTRICITY,
                     )
-                    StatusPill(
-                        label = servicePillLabel(Service.INTERNET, place.liveStatus.internet, stale),
+                    ServiceStatusText(
+                        service = Service.INTERNET,
                         value = place.liveStatus.internet,
                         stale = stale,
-                        service = Service.INTERNET,
                     )
                 }
             }
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = "عرض",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
+            Spacer(Modifier.width(6.dp))
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                modifier = Modifier.size(20.dp),
             )
         }
+    }
+}
+
+@Composable
+private fun ServiceStatusText(
+    service: Service,
+    value: StatusValue,
+    stale: Boolean,
+) {
+    val color = statusToneColor(statusToneFor(service, value, stale))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        ServiceIcon(
+            service = service,
+            tint = color,
+            modifier = Modifier.size(13.dp),
+        )
+        Spacer(Modifier.width(4.dp))
+        Text(
+            text = servicePillLabel(service, value, stale),
+            style = MaterialTheme.typography.labelSmall,
+            color = color,
+        )
     }
 }
 

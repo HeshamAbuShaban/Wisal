@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -47,6 +49,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -208,6 +211,7 @@ fun SectionHeader(
     }
 }
 
+/** Quiet status: a small icon or dot and a colored label, with no container. */
 @Composable
 fun StatusPill(
     label: String,
@@ -218,39 +222,111 @@ fun StatusPill(
     tone: StatusTone? = null,
 ) {
     val color = statusToneColor(tone ?: statusToneFor(service, value, stale))
-    Surface(
+    Row(
         modifier = modifier,
-        shape = CircleShape,
-        color = color.copy(alpha = 0.11f),
-        border = androidx.compose.foundation.BorderStroke(
-            width = 1.dp,
-            color = color.copy(alpha = 0.28f),
-        ),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (service != null) {
-                ServiceIcon(
-                    service = service,
-                    tint = color,
-                    modifier = Modifier.size(13.dp),
-                )
-            } else {
-                Box(
-                    modifier = Modifier
-                        .size(6.dp)
-                        .clip(CircleShape)
-                        .background(color),
+        if (service != null) {
+            ServiceIcon(
+                service = service,
+                tint = color,
+                modifier = Modifier.size(13.dp),
+            )
+        } else {
+            Box(
+                modifier = Modifier
+                    .size(6.dp)
+                    .clip(CircleShape)
+                    .background(color),
+            )
+        }
+        Spacer(Modifier.width(5.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = color,
+        )
+    }
+}
+
+/**
+ * Shared card surface for round 1: no border in light (a 1 dp shadow instead),
+ * a quiet hairline in dark. Keeps every card on the same radius and elevation.
+ */
+@Composable
+fun WisalCard(
+    modifier: Modifier = Modifier,
+    shape: Shape = RoundedCornerShape(20.dp),
+    color: Color = MaterialTheme.colorScheme.surface,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val dark = androidx.compose.foundation.isSystemInDarkTheme()
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = shape,
+        color = color,
+        shadowElevation = if (dark) 0.dp else 1.dp,
+        border = if (dark) {
+            androidx.compose.foundation.BorderStroke(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+            )
+        } else {
+            null
+        },
+    ) {
+        Column(modifier = Modifier.padding(contentPadding), content = content)
+    }
+}
+
+@Composable
+fun softCardShadow(): Dp = if (androidx.compose.foundation.isSystemInDarkTheme()) 0.dp else 1.dp
+
+@Composable
+fun softCardBorder(): androidx.compose.foundation.BorderStroke? =
+    if (androidx.compose.foundation.isSystemInDarkTheme()) {
+        androidx.compose.foundation.BorderStroke(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+        )
+    } else {
+        null
+    }
+
+/** Section title: 18 sp SemiBold, below the screen title and above card text. */
+@Composable
+fun SectionHeading(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontSize = 18.sp,
+                    lineHeight = 26.sp,
+                    fontWeight = FontWeight.SemiBold,
+                ),
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            if (subtitle != null) {
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Spacer(Modifier.width(5.dp))
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = color,
-            )
+        }
+        if (trailing != null) {
+            trailing()
         }
     }
 }
@@ -305,11 +381,7 @@ fun ServiceStatusTile(
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
-        color = color.copy(alpha = 0.09f),
-        border = androidx.compose.foundation.BorderStroke(
-            width = 1.dp,
-            color = color.copy(alpha = 0.24f),
-        ),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
     ) {
         Column(
             modifier = Modifier.padding(12.dp),
@@ -345,11 +417,7 @@ fun SeatsTile(
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
-        color = color.copy(alpha = 0.09f),
-        border = androidx.compose.foundation.BorderStroke(
-            width = 1.dp,
-            color = color.copy(alpha = 0.24f),
-        ),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
     ) {
         Column(
             modifier = Modifier.padding(12.dp),

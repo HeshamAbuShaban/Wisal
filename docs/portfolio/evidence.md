@@ -713,3 +713,25 @@ Result:
 - Second pass after feedback that the first result was only slightly better: segmented freshness meter (one segment per place, up to 12), hero count reads «5 أماكن فيها كهرباء أو إنترنت», faint Wisal arc in the category tile, centered card artwork, 18 sp list header, seats hidden when not reported, matching skeleton. Rebuilt and recaptured in the same session (light and dark, fresh demo data: 5 of 8 fresh, 8 places); before/after in `docs/showcase/round-1/` (`01-home-before.png`, `01-home-after.png`, `01-home-after-dark.png`, `01-home-before-after.png`).
 - Not verified: instrumented smoke tests (`connectedDebugAndroidTest`) were not re-run after this change; TalkBack not checked; other screens not changed.
 
+
+## 2026-12-24 — UI polish round 1 rollout (all screens, critic pass)
+
+Branch: `feat/ui-polish-round-1` (same branch; local only).
+
+### Build + unit tests
+
+- `./gradlew testDebugUnitTest assembleDebug` ran three times during the rollout; last result BUILD SUCCESSFUL, `testDebugUnitTest` passed (164 tests in 33 files, unchanged because the work is UI only).
+- Files changed: `WisalUiState.kt`, `WisalViewModel.kt` (`online`/`offline` from `ConnectivityManager`, public `clearPlaceDraft()`), `WisalApp.kt` (snackbar style, `onClearDraft`), `components/Common.kt` (`WisalCard`, `SectionHeading`, `softCardBorder`/`softCardShadow`, quiet `StatusPill`, neutral service tiles), `components/PlaceCard.kt` (flat arc artwork, rebuilt `PlaceCard`/`CompactPlaceCard`), `components/Inputs.kt` (`WisalTextField`, borderless `AreaPicker`), `screens/ProfileScreen.kt` (rebuilt), `FavoritesScreen.kt`, `DetailScreen.kt`, `ContributeScreen.kt`, `HomeScreen.kt` (`animateItem()`), `AuthScreen.kt`, `AboutScreen.kt`.
+
+### What was checked on the device
+
+- Emulator API 36, demo mode, fresh install (`pm clear`): Home, Profile (light + dark, top and bottom), Favorites, Detail, Contribute (empty and with a saved draft restored after relaunch), Auth — all captured and viewed, no crash.
+- Profile: identity card shows reputation (14), one stats card (1 أماكن مقترحة, 1 تحديثات حالة, 0 تقييمات, 2 مفضلة), three grouped contributions with «منشور» / «قيد المراجعة» dots, settings card, «تسجيل الخروج» at the bottom.
+- Contribute draft state: typing «Maktaba» in the name field shows the strip «المسودة محفوظة على هذا الجهاز» with «مسح المسودة» above the keyboard; after relaunch the draft was restored with the strip already visible.
+- Self-critique pass: first captures showed the duplicate favorite chip in Detail and a loose gap before «مساهماتي»; both fixed and recaptured. The area picker was still outlined against the new borderless text fields; restyled to match.
+- Showcase saved in `docs/showcase/round-1/` (`02-profile-*`, `03-favorites-*`, `04-detail-*`, `05-contribute-draft-after.png`, `06-auth-after.png`).
+
+### Not verified
+
+- Offline banner and «بانتظار الإرسال» rows in real mode (needs a signed-in real account with no network); `online`/`offline` came from the connectivity callback and is untested live here.
+- TalkBack, `connectedDebugAndroidTest`, the Map tab (blank in the emulator GL check; MapScreen was not changed beyond the shared compact card), and the physical phone `35d5637e`.

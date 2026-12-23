@@ -1,11 +1,23 @@
 package ps.wisal.app.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -15,18 +27,20 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import ps.wisal.app.core.model.PlaceCategory
@@ -39,13 +53,17 @@ import ps.wisal.app.ui.components.ErrorCard
 import ps.wisal.app.ui.components.InfoBanner
 import ps.wisal.app.ui.components.ScreenHeader
 import ps.wisal.app.ui.components.ServicePicker
+import ps.wisal.app.ui.components.WisalTextField
 import ps.wisal.app.ui.theme.Spacing
+
+private enum class DraftStatus { EMPTY, SAVED, OFFLINE }
 
 @Composable
 fun ContributeScreen(
     state: WisalUiState,
     onBack: () -> Unit,
     onDraftChange: (PlaceDraft) -> Unit,
+    onClearDraft: () -> Unit,
     onSubmit: (PlaceDraft) -> Unit,
 ) {
     // The draft lives in the ViewModel and on the device, so every field
@@ -56,6 +74,11 @@ fun ContributeScreen(
         area = state.areas.firstOrNull()?.name.orEmpty(),
     )
     var localError by remember { mutableStateOf<String?>(null) }
+    val offline = state.offline
+    val hasDraft = draft.name.isNotBlank() ||
+        !draft.landmark.isNullOrBlank() ||
+        !draft.details.isNullOrBlank() ||
+        draft.services.enabled.isNotEmpty()
 
     Column(modifier = Modifier.fillMaxSize()) {
         ScreenHeader(
@@ -64,29 +87,33 @@ fun ContributeScreen(
             onBack = onBack,
         )
 
+        DraftStatusStrip(
+            hasDraft = hasDraft,
+            offline = offline,
+            onClearDraft = onClearDraft,
+        )
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .imePadding()
                 .padding(horizontal = Spacing.screenHorizontal)
+                .padding(top = Spacing.xs)
                 .padding(bottom = Spacing.xxl),
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
             InfoBanner(
                 title = "قبل الإرسال",
-                message = "أضف مكاناً حقيقياً تعرفه. سيراجع فريق وِصال الاقتراح قبل نشره، وقد يتواصل معك للتحقق. تُحفظ إجاباتك تلقائياً على هذا الجهاز.",
+                message = "أضف مكاناً حقيقياً تعرفه. سيراجع فريق وِصال الاقتراح قبل نشره، وقد يتواصل معك للتحقق.",
                 icon = Icons.Filled.Info,
             )
 
-            OutlinedTextField(
+            WisalTextField(
                 value = draft.name,
                 onValueChange = { onDraftChange(draft.copy(name = it.take(80))) },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("اسم المكان *") },
-                placeholder = { Text("مثلاً: مكتبة النور") },
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
+                label = "اسم المكان *",
+                placeholder = "مثلاً: مكتبة النور",
             )
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -112,29 +139,25 @@ fun ContributeScreen(
                 )
             }
 
-            OutlinedTextField(
+            WisalTextField(
                 value = draft.landmark.orEmpty(),
                 onValueChange = {
                     onDraftChange(draft.copy(landmark = it.take(120).takeIf { value -> value.isNotBlank() }))
                 },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("علامة مميزة (اختياري)") },
-                placeholder = { Text("قرب مفترق، شارع، أو معلم معروف") },
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
+                label = "علامة مميزة (اختياري)",
+                placeholder = "قرب مفترق، شارع، أو معلم معروف",
             )
 
-            OutlinedTextField(
+            WisalTextField(
                 value = draft.details.orEmpty(),
                 onValueChange = {
                     onDraftChange(draft.copy(details = it.take(400).takeIf { value -> value.isNotBlank() }))
                 },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("تفاصيل مفيدة (اختياري)") },
-                placeholder = { Text("الطابق، ساعات العمل، أجواء المكان…") },
+                label = "تفاصيل مفيدة (اختياري)",
+                placeholder = "الطابق، ساعات العمل، أجواء المكان…",
+                singleLine = false,
                 minLines = 3,
-                maxLines = 5,
-                shape = RoundedCornerShape(14.dp),
+                maxLines = 6,
             )
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -165,12 +188,32 @@ fun ContributeScreen(
                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
-            localError?.let { message ->
-                ErrorCard(message = message)
+            AnimatedVisibility(
+                visible = localError != null,
+                enter = fadeIn(tween(180)) + expandVertically(tween(200)),
+                exit = fadeOut(tween(120)) + shrinkVertically(tween(160)),
+            ) {
+                localError?.let { message -> ErrorCard(message = message) }
             }
 
-            state.error?.let { message ->
-                ErrorCard(message = message)
+            AnimatedVisibility(
+                visible = state.error != null,
+                enter = fadeIn(tween(180)) + expandVertically(tween(200)),
+                exit = fadeOut(tween(120)) + shrinkVertically(tween(160)),
+            ) {
+                state.error?.let { message -> ErrorCard(message = message) }
+            }
+
+            AnimatedVisibility(
+                visible = offline,
+                enter = fadeIn(tween(180)) + expandVertically(tween(200)),
+                exit = fadeOut(tween(120)) + shrinkVertically(tween(160)),
+            ) {
+                InfoBanner(
+                    title = "لا يوجد اتصال الآن",
+                    message = "أكمل اقتراحك؛ سيُحفظ على جهازك ويُرسل تلقائياً عند عودة الاتصال.",
+                    icon = Icons.Filled.Info,
+                )
             }
 
             Button(
@@ -212,7 +255,7 @@ fun ContributeScreen(
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(Modifier.width(6.dp))
-                    Text("إرسال الاقتراح للمراجعة")
+                    Text(if (offline) "حفظ الاقتراح" else "إرسال الاقتراح للمراجعة")
                 }
             }
 
@@ -221,6 +264,91 @@ fun ContributeScreen(
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+    }
+}
+
+/**
+ * One calm line under the header that tells the user the state of the draft:
+ * saved on the device, waiting for a connection, or empty.
+ */
+@Composable
+private fun DraftStatusStrip(
+    hasDraft: Boolean,
+    offline: Boolean,
+    onClearDraft: () -> Unit,
+) {
+    val status = when {
+        offline -> DraftStatus.OFFLINE
+        hasDraft -> DraftStatus.SAVED
+        else -> DraftStatus.EMPTY
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Spacing.screenHorizontal)
+            .heightIn(min = 34.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        AnimatedContent(
+            targetState = status,
+            transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(120)) },
+            label = "draft-status",
+        ) { current ->
+            when (current) {
+                DraftStatus.EMPTY -> Spacer(Modifier.height(26.dp))
+                DraftStatus.SAVED -> Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.CheckCircle,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(15.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = "المسودة محفوظة على هذا الجهاز",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(
+                        onClick = onClearDraft,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                        modifier = Modifier.height(32.dp),
+                    ) {
+                        Text(
+                            text = "مسح المسودة",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                DraftStatus.OFFLINE -> Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Info,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier.size(15.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = if (hasDraft) {
+                            "بلا اتصال · المسودة محفوظة وتُرسل عند العودة"
+                        } else {
+                            "بلا اتصال · يُرسل الاقتراح تلقائياً عند العودة"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
         }
     }
 }
