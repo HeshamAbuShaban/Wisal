@@ -3,6 +3,7 @@ package ps.wisal.app.data
 import ps.wisal.app.core.model.Contribution
 import ps.wisal.app.core.model.GazaArea
 import ps.wisal.app.core.model.Health
+import ps.wisal.app.core.model.PendingQueueItem
 import ps.wisal.app.core.model.Place
 import ps.wisal.app.core.model.PlaceDraft
 import ps.wisal.app.core.model.PlaceFilters
@@ -92,9 +93,22 @@ interface WisalRepository {
     suspend fun flushPendingReviews(): Result<ReviewFlushSummary> =
         Result.success(ReviewFlushSummary(sent = 0, remaining = 0))
 
-    /** Reports a place's content for moderation on the web dashboard. */
-    suspend fun reportPlace(placeId: String, details: String?): Result<Unit>
+    /** Reports a place's content for moderation, or queues it when offline. */
+    suspend fun reportPlace(placeId: String, details: String?): Result<ReportSubmitResult>
+
+    /** Sends queued place reports for the signed-in account, same rules as the status queue. */
+    suspend fun flushPendingReports(): Result<PendingFlushSummary> =
+        Result.success(PendingFlushSummary(sent = 0, remaining = 0))
 
     suspend fun contributions(): Result<List<Contribution>>
-    suspend fun suggestPlace(draft: PlaceDraft): Result<String>
+
+    /** Suggests a place for moderation, or queues it when offline. */
+    suspend fun suggestPlace(draft: PlaceDraft): Result<SuggestionResult>
+
+    /** Sends queued place suggestions for the signed-in account, same rules as the status queue. */
+    suspend fun flushPendingSuggestions(): Result<PendingFlushSummary> =
+        Result.success(PendingFlushSummary(sent = 0, remaining = 0))
+
+    /** Everything waiting to be sent for the signed-in account, oldest first. */
+    suspend fun pendingQueueItems(): List<PendingQueueItem> = emptyList()
 }

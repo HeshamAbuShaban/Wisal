@@ -39,8 +39,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ps.wisal.app.core.model.Contribution
 import ps.wisal.app.core.model.ContributionType
+import ps.wisal.app.core.model.PendingQueueItem
 import ps.wisal.app.core.model.User
 import ps.wisal.app.core.util.formatDateAr
+import ps.wisal.app.ui.PendingQueueNotice
 import ps.wisal.app.ui.WisalUiState
 import ps.wisal.app.ui.components.DemoBadge
 import ps.wisal.app.ui.components.InfoRow
@@ -116,6 +118,28 @@ fun ProfileScreen(
                         modifier = Modifier.weight(1f),
                     )
                 }
+            }
+        }
+
+        if (state.pendingItems.isNotEmpty()) {
+            item {
+                Column(modifier = Modifier.padding(horizontal = Spacing.screenHorizontal)) {
+                    Text(
+                        text = PendingQueueNotice.PENDING_TITLE,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        text = PendingQueueNotice.PENDING_HINT,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            items(state.pendingItems, key = { "pending-${it.id}" }) { item ->
+                PendingRow(
+                    item = item,
+                    modifier = Modifier.padding(horizontal = Spacing.screenHorizontal),
+                )
             }
         }
 
@@ -262,6 +286,71 @@ fun ProfileScreen(
                 Text(
                     text = "تسجيل الخروج",
                     color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PendingRow(
+    item: PendingQueueItem,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.8f)),
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = item.kind.label.take(1),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+            }
+            Spacer(Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = item.kind.label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    text = item.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                item.subtitle?.takeIf { it.isNotBlank() }?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.secondaryContainer,
+            ) {
+                Text(
+                    text = PendingQueueNotice.PENDING_BADGE,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
                 )
             }
         }

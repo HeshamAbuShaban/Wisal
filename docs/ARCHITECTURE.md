@@ -40,6 +40,7 @@ Single-activity, single-ViewModel, one immutable UI state. No Navigation Compose
 - Attribution: a chip on the map always shows «OpenFreeMap © OpenMapTiles / Data from OpenStreetMap» and opens the OSM copyright page; the MapLibre logo stays visible. `docs/licenses/` holds the MapLibre BSD-2-Clause notice and the map attribution/license note.
 - The MapLibre library manifest declares coarse/fine location permissions; the app has no location feature, so `AndroidManifest.xml` removes both with `tools:node="remove"`. The merged manifest has no location permissions (INTERNET, ACCESS_NETWORK_STATE, MapLibre's ACCESS_WIFI_STATE, and the AndroidX receiver permission).
 - Tiles need network at runtime (no custom offline tile download yet); demo coordinates are approximate; there is no geocoding or user-location feature.
+- The camera target is bounded to the Gaza Strip (`GAZA_BOUNDS_*` in `WisalMapData`), and `MapScreen` calls `OfflineManager.setMaximumAmbientCacheSize(16 MB)` once after `MapLibre.getInstance` so the tile cache stays bounded on the device.
 
 ## Data flow
 
@@ -51,8 +52,8 @@ Single-activity, single-ViewModel, one immutable UI state. No Navigation Compose
 
 ## Local cache
 
-`PlaceCache` stores the last known places, favorites, contributions, reviews, pending reviews and the
-pending status-report queue in Room (`wisal-cache.db`, v5). Version 2 adds only the `pending_status_reports` table through
+`PlaceCache` stores the last known places, favorites, contributions, reviews and the four offline
+queues (status reports, reviews, place suggestions and place reports) in Room (`wisal-cache.db`, v6). Version 2 adds only the `pending_status_reports` table through
 `WisalDatabase.MIGRATION_1_2`; version 3 adds `ownerUserId` to that table through
 `WisalDatabase.MIGRATION_2_3` with `ALTER TABLE ... ADD COLUMN ownerUserId TEXT NOT NULL DEFAULT ''`
 and deletes the rows that predate ownership (the queue was never released with real data, and an
@@ -63,8 +64,16 @@ written before the mode existed cannot be attributed to the right side (the cach
 server or the demo seed; the pending-report queue and its owner are kept). Version 5 adds the
 `isUnavailable` column to `places`, a `reviews` table and a `pending_reviews` table through
 `WisalDatabase.MIGRATION_4_5` (verified on device 2026-12-22: v4 install upgraded over it, data kept,
-`pending_reviews = 0` after flush). Destructive fallback is not enabled. `AppContainer` registers all
-four migrations.
+`pending_reviews = 0` after flush). Version 6 adds the `pending_place_suggestions` and
+`pending_reports` tables through `WisalDatabase.MIGRATION_5_6` (observed on physical phone
+`35d5637e` on 2026-12-23: v5 install upgraded over it, places/contributions/reviews kept).
+Destructive fallback is not enabled. `AppContainer` registers all five migrations.
+
+- **In-progress suggestion draft.** `PlaceDraftStore` keeps one JSON draft per account in a small
+  private SharedPreferences file (`wisal_drafts`), separate from the Room cache. `WisalViewModel`
+  loads it in `openContribute()`, saves it on every `onPlaceDraftChange()`, and clears it only after
+  the suggestion is sent or queued. Leaving the screen or killing the process therefore loses
+  nothing; a draft written by account A is never shown to account B.
 
 - **Demo and real caches are separate.** Each repository gets its own `RoomPlaceCache` bound to
   `ORIGIN_DEMO` or `ORIGIN_REAL`. Switching modes can no longer show demo places/favorites as real
@@ -162,6 +171,22 @@ four migrations.
 - Demo mode never queues: the review is applied locally at once. The policy is shared with
   `StatusQueuePolicy` (`RemoteReviewQueueTest`, `DemoReviewTest`).
 
+## Offline suggestion and report queues
+
+- `suggestPlace` returns `Result<SuggestionResult>` (`Sent` / `Queued`) and `reportPlace` returns
+  `Result<ReportSubmitResult>` (`Sent` / `Queued`). A network failure (`NETWORK_ERROR`) while an
+  account is signed in stores the row in `pending_place_suggestions` or `pending_reports`; without a
+  signed-in account, or on any server answer, the original failure is returned and nothing is
+  queued. Demo mode never queues.
+- `flushPendingSuggestions()` and `flushPendingReports()` reuse `StatusQueuePolicy.flushAction` and
+  the same owner scoping, oldest-first order, per-queue `Mutex` and stop/drop rules as the status
+  queue. `flushPending()` in the ViewModel sends all four queues on bootstrap, after login, on
+  manual retry/pull-to-refresh and when connectivity returns; any queued item permanently rejected
+  (400/403/404/409/422) is dropped, counted, and reported once through the snackbar.
+- `pendingQueueItems()` builds the owner-scoped «بانتظار الإرسال» list shown in «حسابي» (kind, title,
+  subtitle, time) from the four queue tables. It is refreshed after queueing, after each flush and
+  when the Profile tab opens. `PendingQueueNotice` holds the copy.
+
 ## Place info: reviews, history, favorites, reports
 
 - Review author comes from `author` (fallback `user`); `Review.authorId` is kept separate from the
@@ -184,7 +209,8 @@ four migrations.
 - loading flags per area (`loading`, `detailLoading`, `favoritesLoading`, `profileLoading`, `submitting`) plus `loadingMore` and `refreshing`
 - pagination (`placesNextCursor`, `placesHasMore`)
 - cache-banner flags (`placesFromCache`, `placeDetailFromCache`, `cachedBannerDismissed`)
-- queued status reports (`pendingStatusByPlace`, count per place id for the signed-in account)
+- queued status reports and reviews (`pendingStatusByPlace`, `pendingReviewByPlace`, counts per place id for the signed-in account)
+- all unsent items (`pendingItems`, for the «بانتظار الإرسال» list) and the current suggestion form (`placeDraft`)
 - filters (`PlaceFilters`) and transient `error` / `lastMessage`
 
 `lastMessage` drives a snackbar and is consumed. `error` stays inline so a failed action does not disappear.
@@ -298,7 +324,7 @@ Unit tests cover:
 - session encryption round trip, legacy plaintext read, wrong/absent key handling (`SecretCipherTest`)
 - WCAG AA contrast for 36 light/dark color pairs (`ContrastTest`)
 
-Total: 158 unit tests in 32 classes (2026-12-22).
+Total: 164 unit tests in 33 classes (2026-12-23).
 
 Instrumented smoke tests live in `app/src/androidTest/.../SmokeFlowTest.kt` (5 tests): demo login →
 open the first place → toggle favorite; Arabic search returns a matching place; quick filter +
@@ -329,11 +355,13 @@ after the queued review flushed).
 3. Manual navigation lacks deep links and saved state.
 4. Release builds use R8 minify + resource shrink and version 1.0.0/2, but produce an unsigned APK
    until Hisham provides a keystore (`WISAL_RELEASE_STORE_*` env vars are wired).
-5. Queued status reports are scoped to their owner and never sent for another account; rows from an
-   old account stay on the device until that account signs in again. There is no manual «discard
+5. All four offline queues are scoped to their owner and never sent for another account; rows from
+   an old account stay on the device until that account signs in again. There is no manual «discard
    queue» action yet.
-6. MapLibre native libraries add ~41 MB across four ABIs to the debug APK (63.2 MB total); ABI
-   splits/App Bundle trimming are not configured yet.
+6. MapLibre ships ~11 MB per ABI. APKs are split per ABI (`arm64-v8a`, `armeabi-v7a`, `x86`,
+   `x86_64`; no universal APK), which reduced the release arm64 APK from 44.6 MB universal to about
+   14 MB and the debug arm64 APK from 56 MB to about 26 MB. The map camera is bounded to Gaza and
+   the MapLibre ambient tile cache is capped at 16 MB, so app data on the phone stays bounded too.
 7. Accessibility: content descriptions, touch targets (no clickable under 44 dp on Home, Detail,
    Profile, Contribute and Map) and 200% font scale on Home/Detail/Login were checked on 2026-12-21
    (the Detail favorite pill was fixed at 200%); numeric contrast is covered by `ContrastTest`

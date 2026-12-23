@@ -2,6 +2,8 @@ package ps.wisal.app.data
 
 import java.time.Instant
 import ps.wisal.app.core.model.Contribution
+import ps.wisal.app.core.model.PendingPlaceSuggestion
+import ps.wisal.app.core.model.PendingReport
 import ps.wisal.app.core.model.PendingReview
 import ps.wisal.app.core.model.PendingStatusReport
 import ps.wisal.app.core.model.Place
@@ -54,6 +56,14 @@ interface PlaceCache {
     suspend fun pendingReviewCounts(ownerUserId: String): Map<String, Int>
     suspend fun addPendingReview(review: PendingReview)
     suspend fun removePendingReview(id: Long)
+
+    suspend fun pendingPlaceSuggestions(ownerUserId: String): List<PendingPlaceSuggestion>
+    suspend fun addPendingPlaceSuggestion(suggestion: PendingPlaceSuggestion)
+    suspend fun removePendingPlaceSuggestion(id: Long)
+
+    suspend fun pendingReports(ownerUserId: String): List<PendingReport>
+    suspend fun addPendingReport(report: PendingReport)
+    suspend fun removePendingReport(id: Long)
 }
 
 class RoomPlaceCache(
@@ -147,6 +157,36 @@ class RoomPlaceCache(
 
     override suspend fun removePendingReview(id: Long) {
         database.pendingReviewDao().delete(id)
+    }
+
+    override suspend fun pendingPlaceSuggestions(ownerUserId: String): List<PendingPlaceSuggestion> =
+        if (ownerUserId.isBlank()) {
+            emptyList()
+        } else {
+            database.pendingPlaceSuggestionDao().all(ownerUserId).map { it.toDomain() }
+        }
+
+    override suspend fun addPendingPlaceSuggestion(suggestion: PendingPlaceSuggestion) {
+        database.pendingPlaceSuggestionDao().insert(suggestion.toEntity())
+    }
+
+    override suspend fun removePendingPlaceSuggestion(id: Long) {
+        database.pendingPlaceSuggestionDao().delete(id)
+    }
+
+    override suspend fun pendingReports(ownerUserId: String): List<PendingReport> =
+        if (ownerUserId.isBlank()) {
+            emptyList()
+        } else {
+            database.pendingReportDao().all(ownerUserId).map { it.toDomain() }
+        }
+
+    override suspend fun addPendingReport(report: PendingReport) {
+        database.pendingReportDao().insert(report.toEntity())
+    }
+
+    override suspend fun removePendingReport(id: Long) {
+        database.pendingReportDao().delete(id)
     }
 }
 
@@ -274,6 +314,46 @@ class InMemoryPlaceCache private constructor(
         store.pendingReviews.remove(id)
     }
 
+    override suspend fun pendingPlaceSuggestions(ownerUserId: String): List<PendingPlaceSuggestion> =
+        if (ownerUserId.isBlank()) {
+            emptyList()
+        } else {
+            store.pendingPlaces.values
+                .filter { it.ownerUserId == ownerUserId }
+                .sortedWith(
+                    compareBy<PendingPlaceSuggestion> { it.createdAtMillis }.thenBy { it.id },
+                )
+        }
+
+    override suspend fun addPendingPlaceSuggestion(suggestion: PendingPlaceSuggestion) {
+        val id = if (suggestion.id > 0) suggestion.id else store.nextPendingPlaceId++
+        store.pendingPlaces[id] = suggestion.copy(id = id)
+    }
+
+    override suspend fun removePendingPlaceSuggestion(id: Long) {
+        store.pendingPlaces.remove(id)
+    }
+
+    override suspend fun pendingReports(ownerUserId: String): List<PendingReport> =
+        if (ownerUserId.isBlank()) {
+            emptyList()
+        } else {
+            store.pendingReports.values
+                .filter { it.ownerUserId == ownerUserId }
+                .sortedWith(
+                    compareBy<PendingReport> { it.createdAtMillis }.thenBy { it.id },
+                )
+        }
+
+    override suspend fun addPendingReport(report: PendingReport) {
+        val id = if (report.id > 0) report.id else store.nextPendingReportId++
+        store.pendingReports[id] = report.copy(id = id)
+    }
+
+    override suspend fun removePendingReport(id: Long) {
+        store.pendingReports.remove(id)
+    }
+
     private data class StoredReview(
         val placeId: String,
         val review: Review,
@@ -286,7 +366,11 @@ class InMemoryPlaceCache private constructor(
         val reviews = LinkedHashMap<String, StoredReview>()
         val pending = LinkedHashMap<Long, PendingStatusReport>()
         val pendingReviews = LinkedHashMap<Long, PendingReview>()
+        val pendingPlaces = LinkedHashMap<Long, PendingPlaceSuggestion>()
+        val pendingReports = LinkedHashMap<Long, PendingReport>()
         var nextPendingId = 1L
         var nextPendingReviewId = 1L
+        var nextPendingPlaceId = 1L
+        var nextPendingReportId = 1L
     }
 }

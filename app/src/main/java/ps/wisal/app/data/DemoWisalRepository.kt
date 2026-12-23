@@ -276,10 +276,10 @@ class DemoWisalRepository(
         return Result.success(listOf(entry))
     }
 
-    override suspend fun reportPlace(placeId: String, details: String?): Result<Unit> {
+    override suspend fun reportPlace(placeId: String, details: String?): Result<ReportSubmitResult> {
         delay(150)
         if (placeId.isBlank()) return Result.failure(IllegalArgumentException("المكان غير موجود."))
-        return Result.success(Unit)
+        return Result.success(ReportSubmitResult.Sent)
     }
 
     override suspend fun contributions(): Result<List<Contribution>> {
@@ -288,7 +288,7 @@ class DemoWisalRepository(
         return Result.success(cache.contributions())
     }
 
-    override suspend fun suggestPlace(draft: PlaceDraft): Result<String> {
+    override suspend fun suggestPlace(draft: PlaceDraft): Result<SuggestionResult> {
         if (draft.name.isBlank() || draft.area.isBlank()) {
             return Result.failure(IllegalArgumentException("اسم المكان والمنطقة مطلوبان."))
         }
@@ -299,7 +299,7 @@ class DemoWisalRepository(
             subtitle = "${draft.area} · ${draft.category.label}",
             status = "pending",
         )
-        return Result.success("تم استلام اقتراح المكان وإرساله للمراجعة.")
+        return Result.success(SuggestionResult.Sent)
     }
 
     private suspend fun demoUser(): User {

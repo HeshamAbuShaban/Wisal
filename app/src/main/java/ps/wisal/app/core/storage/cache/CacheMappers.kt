@@ -9,8 +9,11 @@ import ps.wisal.app.core.model.PlaceCategory
 import ps.wisal.app.core.model.Rating
 import ps.wisal.app.core.model.Review
 import ps.wisal.app.core.model.Services
+import ps.wisal.app.core.model.PendingPlaceSuggestion
+import ps.wisal.app.core.model.PendingReport
 import ps.wisal.app.core.model.PendingReview
 import ps.wisal.app.core.model.PendingStatusReport
+import ps.wisal.app.core.model.PlaceDraft
 import ps.wisal.app.core.model.StatusValue
 
 /**
@@ -153,6 +156,61 @@ fun PendingReview.toEntity(): PendingReviewEntity = PendingReviewEntity(
     quietness = quietness,
     electricityReliability = electricityReliability,
     comment = comment,
+    createdAt = createdAtMillis,
+)
+
+fun PendingPlaceSuggestionEntity.toDomain(): PendingPlaceSuggestion = PendingPlaceSuggestion(
+    id = id,
+    ownerUserId = ownerUserId,
+    draft = PlaceDraft(
+        name = name,
+        category = PlaceCategory.fromApi(category),
+        area = area,
+        landmark = landmark,
+        details = details,
+        services = Services(
+            internet = internet,
+            electricity = electricity,
+            charging = charging,
+            workspace = workspace,
+        ),
+        latitude = latitude,
+        longitude = longitude,
+    ),
+    createdAtMillis = createdAt,
+)
+
+fun PendingPlaceSuggestion.toEntity(): PendingPlaceSuggestionEntity =
+    PendingPlaceSuggestionEntity(
+        id = id,
+        ownerUserId = ownerUserId,
+        name = draft.name,
+        category = draft.category.apiValue,
+        area = draft.area,
+        landmark = draft.landmark,
+        details = draft.details,
+        internet = draft.services.internet,
+        electricity = draft.services.electricity,
+        charging = draft.services.charging,
+        workspace = draft.services.workspace,
+        latitude = draft.latitude,
+        longitude = draft.longitude,
+        createdAt = createdAtMillis,
+    )
+
+fun PendingReportEntity.toDomain(): PendingReport = PendingReport(
+    id = id,
+    ownerUserId = ownerUserId,
+    placeId = placeId,
+    details = details,
+    createdAtMillis = createdAt,
+)
+
+fun PendingReport.toEntity(): PendingReportEntity = PendingReportEntity(
+    id = id,
+    ownerUserId = ownerUserId,
+    placeId = placeId,
+    details = details,
     createdAt = createdAtMillis,
 )
 

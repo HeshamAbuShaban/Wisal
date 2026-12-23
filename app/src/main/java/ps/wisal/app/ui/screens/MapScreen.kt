@@ -57,9 +57,11 @@ import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
+import org.maplibre.android.offline.OfflineManager
 import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.PropertyFactory
@@ -75,6 +77,25 @@ import ps.wisal.app.ui.map.WisalMapData
 import ps.wisal.app.ui.theme.Spacing
 
 private const val STYLE_LOAD_TIMEOUT_MS = 12_000L
+
+// The map is used for Gaza only. Cap MapLibre's ambient tile cache so browsing
+// the map cannot grow the app's data on the phone without a limit. 16 MB holds
+// the Gaza tiles at the app's zoom range and is trimmed when new tiles arrive.
+private const val MAP_AMBIENT_CACHE_BYTES = 16L * 1024 * 1024
+private val ambientCacheLimitApplied = AtomicBoolean(false)
+
+private fun applyAmbientCacheLimit(context: Context) {
+    if (!ambientCacheLimitApplied.compareAndSet(false, true)) return
+    runCatching {
+        OfflineManager.getInstance(context).setMaximumAmbientCacheSize(
+            MAP_AMBIENT_CACHE_BYTES,
+            object : OfflineManager.FileSourceCallback {
+                override fun onSuccess() = Unit
+                override fun onError(message: String) = Unit
+            },
+        )
+    }
+}
 
 @Composable
 fun MapScreen(
@@ -287,6 +308,7 @@ private fun OpenSourceMap(
 
     val mapView = remember {
         MapLibre.getInstance(context.applicationContext)
+        applyAmbientCacheLimit(context.applicationContext)
         MapView(context).apply { onCreate(null) }
     }
     val destroyed = remember { AtomicBoolean(false) }
@@ -369,6 +391,14 @@ private fun OpenSourceMap(
                     }
                     map.setMinZoomPreference(WisalMapData.MIN_ZOOM)
                     map.setMaxZoomPreference(WisalMapData.MAX_ZOOM)
+                    map.setLatLngBoundsForCameraTarget(
+                        LatLngBounds.from(
+                            WisalMapData.GAZA_BOUNDS_NORTH,
+                            WisalMapData.GAZA_BOUNDS_EAST,
+                            WisalMapData.GAZA_BOUNDS_SOUTH,
+                            WisalMapData.GAZA_BOUNDS_WEST,
+                        ),
+                    )
                     map.cameraPosition = CameraPosition.Builder()
                         .target(LatLng(WisalMapData.GAZA_CENTER_LAT, WisalMapData.GAZA_CENTER_LON))
                         .zoom(WisalMapData.GAZA_ZOOM)

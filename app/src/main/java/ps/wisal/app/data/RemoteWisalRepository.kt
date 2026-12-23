@@ -6,6 +6,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import ps.wisal.app.core.model.Contribution
+import ps.wisal.app.core.model.PendingKind
+import ps.wisal.app.core.model.PendingPlaceSuggestion
+import ps.wisal.app.core.model.PendingQueueItem
+import ps.wisal.app.core.model.PendingReport
 import ps.wisal.app.core.model.PendingReview
 import ps.wisal.app.core.model.PendingStatusReport
 import ps.wisal.app.core.model.GazaArea
@@ -48,6 +52,8 @@ class RemoteWisalRepository(
     /** Serialises flushes so the same report is never sent twice at once. */
     private val flushMutex = Mutex()
     private val reviewFlushMutex = Mutex()
+    private val suggestionFlushMutex = Mutex()
+    private val reportFlushMutex = Mutex()
 
     @Volatile
     override var lastPlacesFromCache: Boolean = false
@@ -505,17 +511,83 @@ class RemoteWisalRepository(
         api.statusHistory(id).items.orEmpty().map { it.toHistoryEntry() }
     }
 
-    override suspend fun reportPlace(placeId: String, details: String?): Result<Unit> = runApi {
-        api.submitReport(
-            ReportRequest(
-                targetType = "place",
-                targetId = placeId,
-                reasonType = "inaccurate",
-                details = details?.trim()?.takeIf { it.isNotBlank() },
-            ),
+    override suspend fun reportPlace(
+        placeId: String,
+        details: String?,
+    ): Result<ReportSubmitResult> {
+        val cleanDetails = details?.trim()?.takeIf { it.isNotBlank() }
+        val send = runApi {
+            api.submitReport(
+                ReportRequest(
+                    targetType = "place",
+                    targetId = placeId,
+                    reasonType = "inaccurate",
+                    details = cleanDetails,
+                ),
+            )
+        }
+        if (send.isSuccess) return Result.success(ReportSubmitResult.Sent)
+
+        val error = send.exceptionOrNull()
+        val owner = currentOwnerId()
+        if (error != null && owner != null && StatusQueuePolicy.shouldQueue(error)) {
+            cache.addPendingReport(
+                PendingReport(
+                    ownerUserId = owner,
+                    placeId = placeId,
+                    details = cleanDetails,
+                    createdAtMillis = System.currentTimeMillis(),
+                ),
+            )
+            return Result.success(ReportSubmitResult.Queued)
+        }
+        return Result.failure(
+            error ?: ApiException("UNKNOWN", "تعذّر إرسال البلاغ."),
         )
-        Unit
     }
+
+    override suspend fun flushPendingReports(): Result<PendingFlushSummary> =
+        reportFlushMutex.withLock {
+            val owner = currentOwnerId()
+                ?: return@withLock Result.success(PendingFlushSummary(sent = 0, remaining = 0))
+            val queued = cache.pendingReports(owner)
+            var sent = 0
+            var dropped = 0
+            for (report in queued) {
+                if (currentOwnerId() != owner) break
+                if (report.ownerUserId.isBlank() || report.ownerUserId != owner) continue
+                val result = runApi {
+                    api.submitReport(
+                        ReportRequest(
+                            targetType = "place",
+                            targetId = report.placeId,
+                            reasonType = "inaccurate",
+                            details = report.details?.takeIf { it.isNotBlank() },
+                        ),
+                    )
+                }
+                if (result.isSuccess) {
+                    cache.removePendingReport(report.id)
+                    sent++
+                    continue
+                }
+                when (StatusQueuePolicy.flushAction(result.exceptionOrNull())) {
+                    StatusFlushAction.SESSION_EXPIRED ->
+                        return@withLock Result.failure(
+                            result.exceptionOrNull() ?: SessionExpiredException(),
+                        )
+                    StatusFlushAction.KEEP_AND_STOP -> break
+                    StatusFlushAction.DROP_AND_CONTINUE -> {
+                        cache.removePendingReport(report.id)
+                        dropped++
+                    }
+                }
+            }
+            val remaining = cache.pendingReports(owner).size
+            Result.success(
+                PendingFlushSummary(sent = sent, remaining = remaining, dropped = dropped),
+            )
+        }
 
     override suspend fun contributions(): Result<List<Contribution>> = runApi {
         val data = api.contributions()
@@ -525,12 +597,120 @@ class RemoteWisalRepository(
         }.sortedByDescending { it.createdAt ?: Instant.EPOCH }
     }
 
-    override suspend fun suggestPlace(draft: PlaceDraft): Result<String> = runApi {
+    override suspend fun suggestPlace(draft: PlaceDraft): Result<SuggestionResult> {
         if (draft.name.isBlank() || draft.area.isBlank()) {
-            throw ApiException("VALIDATION", "اسم المكان والمنطقة مطلوبان.")
+            return Result.failure(
+                ApiException("VALIDATION", "اسم المكان والمنطقة مطلوبان."),
+            )
         }
-        api.suggestPlace(draft.toRequest())
-        "تم استلام اقتراح المكان وإرساله للمراجعة."
+        val send = runApi { api.suggestPlace(draft.toRequest()) }
+        if (send.isSuccess) return Result.success(SuggestionResult.Sent)
+
+        val error = send.exceptionOrNull()
+        val owner = currentOwnerId()
+        if (error != null && owner != null && StatusQueuePolicy.shouldQueue(error)) {
+            cache.addPendingPlaceSuggestion(
+                PendingPlaceSuggestion(
+                    ownerUserId = owner,
+                    draft = draft.copy(
+                        name = draft.name.trim(),
+                        area = draft.area.trim(),
+                        landmark = draft.landmark?.trim()?.takeIf { it.isNotBlank() },
+                        details = draft.details?.trim()?.takeIf { it.isNotBlank() },
+                    ),
+                    createdAtMillis = System.currentTimeMillis(),
+                ),
+            )
+            return Result.success(SuggestionResult.Queued)
+        }
+        return Result.failure(
+            error ?: ApiException("UNKNOWN", "تعذّر إرسال اقتراح المكان."),
+        )
+    }
+
+    override suspend fun flushPendingSuggestions(): Result<PendingFlushSummary> =
+        suggestionFlushMutex.withLock {
+            val owner = currentOwnerId()
+                ?: return@withLock Result.success(PendingFlushSummary(sent = 0, remaining = 0))
+            val queued = cache.pendingPlaceSuggestions(owner)
+            var sent = 0
+            var dropped = 0
+            for (suggestion in queued) {
+                if (currentOwnerId() != owner) break
+                if (suggestion.ownerUserId.isBlank() || suggestion.ownerUserId != owner) continue
+                val result = runApi { api.suggestPlace(suggestion.draft.toRequest()) }
+                if (result.isSuccess) {
+                    cache.removePendingPlaceSuggestion(suggestion.id)
+                    sent++
+                    continue
+                }
+                when (StatusQueuePolicy.flushAction(result.exceptionOrNull())) {
+                    StatusFlushAction.SESSION_EXPIRED ->
+                        return@withLock Result.failure(
+                            result.exceptionOrNull() ?: SessionExpiredException(),
+                        )
+                    StatusFlushAction.KEEP_AND_STOP -> break
+                    StatusFlushAction.DROP_AND_CONTINUE -> {
+                        cache.removePendingPlaceSuggestion(suggestion.id)
+                        dropped++
+                    }
+                }
+            }
+            val remaining = cache.pendingPlaceSuggestions(owner).size
+            Result.success(
+                PendingFlushSummary(sent = sent, remaining = remaining, dropped = dropped),
+            )
+        }
+
+    override suspend fun pendingQueueItems(): List<PendingQueueItem> {
+        val owner = currentOwnerId() ?: return emptyList()
+        val placeNames = cache.places().associate { it.id to it.name }
+        return buildList {
+            cache.pendingStatusReports(owner).forEach { report ->
+                add(
+                    PendingQueueItem(
+                        id = "status-${report.id}",
+                        kind = PendingKind.STATUS,
+                        title = placeNames[report.placeId] ?: "مكان",
+                        subtitle = "كهرباء: ${report.electricity.label} · إنترنت: ${report.internet.label}",
+                        createdAtMillis = report.createdAtMillis,
+                    ),
+                )
+            }
+            cache.pendingReviews(owner).forEach { review ->
+                add(
+                    PendingQueueItem(
+                        id = "review-${review.id}",
+                        kind = PendingKind.REVIEW,
+                        title = placeNames[review.placeId] ?: "مكان",
+                        subtitle = "تقييم ${review.rating} من 5",
+                        createdAtMillis = review.createdAtMillis,
+                    ),
+                )
+            }
+            cache.pendingPlaceSuggestions(owner).forEach { suggestion ->
+                add(
+                    PendingQueueItem(
+                        id = "place-${suggestion.id}",
+                        kind = PendingKind.PLACE,
+                        title = suggestion.draft.name,
+                        subtitle = "${suggestion.draft.area} · ${suggestion.draft.category.label}",
+                        createdAtMillis = suggestion.createdAtMillis,
+                    ),
+                )
+            }
+            cache.pendingReports(owner).forEach { report ->
+                add(
+                    PendingQueueItem(
+                        id = "report-${report.id}",
+                        kind = PendingKind.REPORT,
+                        title = placeNames[report.placeId] ?: "بلاغ عن مكان",
+                        subtitle = report.details ?: "معلومات غير دقيقة",
+                        createdAtMillis = report.createdAtMillis,
+                    ),
+                )
+            }
+        }.sortedWith(compareBy<PendingQueueItem> { it.createdAtMillis }.thenBy { it.id })
     }
 
     /** Id of the signed-in account, or null when nobody (or no id) is signed in. */

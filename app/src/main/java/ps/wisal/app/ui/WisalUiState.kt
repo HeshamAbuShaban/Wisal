@@ -3,7 +3,9 @@ package ps.wisal.app.ui
 import ps.wisal.app.core.model.Contribution
 import ps.wisal.app.core.model.GazaArea
 import ps.wisal.app.core.model.Health
+import ps.wisal.app.core.model.PendingQueueItem
 import ps.wisal.app.core.model.Place
+import ps.wisal.app.core.model.PlaceDraft
 import ps.wisal.app.core.model.PlaceFilters
 import ps.wisal.app.core.model.Review
 import ps.wisal.app.core.model.StatusHistoryEntry
@@ -37,6 +39,9 @@ data class WisalUiState(
     val cachedBannerDismissed: Boolean = false,
     val pendingStatusByPlace: Map<String, Int> = emptyMap(),
     val pendingReviewByPlace: Map<String, Int> = emptyMap(),
+    val pendingItems: List<PendingQueueItem> = emptyList(),
+    /** The in-progress place suggestion, restored from the device draft. */
+    val placeDraft: PlaceDraft? = null,
     val favoritesLoading: Boolean = false,
     val profileLoading: Boolean = false,
     val submitting: Boolean = false,

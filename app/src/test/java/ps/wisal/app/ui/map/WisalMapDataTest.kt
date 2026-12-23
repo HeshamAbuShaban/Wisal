@@ -72,6 +72,10 @@ class WisalMapDataTest {
         assertTrue(WisalMapData.GAZA_CENTER_LON in 34.20..34.57)
         assertTrue(WisalMapData.MIN_ZOOM <= WisalMapData.GAZA_ZOOM)
         assertTrue(WisalMapData.GAZA_ZOOM < WisalMapData.MAX_ZOOM)
+        assertTrue(WisalMapData.GAZA_CENTER_LAT in WisalMapData.GAZA_BOUNDS_SOUTH..WisalMapData.GAZA_BOUNDS_NORTH)
+        assertTrue(WisalMapData.GAZA_CENTER_LON in WisalMapData.GAZA_BOUNDS_WEST..WisalMapData.GAZA_BOUNDS_EAST)
+        assertTrue(WisalMapData.GAZA_BOUNDS_SOUTH < WisalMapData.GAZA_BOUNDS_NORTH)
+        assertTrue(WisalMapData.GAZA_BOUNDS_WEST < WisalMapData.GAZA_BOUNDS_EAST)
     }
 
     @Test

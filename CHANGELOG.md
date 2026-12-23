@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased — 2026-12-23
+
+- Offline: place suggestions and place reports are queued per account when the network is down and sent when the connection returns (Room v6: `pending_place_suggestions`, `pending_reports`; same drop/keep rules as the status queue).
+- Contribute: the suggestion form keeps a per-account device draft and restores it after leaving the screen or restarting the app; it is cleared after send or queue.
+- Profile: «بانتظار الإرسال» lists all unsent status reports, reviews, suggestions and reports for the signed-in account.
+- Size: APKs are split per CPU architecture (no universal APK) and native libraries are not extracted on install; release arm64 ≈14 MB (was 44.6 MB) and debug arm64 ≈26 MB (was 56 MB).
+- Map: camera is bounded to the Gaza Strip and the MapLibre ambient tile cache is capped at 16 MB.
+- Dark theme: raised dark background/surface steps and warmed text while keeping WCAG AA contrast (38 pairs in `ContrastTest`).
+- Tests: 164 unit tests in 33 files (new `RemotePendingQueueTest`).
+
 ## 1.0.0 — 2026-12-22 (field-training release, debug signed)
 
 - Reviews: read the live `author` object, show review owners and let them edit or delete their own review (`PATCH`/`DELETE reviews/{id}`).

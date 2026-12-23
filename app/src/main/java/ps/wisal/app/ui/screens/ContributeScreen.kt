@@ -2,8 +2,6 @@ package ps.wisal.app.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,7 +32,6 @@ import androidx.compose.ui.unit.dp
 import ps.wisal.app.core.model.PlaceCategory
 import ps.wisal.app.core.model.PlaceDraft
 import ps.wisal.app.core.model.Service
-import ps.wisal.app.core.model.Services
 import ps.wisal.app.ui.WisalUiState
 import ps.wisal.app.ui.components.AreaPicker
 import ps.wisal.app.ui.components.CategoryPicker
@@ -48,14 +45,16 @@ import ps.wisal.app.ui.theme.Spacing
 fun ContributeScreen(
     state: WisalUiState,
     onBack: () -> Unit,
+    onDraftChange: (PlaceDraft) -> Unit,
     onSubmit: (PlaceDraft) -> Unit,
 ) {
-    var name by remember { mutableStateOf("") }
-    var area by remember { mutableStateOf(state.areas.firstOrNull()?.name.orEmpty()) }
-    var category by remember { mutableStateOf(PlaceCategory.COWORKING) }
-    var landmark by remember { mutableStateOf("") }
-    var details by remember { mutableStateOf("") }
-    var services by remember { mutableStateOf(emptySet<Service>()) }
+    // The draft lives in the ViewModel and on the device, so every field
+    // survives leaving the screen, process death and a restart.
+    val draft = state.placeDraft ?: PlaceDraft(
+        name = "",
+        category = PlaceCategory.COWORKING,
+        area = state.areas.firstOrNull()?.name.orEmpty(),
+    )
     var localError by remember { mutableStateOf<String?>(null) }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -76,13 +75,13 @@ fun ContributeScreen(
         ) {
             InfoBanner(
                 title = "قبل الإرسال",
-                message = "أضف مكاناً حقيقياً تعرفه. سيراجع فريق وِصال الاقتراح قبل نشره، وقد يتواصل معك للتحقق.",
+                message = "أضف مكاناً حقيقياً تعرفه. سيراجع فريق وِصال الاقتراح قبل نشره، وقد يتواصل معك للتحقق. تُحفظ إجاباتك تلقائياً على هذا الجهاز.",
                 icon = Icons.Filled.Info,
             )
 
             OutlinedTextField(
-                value = name,
-                onValueChange = { name = it.take(80) },
+                value = draft.name,
+                onValueChange = { onDraftChange(draft.copy(name = it.take(80))) },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("اسم المكان *") },
                 placeholder = { Text("مثلاً: مكتبة النور") },
@@ -96,9 +95,9 @@ fun ContributeScreen(
                     style = MaterialTheme.typography.titleSmall,
                 )
                 AreaPicker(
-                    selected = area,
+                    selected = draft.area,
                     areas = state.areas,
-                    onSelect = { area = it },
+                    onSelect = { onDraftChange(draft.copy(area = it)) },
                 )
             }
 
@@ -108,14 +107,16 @@ fun ContributeScreen(
                     style = MaterialTheme.typography.titleSmall,
                 )
                 CategoryPicker(
-                    selected = category,
-                    onSelect = { category = it },
+                    selected = draft.category,
+                    onSelect = { onDraftChange(draft.copy(category = it)) },
                 )
             }
 
             OutlinedTextField(
-                value = landmark,
-                onValueChange = { landmark = it.take(120) },
+                value = draft.landmark.orEmpty(),
+                onValueChange = {
+                    onDraftChange(draft.copy(landmark = it.take(120).takeIf { value -> value.isNotBlank() }))
+                },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("علامة مميزة (اختياري)") },
                 placeholder = { Text("قرب مفترق، شارع، أو معلم معروف") },
@@ -124,8 +125,10 @@ fun ContributeScreen(
             )
 
             OutlinedTextField(
-                value = details,
-                onValueChange = { details = it.take(400) },
+                value = draft.details.orEmpty(),
+                onValueChange = {
+                    onDraftChange(draft.copy(details = it.take(400).takeIf { value -> value.isNotBlank() }))
+                },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("تفاصيل مفيدة (اختياري)") },
                 placeholder = { Text("الطابق، ساعات العمل، أجواء المكان…") },
@@ -140,13 +143,16 @@ fun ContributeScreen(
                     style = MaterialTheme.typography.titleSmall,
                 )
                 ServicePicker(
-                    selected = services,
+                    selected = draft.services.enabled.toSet(),
                     onToggle = { service ->
-                        services = if (service in services) {
-                            services - service
-                        } else {
-                            services + service
+                        val current = draft.services
+                        val next = when (service) {
+                            Service.INTERNET -> current.copy(internet = !current.internet)
+                            Service.ELECTRICITY -> current.copy(electricity = !current.electricity)
+                            Service.CHARGING -> current.copy(charging = !current.charging)
+                            Service.WORKSPACE -> current.copy(workspace = !current.workspace)
                         }
+                        onDraftChange(draft.copy(services = next))
                     },
                 )
             }
@@ -170,24 +176,19 @@ fun ContributeScreen(
             Button(
                 onClick = {
                     localError = when {
-                        name.trim().length < 3 -> "اكتب اسم المكان (3 أحرف على الأقل)."
-                        area.isBlank() -> "اختر المنطقة."
+                        draft.name.trim().length < 3 -> "اكتب اسم المكان (3 أحرف على الأقل)."
+                        draft.area.isBlank() -> "اختر المنطقة."
                         else -> null
                     }
                     if (localError == null) {
                         onSubmit(
                             PlaceDraft(
-                                name = name.trim(),
-                                category = category,
-                                area = area,
-                                landmark = landmark.trim().takeIf { it.isNotBlank() },
-                                details = details.trim().takeIf { it.isNotBlank() },
-                                services = Services(
-                                    internet = Service.INTERNET in services,
-                                    electricity = Service.ELECTRICITY in services,
-                                    charging = Service.CHARGING in services,
-                                    workspace = Service.WORKSPACE in services,
-                                ),
+                                name = draft.name.trim(),
+                                category = draft.category,
+                                area = draft.area,
+                                landmark = draft.landmark?.trim()?.takeIf { it.isNotBlank() },
+                                details = draft.details?.trim()?.takeIf { it.isNotBlank() },
+                                services = draft.services,
                             ),
                         )
                     }

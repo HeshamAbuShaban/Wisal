@@ -214,6 +214,65 @@ interface PendingReviewDao {
     suspend fun delete(id: Long)
 }
 
+/** A suggested place saved while the network was unavailable. */
+@Entity(tableName = "pending_place_suggestions")
+data class PendingPlaceSuggestionEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val ownerUserId: String,
+    val name: String,
+    val category: String,
+    val area: String,
+    val landmark: String?,
+    val details: String?,
+    val internet: Boolean,
+    val electricity: Boolean,
+    val charging: Boolean,
+    val workspace: Boolean,
+    val latitude: Double?,
+    val longitude: Double?,
+    val createdAt: Long,
+)
+
+@Dao
+interface PendingPlaceSuggestionDao {
+    @Query(
+        "SELECT * FROM pending_place_suggestions WHERE ownerUserId = :ownerUserId " +
+            "ORDER BY createdAt ASC, id ASC",
+    )
+    suspend fun all(ownerUserId: String): List<PendingPlaceSuggestionEntity>
+
+    @Insert
+    suspend fun insert(suggestion: PendingPlaceSuggestionEntity): Long
+
+    @Query("DELETE FROM pending_place_suggestions WHERE id = :id")
+    suspend fun delete(id: Long)
+}
+
+/** A place report saved while the network was unavailable. */
+@Entity(tableName = "pending_reports")
+data class PendingReportEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val ownerUserId: String,
+    val placeId: String,
+    val details: String?,
+    val createdAt: Long,
+)
+
+@Dao
+interface PendingReportDao {
+    @Query(
+        "SELECT * FROM pending_reports WHERE ownerUserId = :ownerUserId " +
+            "ORDER BY createdAt ASC, id ASC",
+    )
+    suspend fun all(ownerUserId: String): List<PendingReportEntity>
+
+    @Insert
+    suspend fun insert(report: PendingReportEntity): Long
+
+    @Query("DELETE FROM pending_reports WHERE id = :id")
+    suspend fun delete(id: Long)
+}
+
 @Dao
 interface ContributionDao {
     @Query("SELECT * FROM contributions WHERE origin = :origin ORDER BY createdAtMillis DESC")
@@ -233,8 +292,10 @@ interface ContributionDao {
         PendingStatusReportEntity::class,
         PendingReviewEntity::class,
         ReviewEntity::class,
+        PendingPlaceSuggestionEntity::class,
+        PendingReportEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = false,
 )
 abstract class WisalDatabase : RoomDatabase() {
@@ -242,6 +303,8 @@ abstract class WisalDatabase : RoomDatabase() {
     abstract fun contributionDao(): ContributionDao
     abstract fun pendingStatusReportDao(): PendingStatusReportDao
     abstract fun pendingReviewDao(): PendingReviewDao
+    abstract fun pendingPlaceSuggestionDao(): PendingPlaceSuggestionDao
+    abstract fun pendingReportDao(): PendingReportDao
     abstract fun reviewDao(): ReviewDao
 
     companion object {
@@ -316,6 +379,33 @@ abstract class WisalDatabase : RoomDatabase() {
                         "`id` TEXT NOT NULL, `type` TEXT NOT NULL, `title` TEXT NOT NULL, " +
                         "`subtitle` TEXT, `status` TEXT, `createdAtMillis` INTEGER, " +
                         "`origin` TEXT NOT NULL, PRIMARY KEY(`id`, `origin`))",
+                )
+            }
+        }
+
+        /**
+         * Adds the offline place-suggestion and report queues. Existing
+         * places, favorites, contributions, reviews and the status/review
+         * queues are kept; destructive fallback is not allowed.
+         */
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `pending_place_suggestions` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`ownerUserId` TEXT NOT NULL, `name` TEXT NOT NULL, " +
+                        "`category` TEXT NOT NULL, `area` TEXT NOT NULL, " +
+                        "`landmark` TEXT, `details` TEXT, " +
+                        "`internet` INTEGER NOT NULL, `electricity` INTEGER NOT NULL, " +
+                        "`charging` INTEGER NOT NULL, `workspace` INTEGER NOT NULL, " +
+                        "`latitude` REAL, `longitude` REAL, " +
+                        "`createdAt` INTEGER NOT NULL)",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `pending_reports` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`ownerUserId` TEXT NOT NULL, `placeId` TEXT NOT NULL, " +
+                        "`details` TEXT, `createdAt` INTEGER NOT NULL)",
                 )
             }
         }

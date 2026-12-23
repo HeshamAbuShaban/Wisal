@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import ps.wisal.app.BuildConfig
 import ps.wisal.app.core.network.ApiClient
+import ps.wisal.app.core.storage.PlaceDraftStore
 import ps.wisal.app.core.storage.SessionStore
 import ps.wisal.app.core.storage.SettingsStore
 import ps.wisal.app.core.storage.cache.WisalDatabase
@@ -17,6 +18,7 @@ import ps.wisal.app.data.WisalRepository
 class AppContainer(context: Context) {
     val sessionStore = SessionStore(context)
     val settingsStore = SettingsStore(context)
+    val draftStore = PlaceDraftStore(context)
 
     private val database: WisalDatabase = Room.databaseBuilder(
         context.applicationContext,
@@ -28,6 +30,7 @@ class AppContainer(context: Context) {
             WisalDatabase.MIGRATION_2_3,
             WisalDatabase.MIGRATION_3_4,
             WisalDatabase.MIGRATION_4_5,
+            WisalDatabase.MIGRATION_5_6,
         )
         .build()
 

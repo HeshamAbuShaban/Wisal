@@ -78,6 +78,16 @@ Ordered by field-training value, not by technical novelty. Ship evidence first; 
 - Reimplementing the admin dashboard in the app.
 - Automatic guarantees of internet speed or electricity.
 
+## Polish pass — 2026-12-23
+
+- [x] Offline queue + flush for place suggestions (`pending_place_suggestions`) and place reports (`pending_reports`), owner-scoped, with the same 4xx-drop / 5xx-stop rules as status reports (Room v6, 6 new unit tests in `RemotePendingQueueTest`, 164 total).
+- [x] Per-account place-suggestion draft saved on the device and restored after leaving the screen and after process death; verified on physical phone `35d5637e` (force-stop → relaunch).
+- [x] «بانتظار الإرسال» section in «حسابي» listing unsent status, review, suggestion and report rows for the signed-in account.
+- [x] APK size: ABI splits (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`; no universal APK) and `useLegacyPackaging = false`: release arm64 ≈14 MB (was 44.6 MB universal), debug arm64 ≈26 MB (was 56 MB).
+- [x] Map data on phone: camera bounded to the Gaza Strip and MapLibre ambient cache capped at 16 MB (measured app data on phone ≈5.1 MB, MapLibre cache 4.8 MB).
+- [x] Room v6 migration verified on physical phone over an existing v5 install: places/contributions/reviews kept.
+- [ ] Verify the new pending list and a live flush of the two new queues on a device with network (repository logic is unit-tested; the phone was offline during the 2026-12-23 pass).
+
 ## QA checklist before sharing a build
 
 - [ ] Fresh install → demo login → home loads.

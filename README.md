@@ -2,9 +2,11 @@
 
 The Android client for **Wisal**, a community platform for finding workspaces, internet, electricity and charging points in Gaza. This repository is Hisham's mobile track inside the Wisal team project and his field-training artifact. It is **not** a replacement for the Wisal web app or the admin dashboard.
 
-> **Status:** version 1.0.0, field-training build. The app runs end-to-end in **demo mode** with local data (the default), and the real backend (`https://wisal.midad.xyz/api/v1/`, `database: connected` on 2026-12-22) is wired and verified end-to-end on an emulator (2026-12-21/22): login/logout, registration, places, detail, favorites, status report, confirm, review add/edit/delete, status history, place report, contributions, suggest place and the offline status and review queues.
+> **Status:** version 1.0.0, field-training build. The app runs end-to-end in **demo mode** with local data (the default), and the real backend (`https://wisal.midad.xyz/api/v1/`, `database: connected` on 2026-12-22) is wired and verified end-to-end on an emulator (2026-12-21/22): login/logout, registration, places, detail, favorites, status report, confirm, review add/edit/delete, status history, place report, contributions, suggest place and the offline status and review queues. New on 2026-12-23: place suggestions and place reports also queue offline, the suggestion form keeps a device draft, and «حسابي» shows everything waiting to be sent.
 >
-> Verification: `./gradlew testDebugUnitTest` = 158 tests / 0 failures; `./gradlew connectedDebugAndroidTest` = 5/5 on emulator API 36; `assembleDebug` and `assembleRelease` (R8, unsigned) succeed. Session tokens are encrypted with Android Keystore (AES-256-GCM). See `CHANGELOG.md` and `START_HERE.md`.
+> Verification: `./gradlew testDebugUnitTest` = 164 tests / 0 failures in 33 files; `./gradlew connectedDebugAndroidTest` = 5/5 on emulator API 36 (2026-12-22); `assembleDebug` and `assembleRelease` (R8, unsigned, per-ABI APKs) succeed. Session tokens are encrypted with Android Keystore (AES-256-GCM). See `CHANGELOG.md` and `START_HERE.md`.
+>
+> **Scope:** the admin/moderation dashboard stays on the web (Mohammed's area). This Android app is a community client only and has no admin screens by design.
 
 ---
 
@@ -19,10 +21,11 @@ Requirements: JDK 17+, Android SDK with platform 36, an emulator or device.
 # Run unit tests
 ./gradlew testDebugUnitTest
 
-# Install on the running emulator/device
+# Install on the running emulator/device (Gradle picks the ABI for you)
 ./gradlew installDebug
-# or
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+# or install the APK that matches the device CPU
+adb install -r app/build/outputs/apk/debug/app-arm64-v8a-debug.apk   # most phones
+adb install -r app/build/outputs/apk/debug/app-x86_64-debug.apk      # x86_64 emulator
 ```
 
 Open the project in any editor. The app has no IDE-specific files; Android Studio is optional.
@@ -54,19 +57,32 @@ Do not commit test accounts, tokens or `local.properties`.
 | Favorites (with «لم يعد متاحاً» notice) | Room-backed | verified 2026-12-22 |
 | Status report | local (Room-backed) | verified 2026-12-21 |
 | Review add / edit / delete | local (Room-backed), updates aggregates | verified 2026-12-22 |
-| Report inaccurate place info | demo feedback | wired to `POST reports` (live call not exercised on production) |
+| Report inaccurate place info | demo feedback | wired to `POST reports`; offline reports queue and flush (live call not exercised on production) |
 | Offline status queue + flush | applies immediately in demo | verified 2026-12-21 |
 | Offline review queue + flush | applies immediately in demo | verified 2026-12-22 (airplane mode → badge → auto-send → delete) |
-| Suggest a place | local pending contribution | verified 2026-12-21 |
+| Suggest a place | local pending contribution | verified 2026-12-21; offline suggestions queue and flush (unit-tested 2026-12-23) |
+| Suggestion form draft | saved per account on device, restored after restart | verified 2026-12-23 on physical phone (force-stop and relaunch) |
+| Pending list in «حسابي» | — | reads the signed-in account's unsent status, review, suggestion and report rows |
 | Profile stats + contributions | computed locally | verified 2026-12-21 |
 | Open-source map (MapLibre + OpenFreeMap) | yes; schematic fallback offline | works with returned coordinates |
 | RTL + dark theme (WCAG AA contrast test) | yes | yes |
 
-Known gaps: location permission / near-me sort, push/nearby alerts, image/avatar upload, profile editing, admin/moderation screens, TalkBack spoken walkthrough, pagination `nextCursor` inside the app (only 7 live places; checked via API with `limit=2`), release APK signing (config ready, needs Hisham's keystore). Room cache (v5, demo and real rows in separate scopes, review + pending review tables), session-expiry handling, encrypted session, the offline status and review queues, pagination and pull-to-refresh are implemented. The design direction in `docs/DESIGN.md` is applied and the screenshots are refreshed (14 in `docs/screenshots/`). See `docs/ROADMAP.md`.
+Known gaps: location permission / near-me sort, push/nearby alerts, image/avatar upload, profile editing, admin/moderation screens (deliberately left to the web dashboard), TalkBack spoken walkthrough, pagination `nextCursor` inside the app (only 7 live places; checked via API with `limit=2`), release APK signing (config ready, needs Hisham's keystore), a manual «discard queued item» action. Room cache (v6, demo and real rows in separate scopes, reviews and four offline queues), session-expiry handling, encrypted session, per-account drafts, pagination and pull-to-refresh are implemented. The design direction in `docs/DESIGN.md` is applied and the screenshots are refreshed (14 in `docs/screenshots/`). See `docs/ROADMAP.md`.
+
+## App size
+
+MapLibre ships a native library of about 11 MB for each CPU architecture. The app now builds **one APK per ABI** instead of one universal APK that carried all four copies (the old universal release was 44.6 MB and the debug APK 56 MB).
+
+| APK (2026-12-23) | arm64-v8a (most phones) | armeabi-v7a | x86 / x86_64 (emulators) |
+|---|---|---|---|
+| debug | ≈26 MB | ≈23 MB | ≈26 MB |
+| release (R8, unsigned) | ≈14 MB | ≈11 MB | ≈14 MB |
+
+The native libraries stay inside the APK and are mapped from it (`useLegacyPackaging = false`), so installing does not copy them into app storage a second time. On the map side the app covers Gaza only: the camera target is bounded to the Gaza Strip and the ambient tile cache is capped at 16 MB, so map data on the phone stops growing at that limit (measured app data on the physical phone: about 5.1 MB, of which 4.8 MB is the MapLibre cache).
 
 ## Release build
 
-`./gradlew assembleRelease` produces `app/build/outputs/apk/release/app-release-unsigned.apk` (R8 + resource shrinking). To sign it, set `WISAL_RELEASE_STORE_FILE`, `WISAL_RELEASE_STORE_PASSWORD`, `WISAL_RELEASE_KEY_ALIAS` and `WISAL_RELEASE_KEY_PASSWORD` in the environment or `local.properties`; never commit the keystore or passwords.
+`./gradlew assembleRelease` produces per-ABI unsigned APKs in `app/build/outputs/apk/release/` (R8 + resource shrinking), for example `app-arm64-v8a-release-unsigned.apk` (≈14 MB). To sign it, set `WISAL_RELEASE_STORE_FILE`, `WISAL_RELEASE_STORE_PASSWORD`, `WISAL_RELEASE_KEY_ALIAS` and `WISAL_RELEASE_KEY_PASSWORD` in the environment or `local.properties`; never commit the keystore or passwords.
 
 ## Stack
 
@@ -87,7 +103,7 @@ app/src/main/java/ps/wisal/app/
 │   ├── AppContainer.kt      manual dependency wiring
 │   ├── model/               domain models, filters, Arabic normalization
 │   ├── network/             ApiClient, DTOs, defensive mappers
-│   ├── storage/             SessionStore, SettingsStore
+│   ├── storage/             SessionStore, SettingsStore, PlaceDraftStore
 │   └── util/                Arabic time and plural formatting
 ├── data/                    repository contract, demo + remote implementations
 └── ui/

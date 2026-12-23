@@ -142,6 +142,7 @@ fun WisalApp(viewModel: WisalViewModel = viewModel()) {
                     Screen.Contribute -> ContributeScreen(
                         state = state,
                         onBack = viewModel::back,
+                        onDraftChange = viewModel::onPlaceDraftChange,
                         onSubmit = viewModel::suggestPlace,
                     )
 

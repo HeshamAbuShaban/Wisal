@@ -41,6 +41,18 @@ The app's real login screen now shows «متصل» (2026-12-21, emulator API 36)
 suggestion «مكتبة اختبار وِصال» is pending moderation on the live backend and can be rejected by an
 admin. Pagination (`nextCursor`) was not exercised on live data (7 approved places, below page size).
 
+## Offline handling for writes (2026-12-23)
+
+- `POST places` (suggest a place) and `POST reports` (report a place) now queue on a network
+  failure for a signed-in account, exactly like `POST status-reports` and `POST reviews`. Rows are
+  stored per `ownerUserId` in Room v6 (`pending_place_suggestions`, `pending_reports`) and sent
+  oldest first when the connection returns; 400/403/404/409/422 drop the row, 429/5xx or a network
+  failure keep it and stop the pass, and an expired session stops and returns to Auth.
+- A suggestion is validated locally (name and area required) before any network call, so an
+  invalid draft is never queued. The suggestion form itself is saved as a device draft per account.
+- The same API contract is used when a queued suggestion or report is flushed: the stored draft is
+  converted with `PlaceDraft.toRequest()` and the report with `reasonType = "inaccurate"`.
+
 ## Client coverage (2026-12-22)
 
 The OpenAPI document lists 48 operations. The Android client calls **22** of them:

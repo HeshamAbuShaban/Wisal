@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 import ps.wisal.app.WisalApplication
 import ps.wisal.app.core.model.Health
 import ps.wisal.app.core.model.Place
+import ps.wisal.app.core.model.PlaceCategory
 import ps.wisal.app.core.model.PlaceDraft
 import ps.wisal.app.core.model.PlaceFilters
 import ps.wisal.app.core.model.ReviewDraft
@@ -25,8 +26,10 @@ import ps.wisal.app.core.model.User
 import ps.wisal.app.core.model.UserStats
 import ps.wisal.app.core.network.ApiException
 import ps.wisal.app.core.network.SessionExpiredException
+import ps.wisal.app.data.ReportSubmitResult
 import ps.wisal.app.data.ReviewSubmitResult
 import ps.wisal.app.data.StatusSubmitResult
+import ps.wisal.app.data.SuggestionResult
 import ps.wisal.app.data.WisalRepository
 import ps.wisal.app.ui.navigation.MainTab
 import ps.wisal.app.ui.navigation.Screen
@@ -35,6 +38,7 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
     private val container = (application as WisalApplication).container
     private val settings = container.settingsStore
     private val sessionStore = container.sessionStore
+    private val draftStore = container.draftStore
     private val repository: WisalRepository
         get() = container.repository(_ui.value.demoMode)
 
@@ -257,6 +261,7 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
                 loadFavorites()
                 loadContributions()
                 loadProfile()
+                loadPending()
             }
         }
     }
@@ -279,13 +284,35 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
 
     fun openContribute() {
         val current = _ui.value.screen
+        val owner = _ui.value.session?.id.orEmpty()
+        val defaultArea = _ui.value.areas.firstOrNull()?.name.orEmpty()
+        val saved = draftStore.load(owner)
+        val initial = (saved ?: PlaceDraft(
+            name = "",
+            category = PlaceCategory.COWORKING,
+            area = defaultArea,
+        )).let { if (it.area.isBlank()) it.copy(area = defaultArea) else it }
         _ui.update {
             it.copy(
                 screen = Screen.Contribute,
                 backStack = it.backStack + current,
+                placeDraft = initial,
                 error = null,
             )
         }
+    }
+
+    /** Saves every change to the device draft, so leaving the screen loses nothing. */
+    fun onPlaceDraftChange(draft: PlaceDraft) {
+        _ui.update { it.copy(placeDraft = draft) }
+        val owner = _ui.value.session?.id?.takeIf { it.isNotBlank() } ?: return
+        draftStore.save(owner, draft)
+    }
+
+    private fun clearPlaceDraft() {
+        _ui.update { it.copy(placeDraft = null) }
+        val owner = _ui.value.session?.id?.takeIf { it.isNotBlank() } ?: return
+        draftStore.clear(owner)
     }
 
     fun openAbout() {
@@ -541,13 +568,17 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _ui.update { it.copy(submitting = true, error = null) }
             repository.reportPlace(placeId, details)
-                .onSuccess {
+                .onSuccess { result ->
                     _ui.update {
                         it.copy(
                             submitting = false,
-                            lastMessage = "شكراً، وصل بلاغك لفريق المراجعة.",
+                            lastMessage = when (result) {
+                                ReportSubmitResult.Sent -> PendingQueueNotice.REPORT_SENT
+                                ReportSubmitResult.Queued -> PendingQueueNotice.REPORT_QUEUED
+                            },
                         )
                     }
+                    if (result == ReportSubmitResult.Queued) refreshPendingCounts()
                 }
                 .onFailure { error ->
                     if (expireIfNeeded(error)) return@onFailure
@@ -563,16 +594,21 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _ui.update { it.copy(submitting = true, error = null) }
             repository.suggestPlace(draft)
-                .onSuccess { message ->
+                .onSuccess { result ->
+                    clearPlaceDraft()
                     _ui.update {
                         it.copy(
                             submitting = false,
-                            lastMessage = message,
+                            lastMessage = when (result) {
+                                SuggestionResult.Sent -> PendingQueueNotice.SUGGEST_SENT
+                                SuggestionResult.Queued -> PendingQueueNotice.SUGGEST_QUEUED
+                            },
                         )
                     }
                     back()
                     loadContributions()
                     loadProfile()
+                    refreshPendingCounts()
                 }
                 .onFailure { error ->
                     if (expireIfNeeded(error)) return@onFailure
@@ -682,6 +718,30 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
                         expired = expireIfNeeded(error)
                     }
             }
+            if (!expired) {
+                repository.flushPendingSuggestions()
+                    .onSuccess { summary ->
+                        sent += summary.sent
+                        if (summary.dropped > 0) {
+                            droppedMessage = droppedMessage ?: PendingQueueNotice.FLUSH_FAILED_MESSAGE
+                        }
+                    }
+                    .onFailure { error ->
+                        expired = expireIfNeeded(error)
+                    }
+            }
+            if (!expired) {
+                repository.flushPendingReports()
+                    .onSuccess { summary ->
+                        sent += summary.sent
+                        if (summary.dropped > 0) {
+                            droppedMessage = droppedMessage ?: PendingQueueNotice.FLUSH_FAILED_MESSAGE
+                        }
+                    }
+                    .onFailure { error ->
+                        expired = expireIfNeeded(error)
+                    }
+            }
             if (droppedMessage != null && !expired) {
                 _ui.update { it.copy(lastMessage = droppedMessage) }
             }
@@ -714,12 +774,25 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
         } catch (_: Exception) {
             emptyMap()
         }
+        val pendingItems = try {
+            repository.pendingQueueItems()
+        } catch (error: kotlinx.coroutines.CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            emptyList()
+        }
         _ui.update {
             it.copy(
                 pendingStatusByPlace = statusCounts,
                 pendingReviewByPlace = reviewCounts,
+                pendingItems = pendingItems,
             )
         }
+    }
+
+    private fun loadPending() {
+        if (_ui.value.session == null) return
+        viewModelScope.launch { refreshPendingCounts() }
     }
 
     private fun refreshAll(showLoading: Boolean = false) {
@@ -727,6 +800,7 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
         loadFavorites()
         loadContributions()
         loadProfile()
+        loadPending()
         loadAreas()
         checkHealth()
     }

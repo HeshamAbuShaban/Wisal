@@ -631,3 +631,62 @@ app/build/outputs/apk/debug/app-debug.apk                57,746,654 bytes (≈ 5
 - live `POST reports` on production.
 - release APK signed with Hisham's keystore.
 - physical phone `35d5637e` (API 33) not rechecked this session.
+
+---
+
+## 2026-12-23 — offline drafts/queues, and app size
+
+### Build + unit tests
+
+Command (repo root):
+
+```
+./gradlew testDebugUnitTest assembleDebug
+./gradlew assembleRelease
+```
+
+Result: both `BUILD SUCCESSFUL`. Test XML aggregated: 164 tests in 33 files, 0 failures, 0 errors,
+0 skipped. New class: `data/RemotePendingQueueTest` (6 tests: queued suggestion/report payloads,
+owner isolation, flush once, 422 drop, pending list). `ui/map/WisalMapDataTest` now also checks the
+Gaza camera bounds. `connectedDebugAndroidTest` was not re-run on 2026-12-23.
+
+### APK (per-ABI, 2026-12-23)
+
+| Item | Value |
+|---|---|
+| `app/build/outputs/apk/debug/app-arm64-v8a-debug.apk` | ≈26 MB (was 56 MB universal) |
+| `app/build/outputs/apk/debug/app-armeabi-v7a-debug.apk` | ≈23 MB |
+| `app/build/outputs/apk/debug/app-x86_64-debug.apk` | ≈26 MB |
+| `app/build/outputs/apk/release/app-arm64-v8a-release-unsigned.apk` | ≈14 MB (was 44.6 MB universal) |
+| `app/build/outputs/apk/release/app-armeabi-v7a-release-unsigned.apk` | ≈11 MB |
+| `app/build/outputs/apk/release/app-x86_64-release-unsigned.apk` | ≈14 MB |
+| Variant | version 1.0.0 / 2, minSdk 24 / target 36; release unsigned (R8 + resource shrink) |
+
+Cause of the old size: MapLibre native libraries (`libmaplibre.so` ≈8–11.5 MB) shipped for four
+ABIs in one APK (≈42 MB). Splits remove the three unused copies; `useLegacyPackaging = false` keeps
+the chosen library mapped from the APK instead of copied into app storage.
+
+### Physical phone `35d5637e` (M2102J20SG, Android 13 / API 33, 2026-12-23)
+
+- Installed `app-arm64-v8a-debug.apk` over the previous v5 install. `wisal-cache.db`
+  `user_version` went 5 → 6; `pending_place_suggestions` and `pending_reports` tables exist; rows kept
+  (places 15 across demo/real, contributions 6, reviews 6). Logcat showed no app crash.
+- App data after install: `run-as ps.wisal.app du -sk .` = 5145 KB (≈5.1 MB), of which
+  `files/mbgl-offline.db` is 4.8 MB and `databases/wisal-cache.db` 68 KB.
+- Suggestion draft: opened «حسابي» → «اقترح», typed a test name, pressed Back, force-stopped the app,
+  relaunched, opened «حسابي» → «اقترح»; the typed name was restored from
+  `shared_prefs/wisal_drafts.xml` (keyed by account id). The test draft was removed afterwards.
+- «بانتظار الإرسال» UI: one synthetic pending suggestion row (inserted into the debug app's Room
+  table while the app was stopped; removed afterwards) was shown in «حسابي» under the heading
+  «بانتظار الإرسال» with kind «اقتراح مكان», title, area/category and the «بانتظار الإرسال» badge.
+- The phone could not reach the API during this pass («تعذّر الاتصال بالخادم» banner), so no live
+  suggestion/report was queued or flushed on it; the live flush of those two queues is covered by
+  unit tests only.
+- Map cache cap (16 MB) and Gaza camera bounds were built and installed. After the reinstall the
+  «الخريطة» tab opened on the phone with 7 places and the OpenFreeMap/OSM attribution, no crash in
+  logcat; panning limits and the 16 MB cache cap were not measured visually on the device.
+
+### Docs
+
+- `README.md` (size table, per-ABI install, draft/queue rows, scope note), `START_HERE.md`,
+  `docs/ARCHITECTURE.md`, `docs/API.md`, `docs/ROADMAP.md`, `docs/HANDOFF_PROMPT.md`, `CHANGELOG.md`.

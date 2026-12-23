@@ -1,10 +1,13 @@
 # Handoff Prompt — Mission Brief for the Next Agent
 
-> **Superseded snapshot (2026-12-20, updated 2026-12-22):** `START_HERE.md` is the authoritative
-> current state. The map is a real MapLibre/OpenFreeMap map with schematic offline fallback;
-> Room v5 cache, offline status and review queues, session encryption, release R8 build and
-> 158 unit tests in 32 files are done; real mode is verified (2026-12-21/22). The dated 2026-12-15
-> block below is kept for history; where it conflicts with `START_HERE.md`, follow `START_HERE.md`.
+> **Superseded snapshot (2026-12-20, updated 2026-12-23):** `START_HERE.md` is the authoritative
+> current state. The map is a real MapLibre/OpenFreeMap map with schematic offline fallback, bounded
+> to Gaza with a 16 MB tile-cache cap; Room v6 cache with offline queues for status reports,
+> reviews, place suggestions and place reports; per-account suggestion drafts; ABI-split APKs
+> (release arm64 ≈14 MB); session encryption; release R8 build; 164 unit tests in 33 files.
+> Real mode is verified (2026-12-21/22); the 2026-12-23 queue/draft work is unit-tested and the
+> migration/draft were checked on physical phone `35d5637e`. The dated 2026-12-15 block below is
+> kept for history; where it conflicts with `START_HERE.md`, follow `START_HERE.md`.
 
 Copy everything inside the block below into the new agent's session, rooted at
 `/home/oldbrain_exe/WorkingOn/Wisal`. This supersedes the older short handoff.
@@ -88,7 +91,7 @@ Submit. Distinguish always between مؤكد (verified), غير مؤكد (unverif
   8.13, minSdk 24, compile/target 36, JDK 17 target (JDK 21 on PATH is fine).
 - ./gradlew testDebugUnitTest passes (model/filters/Arabic normalization,
   time plurals, mappers, demo repository).
-- ./gradlew assembleDebug produces app/build/outputs/apk/debug/app-debug.apk.
+- ./gradlew assembleDebug produces one APK per ABI in app/build/outputs/apk/debug/ (for example app-arm64-v8a-debug.apk).
 - Full demo flow was exercised on an emulator (API 36) with no crashes:
   demo login → home/search/filters → map (clustered markers, cluster sheet)
   → detail → status update → review → favorite → contribute → profile →

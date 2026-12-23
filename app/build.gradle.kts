@@ -100,7 +100,24 @@ android {
         buildConfig = true
     }
 
+    // One APK per CPU architecture instead of one universal APK. MapLibre ships
+    // a ~11 MB native library per ABI, so a universal APK carries all four
+    // copies. With splits each phone downloads only the copy it runs.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+            isUniversalApk = false
+        }
+    }
+
     packaging {
+        // Native libraries stay inside the APK and are mapped from it, so the
+        // installer does not copy them into app storage a second time.
+        jniLibs {
+            useLegacyPackaging = false
+        }
         resources {
             excludes += setOf(
                 "/META-INF/{AL2.0,LGPL2.1}",

@@ -38,6 +38,13 @@ object WisalMapData {
     const val MIN_ZOOM = 8.0
     const val MAX_ZOOM = 16.0
 
+    // Camera target bounds: the Gaza Strip plus a small margin. Panning stays
+    // on Gaza, which also keeps the ambient tile cache limited to this area.
+    const val GAZA_BOUNDS_NORTH = 31.63
+    const val GAZA_BOUNDS_EAST = 34.62
+    const val GAZA_BOUNDS_SOUTH = 31.18
+    const val GAZA_BOUNDS_WEST = 34.16
+
     fun styleUrl(dark: Boolean): String = if (dark) STYLE_DARK_URL else STYLE_LIGHT_URL
 
     fun tintHex(place: Place): String =
