@@ -2,6 +2,11 @@
 
 ## Unreleased — 2026-12-24
 
+- UI round 1 rollout (branch `feat/ui-polish-round-1`): the Home language now covers every screen — shared `WisalCard` soft surfaces (no border in light, hairline in dark), quiet `StatusPill`, neutral service tiles, flat artwork with the Wisal arc, 18 sp `SectionHeading`, filled borderless fields and matching area picker.
+- Profile rebuilt: identity card with reputation, one compact four-column stats card, grouped contributions with kind icons and dot status, settings card with «عن وِصال» row, quiet logout; pending queue with offline banner and `animateItem()`.
+- Favorites uses the rebuilt `PlaceCard` and a header refresh action; Detail drops the duplicate favorite chip, uses soft cards and a tonal confirm button; Auth/About cards drop the hard border; snackbar restyled.
+- Contribute: live draft strip («المسودة محفوظة على هذا الجهاز» + «مسح المسودة»), offline banner and «حفظ الاقتراح» label while offline, animated state changes; new `online`/`offline` state from `ConnectivityManager` and `WisalViewModel.clearPlaceDraft()`.
+- Showcase: `docs/showcase/round-1/02-profile-*`, `03-favorites-*`, `04-detail-*`, `05-contribute-draft-after.png`, `06-auth-after.png`.
 - UI round 1 (branch `feat/ui-polish-round-1`, Home sample): borderless cards with a soft shadow in light and a hairline in dark, flat category artwork, quiet status text instead of pills on Home cards, borderless filled search and filter chips, flat hero, shorter copy and a non-greeting header.
 - UI round 1 refinement: segmented freshness meter (one segment per place), hero count reads «5 أماكن فيها كهرباء أو إنترنت», faint Wisal arc in the category tile, centered card artwork, calmer 18 sp list header, seats hidden when not reported, and the Home skeleton matches the new card.
 - Docs: `docs/showcase/round-1/` holds the Home before/after (light and dark); `docs/DESIGN.md` records the round-1 rules.
