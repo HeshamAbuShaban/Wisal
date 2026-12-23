@@ -66,7 +66,7 @@ Light theme:
 | Amber | `#9A6A1C` | unknown/stale warning |
 | Danger | `#A64035` | errors |
 
-Dark theme uses the same hues lifted for contrast on `#111714` / `#171E1A`.
+Dark theme uses the same hues lifted for contrast on `#161C19` (background) / `#1F2723` (cards), with surfaces clearly lifted from the background and warm text `#E9E4D9`; see `ContrastTest`.
 
 Status semantics are centralized in `statusColor`:
 
