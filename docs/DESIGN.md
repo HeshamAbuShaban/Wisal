@@ -90,7 +90,7 @@ IBM Plex Sans Arabic (OFL), four weights bundled: Regular, Medium, SemiBold, Bol
 
 Tokens in `Spacing`: 4/8/12/16/20/24/32/44 dp. Screen gutter 20 dp. Section gap 24 dp.
 
-Shapes: 12–18 dp for controls, 22–28 dp for cards/sheets, circles for pills and icon buttons. Borders are 1 dp `outlineVariant`, not shadows. Elevation is rare.
+Shapes: 12–18 dp for controls, 22–28 dp for cards/sheets, circles for pills and icon buttons. Before round 1 the system used 1 dp `outlineVariant` borders everywhere and almost no elevation. Round 1 (Home) moves to borderless surfaces with a soft neutral shadow in light and a 0.55-alpha hairline in dark; borders stay for input focus and selection only. The other screens keep the old border treatment until round 1 is approved and rolled out.
 
 ## Components
 
@@ -141,3 +141,24 @@ Calm and minimal: default Material transitions, Coil crossfade, bottom sheets, n
 - Content descriptions on meaningful icons; decorative icons `null`.
 - Status conveyed by label + dot, not color alone.
 - Font scaling: avoid fixed-height text containers; cards use padding, not hard heights, except media tiles.
+
+## UI polish round 1 — Home (2026-12-24, branch `feat/ui-polish-round-1`)
+
+Hisham approved a UI/UX polish pass based on teammate feedback and an `unslop` audit. The work runs in rounds on a separate branch; each round is shown as a before/after in `docs/showcase/` and is applied to the other screens only after approval. Round 1 covers Home only (`HomeScreen.kt`, plus the Home-only `SearchField`, filter button and chips in `Inputs.kt`). Shared `StatusPill`, `PlaceArtwork` and `PlaceCard` stay untouched so Detail and the other screens do not change yet.
+
+Direction (unchanged, sharpened): warm paper, deep sea-teal, clay accents. The teal status board is the one rich element; everything around it is quiet.
+
+What changed on Home (passes in order):
+
+- **Spacing.** 4 dp grid, 16 dp card padding, 12 dp list gap, aligned meta row; the hero lost its vertical divider lines.
+- **Color.** The hero is a flat teal panel (no gradient; dark uses `primaryContainer`). Home cards have no border in light (soft 1 dp neutral shadow); dark keeps a 0.55-alpha hairline and no shadow. Category artwork is a flat category-tint tile with the short letter (no gradient, no decorative arcs).
+- **Icons.** Material icons plus the existing service icons, one size and tint from their text role; no emoji.
+- **Copy.** Header greeting removed (wordmark + «مساحات العمل والخدمات في غزة»), hero description shortened to «أماكن فيها كهرباء أو إنترنت بتقارير حديثة», freshness label «بيانات تجريبية», search placeholder «ابحث عن مكان في غزة».
+- **Type.** SemiBold for card title and contribute title; hero figure 38 sp SemiBold; no bold greeting.
+- **Layout.** Same section order: header, status board, search, quick chips, list header, cards, contribute card, disclaimer.
+- **Details.** Status pills on Home cards became quiet icon + label text in the semantic tone; seats, rating and distance are plain muted text; search field and filter button are 56 dp borderless surfaces (radius 14) with a soft shadow in light and a hairline in dark; unselected filter chips are filled, not outlined.
+- **Motion.** Unchanged (no new looping or decorative animation).
+
+Showcase: `docs/showcase/round-1/01-home-before.png`, `01-home-after.png`, `01-home-after-dark.png` and the side-by-side `01-home-before-after.png` (emulator API 36, demo mode, 2026-12-24).
+
+Verified: `./gradlew testDebugUnitTest assembleDebug` green (164 tests); Home checked visually in light and dark on emulator API 36. Not verified: instrumented smoke tests after this change, TalkBack, and other screens (not touched).

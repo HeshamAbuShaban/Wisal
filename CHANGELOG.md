@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — 2026-12-24
+
+- UI round 1 (branch `feat/ui-polish-round-1`, Home sample): borderless cards with a soft shadow in light and a hairline in dark, flat category artwork, quiet status text instead of pills on Home cards, borderless filled search and filter chips, flat hero, shorter copy and a non-greeting header.
+- Docs: `docs/showcase/round-1/` holds the Home before/after (light and dark); `docs/DESIGN.md` records the round-1 rules.
+
 ## Unreleased — 2026-12-23
 
 - Offline: place suggestions and place reports are queued per account when the network is down and sent when the connection returns (Room v6: `pending_place_suggestions`, `pending_reports`; same drop/keep rules as the status queue).

@@ -7,8 +7,6 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,7 +26,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -44,17 +41,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import ps.wisal.app.core.model.Place
 import ps.wisal.app.core.model.Service
 import ps.wisal.app.core.model.StatusValue
@@ -68,20 +69,20 @@ import ps.wisal.app.ui.components.DemoBadge
 import ps.wisal.app.ui.components.EmptyState
 import ps.wisal.app.ui.components.ErrorCard
 import ps.wisal.app.ui.components.InfoBanner
-import ps.wisal.app.ui.components.NeutralPill
-import ps.wisal.app.ui.components.PlaceArtwork
 import ps.wisal.app.ui.components.QuickFilterRow
 import ps.wisal.app.ui.components.RatingSummary
 import ps.wisal.app.ui.components.SearchField
 import ps.wisal.app.ui.components.SectionHeader
+import ps.wisal.app.ui.components.ServiceIcon
 import ps.wisal.app.ui.components.SkeletonCard
-import ps.wisal.app.ui.components.StatusPill
 import ps.wisal.app.ui.components.WisalLogo
 import ps.wisal.app.ui.components.servicePillLabel
 import ps.wisal.app.ui.home.HomeStatusSummary
 import ps.wisal.app.ui.home.summarizeHomeStatus
 import ps.wisal.app.ui.theme.Spacing
 import ps.wisal.app.ui.theme.statusColor
+import ps.wisal.app.ui.theme.statusToneColor
+import ps.wisal.app.ui.theme.statusToneFor
 import java.time.Instant
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -137,7 +138,6 @@ fun HomeScreen(
         ) {
             item {
                 HomeHeader(
-                    displayName = state.session?.displayName ?: "ضيف وِصال",
                     demoMode = state.demoMode,
                     onRefresh = onRefresh,
                     onContribute = onContribute,
@@ -274,7 +274,6 @@ fun HomeScreen(
 
 @Composable
 private fun HomeHeader(
-    displayName: String,
     demoMode: Boolean,
     onRefresh: () -> Unit,
     onContribute: () -> Unit,
@@ -286,15 +285,15 @@ private fun HomeHeader(
             .padding(top = Spacing.sm, bottom = Spacing.xxs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        WisalLogo(logoSize = 40.dp)
-        Spacer(Modifier.width(10.dp))
+        WisalLogo(logoSize = 36.dp)
+        Spacer(Modifier.width(Spacing.xs))
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = "وِصال",
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                 )
                 if (demoMode) {
                     Spacer(Modifier.width(Spacing.xs))
@@ -302,8 +301,8 @@ private fun HomeHeader(
                 }
             }
             Text(
-                text = "أهلاً، $displayName",
-                style = MaterialTheme.typography.labelSmall,
+                text = "مساحات العمل والخدمات في غزة",
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -335,7 +334,7 @@ private fun HomeStatusBoard(
 ) {
     val empty = summary.loadedCount == 0
     val dark = isSystemInDarkTheme()
-    val container = if (dark) {
+    val panel = if (dark) {
         MaterialTheme.colorScheme.primaryContainer
     } else {
         MaterialTheme.colorScheme.primary
@@ -345,194 +344,172 @@ private fun HomeStatusBoard(
     } else {
         MaterialTheme.colorScheme.onPrimary
     }
-    val gradientEnd = if (dark) Color(0xFF073A32) else Color(0xFF094B40)
     val accent = if (dark) Color(0xFF9EE3D2) else Color(0xFFA7E3D4)
     val staleColor = Color(0xFFFFD28A)
+    val hairline = content.copy(alpha = 0.18f)
 
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        color = container,
+        color = panel,
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(container, gradientEnd))),
-        ) {
-            Column(modifier = Modifier.padding(Spacing.lg)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "قبل ما تتحرك،",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = content.copy(alpha = 0.86f),
-                        modifier = Modifier.weight(1f),
-                    )
-                    when {
-                        demoMode -> FreshnessNote(
-                            filled = false,
-                            markColor = content.copy(alpha = 0.72f),
-                            text = "بيانات تجريبية محلية",
-                            textColor = content.copy(alpha = 0.86f),
-                        )
-
-                        loading && empty -> FreshnessNote(
-                            filled = false,
-                            markColor = content.copy(alpha = 0.55f),
-                            text = "جارٍ التحديث",
-                            textColor = content.copy(alpha = 0.80f),
-                        )
-
-                        empty -> FreshnessNote(
-                            filled = false,
-                            markColor = content.copy(alpha = 0.55f),
-                            text = "لا أماكن للعرض",
-                            textColor = content.copy(alpha = 0.80f),
-                        )
-
-                        summary.freshCount > 0 -> FreshnessStamp(
-                            reportedAt = summary.latestFreshReport,
-                            stale = false,
-                            freshPrefix = "آخر تحديث",
-                            freshTextColor = content.copy(alpha = 0.86f),
-                            staleTextColor = staleColor,
-                            freshMarkColor = accent,
-                        )
-
-                        else -> FreshnessStamp(
-                            reportedAt = summary.latestReport,
-                            stale = true,
-                            freshTextColor = content.copy(alpha = 0.86f),
-                            staleTextColor = staleColor,
-                            freshMarkColor = accent,
-                        )
-                    }
-                }
-
-                Spacer(Modifier.height(10.dp))
+        Column(modifier = Modifier.padding(Spacing.lg)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "اعرف وين الكهرباء والإنترنت",
-                    style = MaterialTheme.typography.headlineSmall.copy(
-                        fontSize = 22.sp,
-                        lineHeight = 31.sp,
+                    text = "قبل ما تتحرك",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = content.copy(alpha = 0.82f),
+                    modifier = Modifier.weight(1f),
+                )
+                when {
+                    demoMode -> FreshnessNote(
+                        filled = false,
+                        markColor = content.copy(alpha = 0.70f),
+                        text = "بيانات تجريبية",
+                        textColor = content.copy(alpha = 0.82f),
+                    )
+
+                    loading && empty -> FreshnessNote(
+                        filled = false,
+                        markColor = content.copy(alpha = 0.55f),
+                        text = "جارٍ التحديث",
+                        textColor = content.copy(alpha = 0.80f),
+                    )
+
+                    empty -> FreshnessNote(
+                        filled = false,
+                        markColor = content.copy(alpha = 0.55f),
+                        text = "لا أماكن للعرض",
+                        textColor = content.copy(alpha = 0.80f),
+                    )
+
+                    summary.freshCount > 0 -> FreshnessStamp(
+                        reportedAt = summary.latestFreshReport,
+                        stale = false,
+                        freshPrefix = "آخر تحديث",
+                        freshTextColor = content.copy(alpha = 0.82f),
+                        staleTextColor = staleColor,
+                        freshMarkColor = accent,
+                    )
+
+                    else -> FreshnessStamp(
+                        reportedAt = summary.latestReport,
+                        stale = true,
+                        freshTextColor = content.copy(alpha = 0.82f),
+                        staleTextColor = staleColor,
+                        freshMarkColor = accent,
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(Spacing.sm))
+            Text(
+                text = "اعرف وين الكهرباء والإنترنت",
+                style = MaterialTheme.typography.headlineSmall.copy(
+                    fontSize = 22.sp,
+                    lineHeight = 30.sp,
+                    fontWeight = FontWeight.SemiBold,
+                ),
+                color = content,
+            )
+
+            Spacer(Modifier.height(Spacing.md))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = if (loading && empty) "—" else summary.availableNowCount.toString(),
+                    style = MaterialTheme.typography.displaySmall.copy(
+                        fontSize = 38.sp,
+                        lineHeight = 42.sp,
                         fontWeight = FontWeight.SemiBold,
+                        fontFeatureSettings = "tnum",
                     ),
                     color = content,
                 )
-
-                Spacer(Modifier.height(14.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Spacer(Modifier.width(Spacing.sm))
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (loading && empty) "—" else summary.availableNowCount.toString(),
-                        style = MaterialTheme.typography.displaySmall.copy(
-                            fontSize = 40.sp,
-                            lineHeight = 44.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFeatureSettings = "tnum",
-                        ),
-                        color = content,
+                        text = when {
+                            loading && empty -> "جارٍ تحميل تقارير الأماكن"
+                            empty -> "لا توجد أماكن محمّلة لعرض حالتها"
+                            else -> "أماكن فيها كهرباء أو إنترنت بتقارير حديثة"
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = content.copy(alpha = 0.92f),
                     )
-                    Spacer(Modifier.width(Spacing.sm))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = when {
-                                loading && empty -> "جارٍ تحميل تقارير الأماكن"
-                                empty -> "لا توجد أماكن محمّلة لعرض حالتها"
-                                else -> "أماكن تتوفر فيها الكهرباء أو الإنترنت حسب تقارير حديثة"
-                            },
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontSize = 14.sp,
-                                lineHeight = 21.sp,
-                                fontWeight = FontWeight.Medium,
-                            ),
-                            color = content.copy(alpha = 0.94f),
-                        )
-                        if (!empty) {
-                            Spacer(Modifier.height(6.dp))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                FreshnessMeter(
-                                    fresh = summary.freshCount,
-                                    total = summary.loadedCount,
-                                    trackColor = Color.White.copy(alpha = 0.22f),
-                                    fillColor = accent,
-                                    modifier = Modifier
-                                        .width(60.dp)
-                                        .height(6.dp),
-                                )
-                                Spacer(Modifier.width(Spacing.xs))
-                                Text(
-                                    text = "${summary.freshCount} من ${summary.loadedCount} بتقارير حديثة",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFeatureSettings = "tnum",
-                                    ),
-                                    color = content.copy(alpha = 0.84f),
-                                )
-                            }
+                    if (!empty) {
+                        Spacer(Modifier.height(Spacing.xs))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            FreshnessMeter(
+                                fresh = summary.freshCount,
+                                total = summary.loadedCount,
+                                trackColor = content.copy(alpha = 0.22f),
+                                fillColor = accent,
+                                modifier = Modifier
+                                    .width(56.dp)
+                                    .height(4.dp),
+                            )
+                            Spacer(Modifier.width(Spacing.xs))
+                            Text(
+                                text = "${summary.freshCount} من ${summary.loadedCount} بتقارير حديثة",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFeatureSettings = "tnum",
+                                ),
+                                color = content.copy(alpha = 0.80f),
+                            )
                         }
                     }
                 }
+            }
 
-                if (!empty) {
-                    Spacer(Modifier.height(Spacing.md))
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(1.dp)
-                            .background(Color.White.copy(alpha = 0.20f)),
+            if (!empty) {
+                Spacer(Modifier.height(Spacing.md))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(hairline),
+                )
+                Spacer(Modifier.height(Spacing.sm))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    HeroMetric(
+                        label = "الكهرباء",
+                        value = placesCountText(summary.electricityAvailableCount),
+                        active = summary.electricityAvailableCount > 0,
+                        contentColor = content,
+                        accent = accent,
+                        activeAccent = Color(0xFFFFD28A),
+                        modifier = Modifier.weight(1f),
                     )
-                    Spacer(Modifier.height(Spacing.sm))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        HeroMetric(
-                            label = "الكهرباء",
-                            value = placesCountText(summary.electricityAvailableCount),
-                            active = summary.electricityAvailableCount > 0,
-                            contentColor = content,
-                            accent = accent,
-                            activeAccent = Color(0xFFFFD28A),
-                            modifier = Modifier.weight(1f),
-                        )
-                        HeroDivider(Color.White.copy(alpha = 0.22f))
-                        HeroMetric(
-                            label = "الإنترنت",
-                            value = placesCountText(summary.internetAvailableCount),
-                            active = summary.internetAvailableCount > 0,
-                            contentColor = content,
-                            accent = accent,
-                            activeAccent = Color(0xFFA8D5F5),
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(start = Spacing.sm),
-                        )
-                        HeroDivider(Color.White.copy(alpha = 0.22f))
-                        HeroMetric(
-                            label = "مقاعد",
-                            value = if (summary.hasSeatsInfo) {
-                                seatsText(summary.reportedSeats)
-                            } else {
-                                "غير معروفة"
-                            },
-                            active = summary.hasSeatsInfo && summary.reportedSeats > 0,
-                            contentColor = content,
-                            accent = accent,
-                            activeAccent = Color(0xFFFFD28A),
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(start = Spacing.sm),
-                        )
-                    }
+                    HeroMetric(
+                        label = "الإنترنت",
+                        value = placesCountText(summary.internetAvailableCount),
+                        active = summary.internetAvailableCount > 0,
+                        contentColor = content,
+                        accent = accent,
+                        activeAccent = Color(0xFFA8D5F5),
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = Spacing.sm),
+                    )
+                    HeroMetric(
+                        label = "مقاعد",
+                        value = if (summary.hasSeatsInfo) {
+                            seatsText(summary.reportedSeats)
+                        } else {
+                            "غير معروفة"
+                        },
+                        active = summary.hasSeatsInfo && summary.reportedSeats > 0,
+                        contentColor = content,
+                        accent = accent,
+                        activeAccent = Color(0xFFFFD28A),
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = Spacing.sm),
+                    )
                 }
             }
         }
     }
-}
-
-@Composable
-private fun HeroDivider(color: Color) {
-    Box(
-        modifier = Modifier
-            .width(1.dp)
-            .height(32.dp)
-            .background(color),
-    )
 }
 
 @Composable
@@ -557,7 +534,7 @@ private fun HeroMetric(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = contentColor.copy(alpha = 0.84f),
+                color = contentColor.copy(alpha = 0.82f),
                 maxLines = 1,
             )
         }
@@ -694,7 +671,6 @@ private fun FreshnessMeter(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HomePlaceCard(
     place: Place,
@@ -704,34 +680,46 @@ private fun HomePlaceCard(
     modifier: Modifier = Modifier,
 ) {
     val stale = place.liveStatus.isEffectivelyStale(now)
+    val dark = isSystemInDarkTheme()
+
     Surface(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
             .testTag("place-card"),
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.85f),
-        ),
+        shadowElevation = if (dark) 0.dp else 1.dp,
+        border = if (dark) {
+            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+        } else {
+            null
+        },
     ) {
-        Column(modifier = Modifier.padding(Spacing.sm)) {
+        Column(modifier = Modifier.padding(Spacing.md)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = place.category.label,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
                 )
+                if (place.isUnavailable) {
+                    Spacer(Modifier.width(Spacing.xs))
+                    Text(
+                        text = "لم يعد متاحاً",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.secondary,
+                    )
+                }
                 Spacer(Modifier.weight(1f))
                 FreshnessStamp(
                     reportedAt = place.liveStatus.reportedAt,
                     stale = stale,
                 )
-                Spacer(Modifier.width(2.dp))
+                Spacer(Modifier.width(Spacing.xxs))
                 IconButton(
                     onClick = onFavoriteClick,
-                    modifier = Modifier.size(36.dp),
+                    modifier = Modifier.size(44.dp),
                 ) {
                     Icon(
                         imageVector = if (place.isFavorite) {
@@ -749,13 +737,13 @@ private fun HomePlaceCard(
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
                         },
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(19.dp),
                     )
                 }
             }
 
             Row(verticalAlignment = Alignment.Top) {
-                PlaceArtwork(
+                HomeArtwork(
                     place = place,
                     modifier = Modifier.size(76.dp),
                 )
@@ -764,15 +752,15 @@ private fun HomePlaceCard(
                     Text(
                         text = place.name,
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontSize = 17.sp,
+                            fontSize = 16.sp,
                             lineHeight = 24.sp,
-                            fontWeight = FontWeight.Medium,
+                            fontWeight = FontWeight.SemiBold,
                         ),
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Spacer(Modifier.height(1.dp))
+                    Spacer(Modifier.height(2.dp))
                     Text(
                         text = place.locationLabel,
                         style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
@@ -781,40 +769,41 @@ private fun HomePlaceCard(
                         overflow = TextOverflow.Ellipsis,
                     )
 
-                    Spacer(Modifier.height(7.dp))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
+                    Spacer(Modifier.height(Spacing.sm))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        StatusPill(
-                            label = servicePillLabel(
-                                Service.ELECTRICITY,
-                                place.liveStatus.electricity,
-                                stale,
-                            ),
+                        HomeServiceStatus(
+                            service = Service.ELECTRICITY,
                             value = place.liveStatus.electricity,
                             stale = stale,
-                            service = Service.ELECTRICITY,
                         )
-                        StatusPill(
-                            label = servicePillLabel(
-                                Service.INTERNET,
-                                place.liveStatus.internet,
-                                stale,
-                            ),
+                        HomeServiceStatus(
+                            service = Service.INTERNET,
                             value = place.liveStatus.internet,
                             stale = stale,
-                            service = Service.INTERNET,
                         )
                     }
 
-                    Spacer(Modifier.height(7.dp))
+                    Spacer(Modifier.height(Spacing.xs))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        NeutralPill(text = seatsText(place.liveStatus.availableSeats))
-                        Spacer(Modifier.width(7.dp))
                         RatingSummary(
                             average = place.rating.average,
                             count = place.rating.count,
+                        )
+                        Text(
+                            text = "·",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 6.dp),
+                        )
+                        Text(
+                            text = seatsText(place.liveStatus.availableSeats),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                         val distance = place.distanceLabel
                         if (!distance.isNullOrBlank()) {
@@ -835,43 +824,85 @@ private fun HomePlaceCard(
 }
 
 @Composable
+private fun HomeServiceStatus(
+    service: Service,
+    value: StatusValue,
+    stale: Boolean,
+) {
+    val color = statusToneColor(statusToneFor(service, value, stale))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        ServiceIcon(
+            service = service,
+            tint = color,
+            modifier = Modifier.size(14.dp),
+        )
+        Spacer(Modifier.width(Spacing.xxs))
+        Text(
+            text = servicePillLabel(service, value, stale),
+            style = MaterialTheme.typography.labelMedium,
+            color = color,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun HomeArtwork(
+    place: Place,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color(place.category.tint)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = place.category.shortLabel,
+            style = MaterialTheme.typography.headlineMedium.copy(
+                fontWeight = FontWeight.SemiBold,
+            ),
+            color = Color.White,
+        )
+        if (!place.primaryPhoto.isNullOrBlank()) {
+            AsyncImage(
+                model = ImageRequest.Builder(LocalContext.current)
+                    .data(place.primaryPhoto)
+                    .crossfade(true)
+                    .build(),
+                contentDescription = place.name,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
+}
+
+@Composable
 private fun HomeContributeCard(
     onContribute: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
-        border = BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.18f),
-        ),
     ) {
         Row(
             modifier = Modifier.padding(Spacing.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(42.dp)
-                    .background(
-                        MaterialTheme.colorScheme.secondary.copy(alpha = 0.14f),
-                        CircleShape,
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Add,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.secondary,
-                )
-            }
+            Icon(
+                imageVector = Icons.Filled.Add,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.secondary,
+                modifier = Modifier.size(22.dp),
+            )
             Spacer(Modifier.width(Spacing.sm))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "تعرف مكاناً غير موجود؟",
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                 )
                 Text(
@@ -881,11 +912,7 @@ private fun HomeContributeCard(
                 )
             }
             Spacer(Modifier.width(Spacing.xs))
-            Button(
-                onClick = onContribute,
-                shape = RoundedCornerShape(14.dp),
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-            ) {
+            TextButton(onClick = onContribute) {
                 Text("اقترح", style = MaterialTheme.typography.labelMedium)
             }
         }

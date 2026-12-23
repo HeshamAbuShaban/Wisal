@@ -690,3 +690,26 @@ the chosen library mapped from the APK instead of copied into app storage.
 
 - `README.md` (size table, per-ABI install, draft/queue rows, scope note), `START_HERE.md`,
   `docs/ARCHITECTURE.md`, `docs/API.md`, `docs/ROADMAP.md`, `docs/HANDOFF_PROMPT.md`, `CHANGELOG.md`.
+
+## 2026-12-24 — UI polish round 1 (Home sample)
+
+Branch: `feat/ui-polish-round-1` (created from `6719f99`; local only).
+
+### Build + unit tests
+
+Command (repo root):
+
+```
+./gradlew testDebugUnitTest assembleDebug
+```
+
+Result:
+- BUILD SUCCESSFUL (2m 11s); `testDebugUnitTest` passed (164 tests in 33 files, unchanged because the round touches UI only); debug APKs rebuilt per ABI.
+
+### Home screen sample
+
+- Files changed: `app/src/main/java/ps/wisal/app/ui/screens/HomeScreen.kt` and `app/src/main/java/ps/wisal/app/ui/components/Inputs.kt` (Home-only `SearchField`, filter button, chips). Shared `StatusPill`, `PlaceArtwork`, `PlaceCard` are untouched, so Detail and the other screens keep their current look until approval.
+- Design passes (unslop order): flat teal hero without gradient or column dividers; borderless cards with a 1 dp soft neutral shadow in light and a 0.55-alpha hairline in dark; flat category-tint artwork; quiet status icon + text instead of pills on Home cards; borderless 56 dp search field and filter button; filled unselected chips; shorter hero copy; header greeting replaced by the tagline «مساحات العمل والخدمات في غزة»; search placeholder «ابحث عن مكان في غزة».
+- Verified on emulator API 36 (demo mode, light and dark): fresh demo data (5 of 8 fresh, 8 places), Home viewed after install; no crash. Before/after kept in `docs/showcase/round-1/` (`01-home-before.png`, `01-home-after.png`, `01-home-after-dark.png`, `01-home-before-after.png`).
+- Not verified: instrumented smoke tests (`connectedDebugAndroidTest`) were not re-run after this change; TalkBack not checked; other screens not changed.
+
