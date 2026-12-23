@@ -3,6 +3,7 @@
 ## Unreleased — 2026-12-24
 
 - UI round 1 (branch `feat/ui-polish-round-1`, Home sample): borderless cards with a soft shadow in light and a hairline in dark, flat category artwork, quiet status text instead of pills on Home cards, borderless filled search and filter chips, flat hero, shorter copy and a non-greeting header.
+- UI round 1 refinement: segmented freshness meter (one segment per place), hero count reads «5 أماكن فيها كهرباء أو إنترنت», faint Wisal arc in the category tile, centered card artwork, calmer 18 sp list header, seats hidden when not reported, and the Home skeleton matches the new card.
 - Docs: `docs/showcase/round-1/` holds the Home before/after (light and dark); `docs/DESIGN.md` records the round-1 rules.
 
 ## Unreleased — 2026-12-23

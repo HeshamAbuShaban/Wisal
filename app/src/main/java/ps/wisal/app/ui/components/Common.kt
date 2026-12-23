@@ -684,33 +684,42 @@ private fun EmptyArt() {
 
 @Composable
 fun SkeletonCard(modifier: Modifier = Modifier) {
+    val dark = androidx.compose.foundation.isSystemInDarkTheme()
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = androidx.compose.foundation.BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant,
-        ),
+        shadowElevation = if (dark) 0.dp else 1.dp,
+        border = if (dark) {
+            androidx.compose.foundation.BorderStroke(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+            )
+        } else {
+            null
+        },
     ) {
-        Row(modifier = Modifier.padding(14.dp)) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Box(
                 modifier = Modifier
-                    .size(82.dp)
-                    .clip(RoundedCornerShape(16.dp))
+                    .size(80.dp)
+                    .clip(RoundedCornerShape(14.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             )
-            Spacer(Modifier.width(14.dp))
+            Spacer(Modifier.width(12.dp))
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(9.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                SkeletonLine(widthFraction = 0.42f, height = 10.dp)
-                SkeletonLine(widthFraction = 0.78f, height = 17.dp)
-                SkeletonLine(widthFraction = 0.55f, height = 11.dp)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SkeletonLine(widthFraction = 0.28f, height = 22.dp, shape = CircleShape)
-                    SkeletonLine(widthFraction = 0.28f, height = 22.dp, shape = CircleShape)
+                SkeletonLine(widthFraction = 0.36f, height = 10.dp)
+                SkeletonLine(widthFraction = 0.72f, height = 17.dp)
+                SkeletonLine(widthFraction = 0.52f, height = 11.dp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SkeletonLine(widthFraction = 0.26f, height = 14.dp, shape = RoundedCornerShape(4.dp))
+                    SkeletonLine(widthFraction = 0.26f, height = 14.dp, shape = RoundedCornerShape(4.dp))
                 }
             }
         }

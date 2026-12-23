@@ -144,7 +144,7 @@ Calm and minimal: default Material transitions, Coil crossfade, bottom sheets, n
 
 ## UI polish round 1 — Home (2026-12-24, branch `feat/ui-polish-round-1`)
 
-Hisham approved a UI/UX polish pass based on teammate feedback and an `unslop` audit. The work runs in rounds on a separate branch; each round is shown as a before/after in `docs/showcase/` and is applied to the other screens only after approval. Round 1 covers Home only (`HomeScreen.kt`, plus the Home-only `SearchField`, filter button and chips in `Inputs.kt`). Shared `StatusPill`, `PlaceArtwork` and `PlaceCard` stay untouched so Detail and the other screens do not change yet.
+Hisham approved a UI/UX polish pass based on teammate feedback and an `unslop` audit. The work runs in rounds on a separate branch; each round is shown as a before/after in `docs/showcase/` and is applied to the other screens only after approval. Round 1 covers Home only (`HomeScreen.kt`, the Home-only `SearchField`, filter button and chips in `Inputs.kt`, and the Home-only `SkeletonCard` in `Common.kt`). Shared `StatusPill`, `PlaceArtwork` and `PlaceCard` stay untouched so Detail and the other screens do not change yet.
 
 Direction (unchanged, sharpened): warm paper, deep sea-teal, clay accents. The teal status board is the one rich element; everything around it is quiet.
 
@@ -156,9 +156,11 @@ What changed on Home (passes in order):
 - **Copy.** Header greeting removed (wordmark + «مساحات العمل والخدمات في غزة»), hero description shortened to «أماكن فيها كهرباء أو إنترنت بتقارير حديثة», freshness label «بيانات تجريبية», search placeholder «ابحث عن مكان في غزة».
 - **Type.** SemiBold for card title and contribute title; hero figure 38 sp SemiBold; no bold greeting.
 - **Layout.** Same section order: header, status board, search, quick chips, list header, cards, contribute card, disclaimer.
-- **Details.** Status pills on Home cards became quiet icon + label text in the semantic tone; seats, rating and distance are plain muted text; search field and filter button are 56 dp borderless surfaces (radius 14) with a soft shadow in light and a hairline in dark; unselected filter chips are filled, not outlined.
+- **Details.** Status pills on Home cards became quiet icon + label text in the semantic tone; seats, rating and distance are plain muted text, and seats show only when reported; search field and filter button are 56 dp borderless surfaces (radius 14) with a soft shadow in light and a hairline in dark; unselected filter chips are filled, not outlined; the card artwork is centered against its text and carries a faint Wisal arc motif; the skeleton matches the new card.
+- **Signature.** The freshness meter is a row of one segment per place (filled for fresh reports, up to 12 places; a steady bar above that) with «5 من 8 بتقارير حديثة» beside it; the hero count reads «5 أماكن فيها كهرباء أو إنترنت».
+- **Hierarchy.** The list header uses 18 sp SemiBold so it sits below the hero headline; the hero figure is 42 sp SemiBold.
 - **Motion.** Unchanged (no new looping or decorative animation).
 
 Showcase: `docs/showcase/round-1/01-home-before.png`, `01-home-after.png`, `01-home-after-dark.png` and the side-by-side `01-home-before-after.png` (emulator API 36, demo mode, 2026-12-24).
 
-Verified: `./gradlew testDebugUnitTest assembleDebug` green (164 tests); Home checked visually in light and dark on emulator API 36. Not verified: instrumented smoke tests after this change, TalkBack, and other screens (not touched).
+Verified: `./gradlew testDebugUnitTest assembleDebug` green (164 tests) on both passes (2026-12-24); Home checked visually in light and dark on emulator API 36 after each pass. Not verified: instrumented smoke tests after this change, TalkBack, and other screens (not touched).

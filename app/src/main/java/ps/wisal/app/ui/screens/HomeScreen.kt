@@ -46,6 +46,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -72,7 +73,6 @@ import ps.wisal.app.ui.components.InfoBanner
 import ps.wisal.app.ui.components.QuickFilterRow
 import ps.wisal.app.ui.components.RatingSummary
 import ps.wisal.app.ui.components.SearchField
-import ps.wisal.app.ui.components.SectionHeader
 import ps.wisal.app.ui.components.ServiceIcon
 import ps.wisal.app.ui.components.SkeletonCard
 import ps.wisal.app.ui.components.WisalLogo
@@ -186,7 +186,7 @@ fun HomeScreen(
             }
 
             item {
-                SectionHeader(
+                HomeListHeader(
                     title = if (state.filters.query.isBlank()) "أماكن قريبة منك" else "نتائج البحث",
                     subtitle = if (places.isEmpty()) {
                         null
@@ -268,6 +268,33 @@ fun HomeScreen(
                     modifier = Modifier.padding(horizontal = Spacing.screenHorizontal),
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun HomeListHeader(
+    title: String,
+    subtitle: String?,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontSize = 18.sp,
+                lineHeight = 26.sp,
+                fontWeight = FontWeight.SemiBold,
+            ),
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        if (subtitle != null) {
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -418,46 +445,57 @@ private fun HomeStatusBoard(
                 Text(
                     text = if (loading && empty) "—" else summary.availableNowCount.toString(),
                     style = MaterialTheme.typography.displaySmall.copy(
-                        fontSize = 38.sp,
-                        lineHeight = 42.sp,
+                        fontSize = 42.sp,
+                        lineHeight = 46.sp,
                         fontWeight = FontWeight.SemiBold,
                         fontFeatureSettings = "tnum",
                     ),
                     color = content,
                 )
-                Spacer(Modifier.width(Spacing.sm))
-                Column(modifier = Modifier.weight(1f)) {
+                if (!loading && !empty) {
+                    Spacer(Modifier.width(6.dp))
                     Text(
-                        text = when {
-                            loading && empty -> "جارٍ تحميل تقارير الأماكن"
-                            empty -> "لا توجد أماكن محمّلة لعرض حالتها"
-                            else -> "أماكن فيها كهرباء أو إنترنت بتقارير حديثة"
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = content.copy(alpha = 0.92f),
+                        text = "أماكن",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = content.copy(alpha = 0.86f),
                     )
-                    if (!empty) {
-                        Spacer(Modifier.height(Spacing.xs))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            FreshnessMeter(
-                                fresh = summary.freshCount,
-                                total = summary.loadedCount,
-                                trackColor = content.copy(alpha = 0.22f),
-                                fillColor = accent,
-                                modifier = Modifier
-                                    .width(56.dp)
-                                    .height(4.dp),
-                            )
-                            Spacer(Modifier.width(Spacing.xs))
-                            Text(
-                                text = "${summary.freshCount} من ${summary.loadedCount} بتقارير حديثة",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFeatureSettings = "tnum",
-                                ),
-                                color = content.copy(alpha = 0.80f),
-                            )
-                        }
-                    }
+                }
+                Spacer(Modifier.width(Spacing.sm))
+                Text(
+                    text = when {
+                        loading && empty -> "جارٍ تحميل تقارير الأماكن"
+                        empty -> "لا توجد أماكن محمّلة لعرض حالتها"
+                        else -> "فيها كهرباء أو إنترنت"
+                    },
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontSize = 15.sp,
+                        lineHeight = 22.sp,
+                    ),
+                    color = content.copy(alpha = 0.92f),
+                    modifier = Modifier.weight(1f),
+                )
+            }
+
+            if (!empty) {
+                Spacer(Modifier.height(Spacing.sm))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    FreshnessMeter(
+                        fresh = summary.freshCount,
+                        total = summary.loadedCount,
+                        trackColor = content.copy(alpha = 0.20f),
+                        fillColor = accent,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(4.dp),
+                    )
+                    Spacer(Modifier.width(Spacing.sm))
+                    Text(
+                        text = "${summary.freshCount} من ${summary.loadedCount} بتقارير حديثة",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFeatureSettings = "tnum",
+                        ),
+                        color = content.copy(alpha = 0.82f),
+                    )
                 }
             }
 
@@ -657,16 +695,30 @@ private fun FreshnessMeter(
 ) {
     Canvas(modifier = modifier) {
         val radius = CornerRadius(size.height / 2f, size.height / 2f)
-        drawRoundRect(color = trackColor, cornerRadius = radius)
-        if (total > 0 && fresh > 0) {
-            val fraction = (fresh.toFloat() / total.toFloat()).coerceIn(0f, 1f)
-            val fillWidth = (size.width * fraction).coerceAtLeast(size.height)
-            drawRoundRect(
-                color = fillColor,
-                topLeft = Offset(size.width - fillWidth, 0f),
-                size = Size(fillWidth, size.height),
-                cornerRadius = radius,
-            )
+        if (total in 1..12) {
+            val gap = 4.dp.toPx()
+            val segment = (size.width - gap * (total - 1)) / total
+            for (index in 0 until total) {
+                val right = size.width - index * (segment + gap)
+                drawRoundRect(
+                    color = if (index < fresh) fillColor else trackColor,
+                    topLeft = Offset(right - segment, 0f),
+                    size = Size(segment, size.height),
+                    cornerRadius = radius,
+                )
+            }
+        } else {
+            drawRoundRect(color = trackColor, cornerRadius = radius)
+            if (total > 0 && fresh > 0) {
+                val fraction = (fresh.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+                val fillWidth = (size.width * fraction).coerceAtLeast(size.height)
+                drawRoundRect(
+                    color = fillColor,
+                    topLeft = Offset(size.width - fillWidth, 0f),
+                    size = Size(fillWidth, size.height),
+                    cornerRadius = radius,
+                )
+            }
         }
     }
 }
@@ -742,10 +794,10 @@ private fun HomePlaceCard(
                 }
             }
 
-            Row(verticalAlignment = Alignment.Top) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 HomeArtwork(
                     place = place,
-                    modifier = Modifier.size(76.dp),
+                    modifier = Modifier.size(80.dp),
                 )
                 Spacer(Modifier.width(Spacing.sm))
                 Column(modifier = Modifier.weight(1f)) {
@@ -792,19 +844,22 @@ private fun HomePlaceCard(
                             average = place.rating.average,
                             count = place.rating.count,
                         )
-                        Text(
-                            text = "·",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 6.dp),
-                        )
-                        Text(
-                            text = seatsText(place.liveStatus.availableSeats),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        val seats = place.liveStatus.availableSeats
+                        if (seats != null) {
+                            Text(
+                                text = "·",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 6.dp),
+                            )
+                            Text(
+                                text = seatsText(seats),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                         val distance = place.distanceLabel
                         if (!distance.isNullOrBlank()) {
                             Spacer(Modifier.weight(1f))
@@ -857,6 +912,19 @@ private fun HomeArtwork(
             .background(Color(place.category.tint)),
         contentAlignment = Alignment.Center,
     ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val stroke = size.minDimension * 0.12f
+            val inset = size.minDimension * 0.16f + stroke / 2f
+            drawArc(
+                color = Color.White.copy(alpha = 0.16f),
+                startAngle = 35f,
+                sweepAngle = 285f,
+                useCenter = false,
+                topLeft = Offset(inset, inset),
+                size = Size(size.width - inset * 2f, size.height - inset * 2f),
+                style = Stroke(width = stroke, cap = StrokeCap.Round),
+            )
+        }
         Text(
             text = place.category.shortLabel,
             style = MaterialTheme.typography.headlineMedium.copy(
