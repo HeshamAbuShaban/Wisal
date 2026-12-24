@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -56,6 +57,9 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ps.wisal.app.R
@@ -96,7 +100,9 @@ fun SearchField(
             TextField(
                 value = value,
                 onValueChange = onValueChange,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { contentDescription = "ابحث عن مكان في غزة" },
                 placeholder = {
                     Text(
                         text = "ابحث عن مكان في غزة",
@@ -223,7 +229,9 @@ fun WisalTextField(
         TextField(
             value = value,
             onValueChange = onValueChange,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics { contentDescription = label },
             placeholder = if (placeholder != null) {
                 {
                     Text(
@@ -384,17 +392,11 @@ fun FilterSheet(
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "تصفية النتائج",
-                        style = MaterialTheme.typography.headlineSmall,
-                    )
-                    Text(
-                        text = "اختر المنطقة والنوع والخدمة",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                Text(
+                    text = "تصفية النتائج",
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.weight(1f),
+                )
                 TextButton(onClick = onClear) {
                     Text("مسح")
                 }
@@ -460,7 +462,14 @@ fun FilterSheet(
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .toggleable(
+                            value = filters.availableNow,
+                            role = Role.Switch,
+                            onValueChange = { onAvailableNowToggle() },
+                        )
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
@@ -476,7 +485,7 @@ fun FilterSheet(
                     }
                     Switch(
                         checked = filters.availableNow,
-                        onCheckedChange = { onAvailableNowToggle() },
+                        onCheckedChange = null,
                     )
                 }
             }

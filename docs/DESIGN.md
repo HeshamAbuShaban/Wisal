@@ -197,3 +197,17 @@ Verified: `./gradlew testDebugUnitTest assembleDebug` green (164 tests) on all t
 Showcase: `docs/showcase/round-1/07-map-after.png`, `07-map-after-dark.png`.
 
 Verified: `./gradlew testDebugUnitTest assembleDebug` green (164 tests); Map in light and dark on emulator API 36 (demo mode, tiles loaded, a marker selected) viewed after the final build, no crash. Not verified: the offline note and the offline map-failure copy in real mode (no real account / no network), TalkBack.
+
+## UI polish round 2 — lean pass (2026-12-24, branch `feat/ui-polish-round-2`)
+
+Applied the tips from Osama (`lean-mobile-ui.md` + `how-to-unslop-UI.mp4`) on top of round 1:
+
+- **No colored left borders.** Checked: none in the app; borders stay only for field focus, selection and the dark card hairline.
+- **Delete extra text.** Auth lost the three-column feature strip (`FeatureStrip`) and the intro paragraphs on the demo, login and register cards; the demo card paragraph is one short line. The filter sheet lost its subtitle. The profile demo row has a shorter description.
+- **Make the full row clickable (and label it).** The demo-mode row in «حسابي» and the «متاح الآن» row in the filter sheet are now `toggleable` rows with `Role.Switch`: the whole row is the target, the switch inside is non-clickable, and TalkBack reads the row title. This also closes the two switch findings from the 2026-12-24 TalkBack check.
+- **Attach field labels.** `WisalTextField` and the Home search field expose their title as `contentDescription`, so TalkBack reads the field purpose.
+- **Badges are for exceptions.** Pending queue rows lost the repeated «بانتظار الإرسال» badge; the section heading already says it.
+- **One skeleton.** Detail loading now shows the same `SkeletonCard` as Home and Favorites instead of a centered spinner (no layout jump from spinner to card).
+- **Never nest modals.** Checked: one sheet or dialog is open at a time (status, review, report sheets and the delete-review dialog are siblings).
+
+Verified: `./gradlew testDebugUnitTest assembleDebug` green (164 tests); on emulator API 36 (demo mode) Auth, Profile and the filter sheet were viewed after the final build, and the accessibility dump shows both switch rows as one checkable row. Not captured: the Detail loading skeleton (loads too fast in demo). Full TalkBack walkthrough and the Map scripts stay as before.

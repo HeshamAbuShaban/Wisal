@@ -94,6 +94,7 @@ import ps.wisal.app.ui.components.SectionHeading
 import ps.wisal.app.ui.components.SeatsTile
 import ps.wisal.app.ui.components.ServiceIcon
 import ps.wisal.app.ui.components.ServiceStatusTile
+import ps.wisal.app.ui.components.SkeletonCard
 import ps.wisal.app.ui.components.StatusPill
 import ps.wisal.app.ui.components.WisalCard
 import ps.wisal.app.ui.components.WisalDivider
@@ -145,8 +146,14 @@ fun DetailScreen(
 
         when {
             place == null && state.detailLoading -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = Spacing.screenHorizontal, vertical = Spacing.md),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.md),
+                ) {
+                    SkeletonCard()
+                    SkeletonCard()
                 }
             }
 

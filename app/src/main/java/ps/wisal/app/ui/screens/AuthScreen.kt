@@ -87,8 +87,6 @@ fun AuthScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             BrandLockup(centered = true)
-            Spacer(Modifier.height(26.dp))
-            FeatureStrip()
             Spacer(Modifier.height(22.dp))
 
             if (state.demoMode) {
@@ -149,90 +147,6 @@ fun AuthScreen(
 }
 
 @Composable
-private fun FeatureStrip() {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        FeatureItem(
-            modifier = Modifier.weight(1f),
-            title = "قبل ما تتحرك",
-            subtitle = "اعرف الكهرباء والإنترنت",
-            icon = {
-                Icon(
-                    painter = painterResource(R.drawable.ic_bolt),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                    tint = MaterialTheme.colorScheme.secondary,
-                )
-            },
-        )
-        FeatureItem(
-            modifier = Modifier.weight(1f),
-            title = "حالة حديثة",
-            subtitle = "تحديثات من المجتمع",
-            icon = {
-                Icon(
-                    painter = painterResource(R.drawable.ic_wifi),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            },
-        )
-        FeatureItem(
-            modifier = Modifier.weight(1f),
-            title = "أماكنك",
-            subtitle = "احفظ ما يناسبك",
-            icon = {
-                Icon(
-                    imageVector = Icons.Filled.Favorite,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                    tint = MaterialTheme.colorScheme.secondary,
-                )
-            },
-        )
-    }
-}
-
-@Composable
-private fun FeatureItem(
-    title: String,
-    subtitle: String,
-    icon: @Composable () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(38.dp)
-                .clip(CircleShape)
-                .padding(0.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            icon()
-        }
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            text = subtitle,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-    }
-}
-
-@Composable
 private fun DemoEntryCard(
     submitting: Boolean,
     onDemoLogin: () -> Unit,
@@ -264,7 +178,7 @@ private fun DemoEntryCard(
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-                text = "واجهة كاملة ببيانات محلية: استكشف الأماكن، حدّث الحالة، واحفظ المفضلة. لن يُرسل شيء إلى الخادم.",
+                text = "استكشف الأماكن وحدّث الحالة واحفظ المفضلة. لا يُرسل شيء إلى الخادم.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -353,11 +267,6 @@ private fun LoginCard(
                     }
                 }
             }
-            Text(
-                text = "استخدم حساب وِصال للوصول إلى بياناتك ومساهماتك.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
             OutlinedTextField(
                 value = identifier,
                 onValueChange = onIdentifierChange,
@@ -508,11 +417,6 @@ private fun RegisterCard(
             Text(
                 text = "إنشاء حساب جديد",
                 style = MaterialTheme.typography.headlineSmall,
-            )
-            Text(
-                text = "أنشئ حساب مستخدم عادي للوصول إلى بياناتك ومساهماتك.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             OutlinedTextField(
                 value = displayName,
