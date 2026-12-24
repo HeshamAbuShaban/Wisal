@@ -14,9 +14,11 @@ the admin dashboard are separate and are not part of this repository.
 
 | Branch | Role |
 |---|---|
-| `main` | The current working line. Documentation, screenshots and merged work land here. |
+| `main` | The current working line and the active app state. It holds the docs, the screenshots and all three UI polish rounds (merged 2026-12-25). Build from `main`. |
 | `legacy` | A frozen copy of `main` at commit `6719f99` (before UI polish round 1). Kept so the earlier effort stays visible and can be compared or restored. Do not build from it. |
-| `feat/ui-polish-round-1` | UI polish round 1 + the map/offline follow-up (5 local commits, not merged yet). |
+| `feat/ui-polish-round-1` | UI polish round 1 + the map/offline follow-up. Merged into `main`; kept as history. |
+| `feat/ui-polish-round-2` | Lean pass (Auth, Profile, inputs, Detail loading, TalkBack label fixes). Merged into `main`; kept as history. |
+| `feat/ui-polish-round-3` | Home banner and wrapping chip rows, filter sheet area picker. Merged into `main`; kept as history. |
 
 Rules:
 
