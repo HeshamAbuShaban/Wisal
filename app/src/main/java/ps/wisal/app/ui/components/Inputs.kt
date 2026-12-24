@@ -261,6 +261,7 @@ fun WisalTextField(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun QuickFilterRow(
     filters: PlaceFilters,
@@ -269,58 +270,62 @@ fun QuickFilterRow(
     onServiceToggle: (Service) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LazyRow(
-        modifier = modifier.fillMaxWidth(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(
-            horizontal = Spacing.screenHorizontal,
-        ),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = Spacing.screenHorizontal),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             WisalFilterChip(
                 selected = filters.isEmpty,
                 label = "الكل",
                 onClick = onClear,
             )
-        }
-        item {
             WisalFilterChip(
                 selected = filters.availableNow,
                 label = "متاح الآن",
                 onClick = onAvailableNow,
             )
         }
-        items(Service.entries) { service ->
-            WisalFilterChip(
-                selected = service in filters.services,
-                label = service.label,
-                onClick = { onServiceToggle(service) },
-            )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Service.entries.forEach { service ->
+                WisalFilterChip(
+                    selected = service in filters.services,
+                    label = service.label,
+                    onClick = { onServiceToggle(service) },
+                )
+            }
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CategoryFilterRow(
     selected: PlaceCategory?,
     onSelect: (PlaceCategory?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LazyRow(
-        modifier = modifier.fillMaxWidth(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(
-            horizontal = Spacing.screenHorizontal,
-        ),
+    FlowRow(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = Spacing.screenHorizontal),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item {
-            WisalFilterChip(
-                selected = selected == null,
-                label = "كل الأنواع",
-                onClick = { onSelect(null) },
-            )
-        }
-        items(PlaceCategory.entries) { category ->
+        WisalFilterChip(
+            selected = selected == null,
+            label = "كل الأنواع",
+            onClick = { onSelect(null) },
+        )
+        PlaceCategory.entries.forEach { category ->
             WisalFilterChip(
                 selected = selected == category,
                 label = category.label,
@@ -403,23 +408,13 @@ fun FilterSheet(
             }
 
             FilterSection(title = "المنطقة") {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    WisalFilterChip(
-                        selected = filters.area == null,
-                        label = "كل المناطق",
-                        onClick = { onAreaChange(null) },
-                    )
-                    areas.forEach { area ->
-                        WisalFilterChip(
-                            selected = filters.area == area.name,
-                            label = area.name,
-                            onClick = { onAreaChange(area.name) },
-                        )
-                    }
-                }
+                AreaPicker(
+                    selected = filters.area.orEmpty(),
+                    areas = areas,
+                    placeholder = "كل المناطق",
+                    onClear = { onAreaChange(null) },
+                    onSelect = { onAreaChange(it) },
+                )
             }
 
             FilterSection(title = "نوع المكان") {
@@ -524,6 +519,8 @@ fun AreaPicker(
     areas: List<GazaArea>,
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
+    placeholder: String = "اختر المنطقة",
+    onClear: (() -> Unit)? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box(modifier = modifier) {
@@ -547,10 +544,14 @@ fun AreaPicker(
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = selected.ifBlank { "اختر المنطقة" },
+                    text = selected.ifBlank { placeholder },
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = if (selected.isBlank()) {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
                 )
                 Icon(
                     imageVector = Icons.Filled.ArrowDropDown,
@@ -567,6 +568,20 @@ fun AreaPicker(
                 .heightIn(max = 320.dp)
                 .background(MaterialTheme.colorScheme.surface),
         ) {
+            if (onClear != null) {
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = placeholder,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    },
+                    onClick = {
+                        onClear()
+                        expanded = false
+                    },
+                )
+            }
             areas.forEach { area ->
                 DropdownMenuItem(
                     text = {

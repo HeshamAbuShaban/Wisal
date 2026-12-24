@@ -199,10 +199,10 @@ fun HomeScreen(
             item {
                 HomeListHeader(
                     title = if (state.filters.query.isBlank()) "أماكن قريبة منك" else "نتائج البحث",
-                    subtitle = if (places.isEmpty()) {
-                        null
-                    } else {
-                        "${placesCountText(places.size)} في قطاع غزة"
+                    subtitle = when {
+                        places.isEmpty() -> null
+                        state.filters.query.isBlank() && state.activeFilterCount == 0 -> "في قطاع غزة"
+                        else -> "${placesCountText(places.size)} في قطاع غزة"
                     },
                     modifier = Modifier
                         .padding(horizontal = Spacing.screenHorizontal)
@@ -395,12 +395,7 @@ private fun HomeStatusBoard(
     ) {
         Column(modifier = Modifier.padding(Spacing.lg)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = "قبل ما تتحرك",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = content.copy(alpha = 0.82f),
-                    modifier = Modifier.weight(1f),
-                )
+                Spacer(Modifier.weight(1f))
                 when {
                     demoMode -> FreshnessNote(
                         filled = false,
@@ -443,17 +438,6 @@ private fun HomeStatusBoard(
             }
 
             Spacer(Modifier.height(Spacing.sm))
-            Text(
-                text = "اعرف وين الكهرباء والإنترنت",
-                style = MaterialTheme.typography.headlineSmall.copy(
-                    fontSize = 22.sp,
-                    lineHeight = 30.sp,
-                    fontWeight = FontWeight.SemiBold,
-                ),
-                color = content,
-            )
-
-            Spacer(Modifier.height(Spacing.md))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = if (loading && empty) "—" else summary.availableNowCount.toString(),
@@ -524,7 +508,7 @@ private fun HomeStatusBoard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     HeroMetric(
                         label = "الكهرباء",
-                        value = placesCountText(summary.electricityAvailableCount),
+                        value = summary.electricityAvailableCount.toString(),
                         active = summary.electricityAvailableCount > 0,
                         contentColor = content,
                         accent = accent,
@@ -533,7 +517,7 @@ private fun HomeStatusBoard(
                     )
                     HeroMetric(
                         label = "الإنترنت",
-                        value = placesCountText(summary.internetAvailableCount),
+                        value = summary.internetAvailableCount.toString(),
                         active = summary.internetAvailableCount > 0,
                         contentColor = content,
                         accent = accent,

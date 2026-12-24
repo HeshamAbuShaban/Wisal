@@ -211,3 +211,15 @@ Applied the tips from Osama (`lean-mobile-ui.md` + `how-to-unslop-UI.mp4`) on to
 - **Never nest modals.** Checked: one sheet or dialog is open at a time (status, review, report sheets and the delete-review dialog are siblings).
 
 Verified: `./gradlew testDebugUnitTest assembleDebug` green (164 tests); on emulator API 36 (demo mode) Auth, Profile and the filter sheet were viewed after the final build, and the accessibility dump shows both switch rows as one checkable row. Not captured: the Detail loading skeleton (loads too fast in demo). Full TalkBack walkthrough and the Map scripts stay as before.
+
+## UI polish round 3 — Home banner and chip rows (2026-12-24, branch `feat/ui-polish-round-3`)
+
+Feedback after round 2: the Home banner repeated its wording, and single-line chip rows hid options behind a sideways scroll on Favorites and elsewhere.
+
+- **Home banner:** removed the eyebrow «قبل ما تتحرك» and the slogan «اعرف وين الكهرباء والإنترنت». The focal line is now one sentence — «5 أماكن فيها كهرباء أو إنترنت» — with the freshness meter under it and the three counts below as plain numbers (الكهرباء 5، الإنترنت 3، مقاعد 84 مقعداً).
+- **Home list header:** «أماكن قريبة منك» subtitle is «في قطاع غزة» when no search or filter is active; the count returns only when results are filtered (no second copy of the total).
+- **Chip rows wrap instead of scrolling:** `QuickFilterRow` and `CategoryFilterRow` are `FlowRow` blocks (two aligned rows on Home: primary filters, then services; Favorites categories wrap into visible rows). All choices are visible with one vertical scroll of the page, no hidden horizontal strip.
+- **Filter sheet area:** 18 area chips replaced by the borderless `AreaPicker` dropdown with a «كل المناطق» entry (`AreaPicker` gained `placeholder` and optional `onClear`). The sheet now shows every section and the «عرض النتائج» button without a long inner scroll.
+
+Screenshots: `docs/showcase/round-3/01-home-after.png`, `02-filter-after.png`, `03-filter-area-menu.png`, `04-favorites-after.png`.
+Verified: `./gradlew testDebugUnitTest assembleDebug` green (164 tests); emulator API 36 (demo mode): Home, Favorites, filter sheet and the area menu viewed after the final build, no crash.

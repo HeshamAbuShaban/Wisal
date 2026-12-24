@@ -36,3 +36,11 @@ All images: emulator API 36, demo mode, light theme.
   demo-mode row is a full-row toggle with a spoken label, shorter description.
 - Filter sheet (`03-filters-before.png` = pre-round-1, `03-filters-after.png`, `03-filters-before-after.png`):
   subtitle removed, «متاح الآن» row is a full-row toggle.
+
+## round-3 — Home banner and chip rows (2026-12-24, branch `feat/ui-polish-round-3`)
+
+All images: emulator API 36, demo mode, light theme.
+
+- `01-home-after.png` — banner with one sentence, plain metric numbers, rows of visible filter chips.
+- `02-filter-after.png` — filter sheet with the area dropdown; `03-filter-area-menu.png` — the open area menu with «كل المناطق».
+- `04-favorites-after.png` — category chips wrap and stay visible.
