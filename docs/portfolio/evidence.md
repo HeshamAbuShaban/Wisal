@@ -690,3 +690,62 @@ the chosen library mapped from the APK instead of copied into app storage.
 
 - `README.md` (size table, per-ABI install, draft/queue rows, scope note), `START_HERE.md`,
   `docs/ARCHITECTURE.md`, `docs/API.md`, `docs/ROADMAP.md`, `docs/HANDOFF_PROMPT.md`, `CHANGELOG.md`.
+
+---
+
+## 2026-12-24 — UI polish rounds, TalkBack check, screenshots, GitHub guide
+
+### TalkBack check (emulator API 36, demo mode)
+
+- Enabled TalkBack (`com.google.android.marvin.talkback`) on the emulator and started the app
+  (`pm clear` then launch). The app opened in demo mode, the green focus rectangle appeared,
+  and logcat showed no `FATAL EXCEPTION`. TalkBack was switched off afterwards.
+- Dumped the accessibility tree (`uiautomator dump`) for Auth, Home, Map, Detail, Favorites,
+  Profile, Contribute and the filter sheet, and checked each clickable node for a label and a
+  minimum size (48 dp ≈ 126 px at density 420).
+  - Icon buttons (back, favorite, refresh, add) and the bottom tabs expose Arabic labels.
+  - Gap 1: the demo-mode switch in «حسابي» and the «متاح الآن» switch in the filter sheet were
+    46–52 dp clickable switches with no spoken label (the row text was not merged).
+  - Gap 2: form titles are separate text above each field (`WisalTextField`, search box), so
+    the field itself had no accessible label.
+  - Note: clipped peeks of the next LazyColumn item above the bottom bar (3–39 dp tall) were
+    ignored as not reachable controls.
+- Fixes made on `feat/ui-polish-round-2` (2026-12-24): both switch rows are now
+  `Modifier.toggleable(role = Role.Switch)` rows with the inner `Switch(onCheckedChange = null)`;
+  `WisalTextField` and the Home search field set `contentDescription` to their title.
+  Verified with the same dump: the switch nodes are now one checkable row each
+  (`[53,1741][1027,1907]` Profile, `[53,2007][1027,2161]` filter sheet).
+- Not done: a full spoken walkthrough by ear on a physical phone.
+
+### UI polish round 1 (branch `feat/ui-polish-round-1`, 5 commits, not merged)
+
+- Shared soft card shell (`WisalCard`, `softCardBorder/Shadow`), quiet `StatusPill`, rebuilt
+  Profile, borderless fields and area picker, offline notice `OfflineNotice`, reworked Map
+  selection panel with «عرض التفاصيل» + «الاتجاهات».
+- Showcase: `docs/showcase/round-1/` (Home, Profile, Favorites, Detail, Contribute, Auth, Map).
+
+### UI polish round 2 (branch `feat/ui-polish-round-2`, 2 commits, not merged)
+
+- Auth: removed the three-column feature strip and the intro paragraphs on demo/login/register
+  cards. Filter sheet: removed its subtitle. Pending queue rows: removed the repeated
+  «بانتظار الإرسال» badge. Detail loading: uses the shared `SkeletonCard`.
+- Build + tests: `ANDROID_HOME=… ./gradlew testDebugUnitTest assembleDebug` → `BUILD SUCCESSFUL`
+  in 3m 22s, 164 tests in 33 files, 0 failures.
+- On emulator API 36 (demo mode): Auth, Profile and the filter sheet viewed after the build,
+  no crash. Detail loading skeleton not captured (demo loads too fast).
+- Showcase: `docs/showcase/round-2/` (`01-auth-*`, `02-profile-*`, `03-filters-*`, before/after).
+
+### Main branch docs (commit `de889ac`, local)
+
+- `docs/screenshots/` refreshed with the round-1 look for all 14 main screens plus
+  `home-before-after.png` (captured on emulator API 36, 2026-12-24).
+- `docs/GITHUB.md` (branches, APK builds, signing, releases, CI) and
+  `.github/workflows/android.yml` (unit tests + debug build; release APKs when secrets exist).
+  The workflow has not run on GitHub yet.
+- `legacy` branch created at `6719f99` as a frozen copy of the old `main`.
+- `docs/DESIGN.md`: TalkBack findings recorded; round-2 section added on the round-2 branch.
+
+### Portfolio document
+
+- `docs/portfolio/portfolio.html` updated to the 2026-12-24 state (tests 164/33, per-ABI APKs,
+  Room v6, four offline queues, UI rounds 1–2, TalkBack check and fixes) and rendered to PDF.

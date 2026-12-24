@@ -30,6 +30,7 @@ and is filled only after Hisham confirms. Never invent:
 | File | Purpose |
 |---|---|
 | `portfolio.html` | the portfolio document source (single file, print-ready) |
+| `Wisal-Portfolio-DRAFT-2026-12-24.pdf` | rendered draft (26 pages, A4) from `portfolio.html`; cover / work-link / weekly fields still open |
 | `assets/` | screenshots and evidence referenced by the document |
 | `evidence.md` | raw evidence log: build output, test output, API checks |
 
