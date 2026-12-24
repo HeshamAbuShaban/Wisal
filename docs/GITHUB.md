@@ -202,10 +202,12 @@ Current baseline: 164 unit tests in 33 files, all passing.
 
 ## 5. GitHub Actions (continuous integration)
 
-`.github/workflows/android.yml` runs on every push and pull request to `main`:
-JDK 17, Android SDK, `testDebugUnitTest`, `assembleDebug`, and uploads the
-debug APKs as a build artifact. It also runs `assembleRelease` when the four
-signing secrets are configured (optional).
+`.github/workflows/android.yml` runs on every push (`main`, `feat/**`, `fix/**`),
+pull request to `main`, and `v*` tags: JDK 17, Android SDK, `testDebugUnitTest`,
+and `assembleDebug`. On `main` and on `v*` tags it also builds `assembleRelease`
+(per ABI, since `splits.abi` is enabled: arm64-v8a, armeabi-v7a, x86, x86_64).
+The debug and release APKs plus `SHA256SUMS.txt` are uploaded as the
+`wisal-apks` artifact (14 days).
 
 What to set in the repository (Settings → Secrets and variables → Actions):
 
@@ -220,9 +222,9 @@ The workflow decodes the keystore into `$RUNNER_TEMP`, exports the four
 `WISAL_RELEASE_*` variables, builds, and deletes the keystore file. Secrets
 never appear in logs.
 
-Note: the workflow file was added locally on 2026-12-24 and has not run on
-GitHub yet. The first push to a private repository is a good moment to check
-the Actions tab and fix anything the runner reports.
+Note: the workflow file was updated locally on 2026-12-25 and has not run on
+GitHub yet. The first push is a good moment to check the Actions tab and fix
+anything the runner reports.
 
 ---
 
@@ -256,13 +258,17 @@ Steps:
    git push origin v1.1.0
    ```
 
-6. On GitHub: Releases → Draft a new release → choose tag `v1.1.0` → title
-   `Wisal Android 1.1.0` → paste the matching `CHANGELOG.md` section.
-7. Attach the signed per-ABI release APKs (`app-arm64-v8a-release.apk`,
-   `app-armeabi-v7a-release.apk`) and `SHA256SUMS.txt`. If the keystore is not
-   available yet, attach the unsigned APKs only for internal testing and say so
-   in the notes.
-8. Set «Latest release» only when the file is meant for real users.
+6. Pushing a `v*` tag makes the CI "Publish GitHub Release" step create the
+   release itself: title `Wisal <tag> — APKs per phone CPU`, a short table
+   that says which APK fits which phone, and every per-ABI debug and release
+   APK plus `SHA256SUMS.txt` as assets. Open Releases on GitHub to check that
+   all four debug APKs (`app-<abi>-debug.apk`) and the release APKs appear.
+7. The debug APKs install as-is (demo key) and are the ones to hand out while
+   the keystore is missing. Release APKs are signed only when the four
+   `WISAL_RELEASE_*` secrets are set; otherwise they end in `-unsigned.apk`
+   and will not install.
+8. To edit the notes or set «Latest release», open the release on GitHub and
+   edit it after the workflow finishes.
 
 Release notes should state: what is new, what is fixed, which APK to install
 for which phone, and any known gap (for example: unsigned, or test version).
