@@ -717,14 +717,14 @@ the chosen library mapped from the APK instead of copied into app storage.
   (`[53,1741][1027,1907]` Profile, `[53,2007][1027,2161]` filter sheet).
 - Not done: a full spoken walkthrough by ear on a physical phone.
 
-### UI polish round 1 (branch `feat/ui-polish-round-1`, 5 commits, not merged)
+### UI polish round 1 (branch `feat/ui-polish-round-1`, 5 commits; merged into `main`)
 
 - Shared soft card shell (`WisalCard`, `softCardBorder/Shadow`), quiet `StatusPill`, rebuilt
   Profile, borderless fields and area picker, offline notice `OfflineNotice`, reworked Map
   selection panel with «عرض التفاصيل» + «الاتجاهات».
 - Showcase: `docs/showcase/round-1/` (Home, Profile, Favorites, Detail, Contribute, Auth, Map).
 
-### UI polish round 2 (branch `feat/ui-polish-round-2`, 2 commits, not merged)
+### UI polish round 2 (branch `feat/ui-polish-round-2`, 2 commits; merged into `main`)
 
 - Auth: removed the three-column feature strip and the intro paragraphs on demo/login/register
   cards. Filter sheet: removed its subtitle. Pending queue rows: removed the repeated
@@ -745,7 +745,67 @@ the chosen library mapped from the APK instead of copied into app storage.
 - `legacy` branch created at `6719f99` as a frozen copy of the old `main`.
 - `docs/DESIGN.md`: TalkBack findings recorded; round-2 section added on the round-2 branch.
 
+### UI polish round 3 (branch `feat/ui-polish-round-3`, 2 commits; merged into `main`)
+
+- Home banner: one sentence («5 أماكن فيها كهرباء أو إنترنت») with the freshness meter and plain
+  counts; list header subtitle «في قطاع غزة» when unfiltered.
+- `QuickFilterRow` and `CategoryFilterRow` now use `FlowRow` so every chip is visible (no hidden
+  horizontal scroll); filter sheet area uses the borderless `AreaPicker` dropdown with «كل المناطق».
+- Build + tests green (164 tests in 33 files). On emulator API 36 (demo mode): Home, Favorites,
+  filter sheet and the area menu viewed after the build, no crash.
+- Showcase: `docs/showcase/round-3/`.
+
+### Merge into main
+
+- `feat/ui-polish-round-3` merged into `main` (`--no-ff`); rounds 1–3 are now the active app
+  state on `main`. Feature branches stay in the history as-is. Not merged: none.
+
 ### Portfolio document
 
 - `docs/portfolio/portfolio.html` updated to the 2026-12-24 state (tests 164/33, per-ABI APKs,
-  Room v6, four offline queues, UI rounds 1–2, TalkBack check and fixes) and rendered to PDF.
+  Room v6, four offline queues, UI rounds 1–3, TalkBack check and fixes) and rendered to PDF.
+
+## 2026-12-24 — UI polish round 1 (Home sample)
+
+Branch: `feat/ui-polish-round-1` (created from `6719f99`; later merged into `main`).
+
+### Build + unit tests
+
+Command (repo root):
+
+```
+./gradlew testDebugUnitTest assembleDebug
+```
+
+Result:
+- BUILD SUCCESSFUL (2m 11s); `testDebugUnitTest` passed (164 tests in 33 files, unchanged because the round touches UI only); debug APKs rebuilt per ABI.
+
+### Home screen sample
+
+- Files changed: `app/src/main/java/ps/wisal/app/ui/screens/HomeScreen.kt`, `app/src/main/java/ps/wisal/app/ui/components/Inputs.kt` (Home-only `SearchField`, filter button, chips) and `app/src/main/java/ps/wisal/app/ui/components/Common.kt` (Home-only `SkeletonCard`). Shared `StatusPill`, `PlaceArtwork`, `PlaceCard` are untouched, so Detail and the other screens keep their current look until approval.
+- Design passes (unslop order): flat teal hero without gradient or column dividers; borderless cards with a 1 dp soft neutral shadow in light and a 0.55-alpha hairline in dark; flat category-tint artwork; quiet status icon + text instead of pills on Home cards; borderless 56 dp search field and filter button; filled unselected chips; shorter hero copy; header greeting replaced by the tagline «مساحات العمل والخدمات في غزة»; search placeholder «ابحث عن مكان في غزة».
+- Second pass after feedback that the first result was only slightly better: segmented freshness meter (one segment per place, up to 12), hero count reads «5 أماكن فيها كهرباء أو إنترنت», faint Wisal arc in the category tile, centered card artwork, 18 sp list header, seats hidden when not reported, matching skeleton. Rebuilt and recaptured in the same session (light and dark, fresh demo data: 5 of 8 fresh, 8 places); before/after in `docs/showcase/round-1/` (`01-home-before.png`, `01-home-after.png`, `01-home-after-dark.png`, `01-home-before-after.png`).
+- Not verified: instrumented smoke tests (`connectedDebugAndroidTest`) were not re-run after this change; TalkBack not checked; other screens not changed.
+
+
+## 2026-12-24 — UI polish round 1 rollout (all screens, critic pass)
+
+Branch: `feat/ui-polish-round-1` (same branch; later merged into `main`).
+
+### Build + unit tests
+
+- `./gradlew testDebugUnitTest assembleDebug` ran three times during the rollout; last result BUILD SUCCESSFUL, `testDebugUnitTest` passed (164 tests in 33 files, unchanged because the work is UI only).
+- Files changed: `WisalUiState.kt`, `WisalViewModel.kt` (`online`/`offline` from `ConnectivityManager`, public `clearPlaceDraft()`), `WisalApp.kt` (snackbar style, `onClearDraft`), `components/Common.kt` (`WisalCard`, `SectionHeading`, `softCardBorder`/`softCardShadow`, quiet `StatusPill`, neutral service tiles), `components/PlaceCard.kt` (flat arc artwork, rebuilt `PlaceCard`/`CompactPlaceCard`), `components/Inputs.kt` (`WisalTextField`, borderless `AreaPicker`), `screens/ProfileScreen.kt` (rebuilt), `FavoritesScreen.kt`, `DetailScreen.kt`, `ContributeScreen.kt`, `HomeScreen.kt` (`animateItem()`), `AuthScreen.kt`, `AboutScreen.kt`.
+
+### What was checked on the device
+
+- Emulator API 36, demo mode, fresh install (`pm clear`): Home, Profile (light + dark, top and bottom), Favorites, Detail, Contribute (empty and with a saved draft restored after relaunch), Auth — all captured and viewed, no crash.
+- Profile: identity card shows reputation (14), one stats card (1 أماكن مقترحة, 1 تحديثات حالة, 0 تقييمات, 2 مفضلة), three grouped contributions with «منشور» / «قيد المراجعة» dots, settings card, «تسجيل الخروج» at the bottom.
+- Contribute draft state: typing «Maktaba» in the name field shows the strip «المسودة محفوظة على هذا الجهاز» with «مسح المسودة» above the keyboard; after relaunch the draft was restored with the strip already visible.
+- Self-critique pass: first captures showed the duplicate favorite chip in Detail and a loose gap before «مساهماتي»; both fixed and recaptured. The area picker was still outlined against the new borderless text fields; restyled to match.
+- Showcase saved in `docs/showcase/round-1/` (`02-profile-*`, `03-favorites-*`, `04-detail-*`, `05-contribute-draft-after.png`, `06-auth-after.png`).
+
+### Not verified
+
+- Offline banner and «بانتظار الإرسال» rows in real mode (needs a signed-in real account with no network); `online`/`offline` came from the connectivity callback and is untested live here.
+- TalkBack, `connectedDebugAndroidTest`, the Map tab (blank in the emulator GL check; MapScreen was not changed beyond the shared compact card), and the physical phone `35d5637e`.

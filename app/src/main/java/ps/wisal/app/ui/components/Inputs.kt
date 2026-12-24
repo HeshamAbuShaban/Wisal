@@ -2,6 +2,7 @@ package ps.wisal.app.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -37,12 +39,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -51,8 +53,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ps.wisal.app.R
@@ -70,58 +77,80 @@ fun SearchField(
     activeFilterCount: Int,
     modifier: Modifier = Modifier,
 ) {
+    val dark = isSystemInDarkTheme()
     Row(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = Spacing.screenHorizontal),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
-            modifier = Modifier.weight(1f),
-            placeholder = {
-                Text(
-                    text = "ابحث عن مكان أو منطقة",
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            },
-            leadingIcon = {
-                Icon(
-                    imageVector = Icons.Filled.Search,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                )
-            },
-            trailingIcon = if (value.isNotBlank()) {
-                {
-                    IconButton(onClick = { onValueChange("") }) {
-                        Icon(
-                            imageVector = Icons.Filled.Close,
-                            contentDescription = "مسح البحث",
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                }
+        Surface(
+            modifier = Modifier
+                .weight(1f)
+                .height(56.dp),
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.surface,
+            shadowElevation = if (dark) 0.dp else 1.dp,
+            border = if (dark) {
+                BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
             } else {
                 null
             },
-            singleLine = true,
-            shape = RoundedCornerShape(18.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.surface,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
-                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-            ),
-            textStyle = MaterialTheme.typography.bodyMedium,
-        )
-        Spacer(Modifier.width(8.dp))
+        ) {
+            TextField(
+                value = value,
+                onValueChange = onValueChange,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { contentDescription = "ابحث عن مكان في غزة" },
+                placeholder = {
+                    Text(
+                        text = "ابحث عن مكان في غزة",
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Filled.Search,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp),
+                    )
+                },
+                trailingIcon = if (value.isNotBlank()) {
+                    {
+                        IconButton(onClick = { onValueChange("") }) {
+                            Icon(
+                                imageVector = Icons.Filled.Close,
+                                contentDescription = "مسح البحث",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                } else {
+                    null
+                },
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyMedium,
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
+                    disabledContainerColor = Color.Transparent,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                    disabledIndicatorColor = Color.Transparent,
+                    cursorColor = MaterialTheme.colorScheme.primary,
+                ),
+            )
+        }
+        Spacer(Modifier.width(Spacing.xs))
         FilterButton(
             activeCount = activeFilterCount,
             onClick = onFilterClick,
+            dark = dark,
         )
     }
 }
@@ -130,13 +159,19 @@ fun SearchField(
 private fun FilterButton(
     activeCount: Int,
     onClick: () -> Unit,
+    dark: Boolean,
 ) {
     Box {
         Surface(
-            modifier = Modifier.size(width = 54.dp, height = 56.dp),
-            shape = RoundedCornerShape(18.dp),
+            modifier = Modifier.size(width = 56.dp, height = 56.dp),
+            shape = RoundedCornerShape(14.dp),
             color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            shadowElevation = if (dark) 0.dp else 1.dp,
+            border = if (dark) {
+                BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+            } else {
+                null
+            },
         ) {
             IconButton(onClick = onClick) {
                 Icon(
@@ -167,6 +202,66 @@ private fun FilterButton(
     }
 }
 
+/**
+ * Filled, borderless field: the label sits above the field and the field is a
+ * soft surface shape, so forms match the search field on Home.
+ */
+@Composable
+fun WisalTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    placeholder: String? = null,
+    singleLine: Boolean = true,
+    minLines: Int = 1,
+    maxLines: Int = if (singleLine) 1 else 6,
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        TextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics { contentDescription = label },
+            placeholder = if (placeholder != null) {
+                {
+                    Text(
+                        text = placeholder,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    )
+                }
+            } else {
+                null
+            },
+            singleLine = singleLine,
+            minLines = minLines,
+            maxLines = maxLines,
+            shape = RoundedCornerShape(14.dp),
+            textStyle = MaterialTheme.typography.bodyMedium,
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                disabledContainerColor = MaterialTheme.colorScheme.surface,
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+                disabledIndicatorColor = Color.Transparent,
+                cursorColor = MaterialTheme.colorScheme.primary,
+            ),
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun QuickFilterRow(
     filters: PlaceFilters,
@@ -175,58 +270,62 @@ fun QuickFilterRow(
     onServiceToggle: (Service) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LazyRow(
-        modifier = modifier.fillMaxWidth(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(
-            horizontal = Spacing.screenHorizontal,
-        ),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = Spacing.screenHorizontal),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             WisalFilterChip(
                 selected = filters.isEmpty,
                 label = "الكل",
                 onClick = onClear,
             )
-        }
-        item {
             WisalFilterChip(
                 selected = filters.availableNow,
                 label = "متاح الآن",
                 onClick = onAvailableNow,
             )
         }
-        items(Service.entries) { service ->
-            WisalFilterChip(
-                selected = service in filters.services,
-                label = service.label,
-                onClick = { onServiceToggle(service) },
-            )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Service.entries.forEach { service ->
+                WisalFilterChip(
+                    selected = service in filters.services,
+                    label = service.label,
+                    onClick = { onServiceToggle(service) },
+                )
+            }
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CategoryFilterRow(
     selected: PlaceCategory?,
     onSelect: (PlaceCategory?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LazyRow(
-        modifier = modifier.fillMaxWidth(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(
-            horizontal = Spacing.screenHorizontal,
-        ),
+    FlowRow(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = Spacing.screenHorizontal),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item {
-            WisalFilterChip(
-                selected = selected == null,
-                label = "كل الأنواع",
-                onClick = { onSelect(null) },
-            )
-        }
-        items(PlaceCategory.entries) { category ->
+        WisalFilterChip(
+            selected = selected == null,
+            label = "كل الأنواع",
+            onClick = { onSelect(null) },
+        )
+        PlaceCategory.entries.forEach { category ->
             WisalFilterChip(
                 selected = selected == category,
                 label = category.label,
@@ -252,14 +351,9 @@ private fun WisalFilterChip(
             )
         },
         shape = CircleShape,
-        border = FilterChipDefaults.filterChipBorder(
-            enabled = true,
-            selected = selected,
-            borderColor = MaterialTheme.colorScheme.outlineVariant,
-            selectedBorderColor = MaterialTheme.colorScheme.primary,
-        ),
+        border = null,
         colors = FilterChipDefaults.filterChipColors(
-            containerColor = MaterialTheme.colorScheme.surface,
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
             labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
             selectedContainerColor = MaterialTheme.colorScheme.primary,
             selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
@@ -303,40 +397,24 @@ fun FilterSheet(
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "تصفية النتائج",
-                        style = MaterialTheme.typography.headlineSmall,
-                    )
-                    Text(
-                        text = "اختر المنطقة والنوع والخدمة",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                Text(
+                    text = "تصفية النتائج",
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.weight(1f),
+                )
                 TextButton(onClick = onClear) {
                     Text("مسح")
                 }
             }
 
             FilterSection(title = "المنطقة") {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    WisalFilterChip(
-                        selected = filters.area == null,
-                        label = "كل المناطق",
-                        onClick = { onAreaChange(null) },
-                    )
-                    areas.forEach { area ->
-                        WisalFilterChip(
-                            selected = filters.area == area.name,
-                            label = area.name,
-                            onClick = { onAreaChange(area.name) },
-                        )
-                    }
-                }
+                AreaPicker(
+                    selected = filters.area.orEmpty(),
+                    areas = areas,
+                    placeholder = "كل المناطق",
+                    onClear = { onAreaChange(null) },
+                    onSelect = { onAreaChange(it) },
+                )
             }
 
             FilterSection(title = "نوع المكان") {
@@ -379,7 +457,14 @@ fun FilterSheet(
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .toggleable(
+                            value = filters.availableNow,
+                            role = Role.Switch,
+                            onValueChange = { onAvailableNowToggle() },
+                        )
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
@@ -395,7 +480,7 @@ fun FilterSheet(
                     }
                     Switch(
                         checked = filters.availableNow,
-                        onCheckedChange = { onAvailableNowToggle() },
+                        onCheckedChange = null,
                     )
                 }
             }
@@ -434,32 +519,47 @@ fun AreaPicker(
     areas: List<GazaArea>,
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
+    placeholder: String = "اختر المنطقة",
+    onClear: (() -> Unit)? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box(modifier = modifier) {
-        OutlinedButton(
-            onClick = { expanded = true },
+        Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(52.dp),
+                .height(56.dp)
+                .clickable { expanded = true },
             shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.surface,
         ) {
-            Icon(
-                imageVector = Icons.Filled.LocationOn,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = selected.ifBlank { "اختر المنطقة" },
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Icon(
-                imageVector = Icons.Filled.ArrowDropDown,
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-            )
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.LocationOn,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = selected.ifBlank { placeholder },
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (selected.isBlank()) {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                )
+                Icon(
+                    imageVector = Icons.Filled.ArrowDropDown,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
         }
         DropdownMenu(
             expanded = expanded,
@@ -468,6 +568,20 @@ fun AreaPicker(
                 .heightIn(max = 320.dp)
                 .background(MaterialTheme.colorScheme.surface),
         ) {
+            if (onClear != null) {
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = placeholder,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    },
+                    onClick = {
+                        onClear()
+                        expanded = false
+                    },
+                )
+            }
             areas.forEach { area ->
                 DropdownMenuItem(
                     text = {

@@ -42,6 +42,8 @@ import ps.wisal.app.ui.components.InfoBanner
 import ps.wisal.app.ui.components.InfoRow
 import ps.wisal.app.ui.components.ScreenHeader
 import ps.wisal.app.ui.components.WisalDivider
+import ps.wisal.app.ui.components.softCardBorder
+import ps.wisal.app.ui.components.softCardShadow
 import ps.wisal.app.ui.theme.Spacing
 
 @Composable
@@ -120,7 +122,8 @@ fun AboutScreen(onBack: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(22.dp),
                 color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                shadowElevation = softCardShadow(),
+                border = softCardBorder(),
             ) {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
                     InfoRow(
@@ -163,7 +166,8 @@ fun AboutScreen(onBack: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(22.dp),
                 color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                shadowElevation = softCardShadow(),
+                border = softCardBorder(),
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {

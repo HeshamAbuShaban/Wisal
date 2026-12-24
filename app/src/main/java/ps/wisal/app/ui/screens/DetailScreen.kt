@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -58,6 +59,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -76,6 +78,7 @@ import ps.wisal.app.core.util.relativeTimeAr
 import ps.wisal.app.core.util.ratingCountText
 import ps.wisal.app.core.util.seatsText
 import ps.wisal.app.ui.CachedDataBanner
+import ps.wisal.app.ui.OfflineNotice
 import ps.wisal.app.ui.PendingReviewNotice
 import ps.wisal.app.ui.PendingStatusNotice
 import ps.wisal.app.ui.WisalUiState
@@ -87,10 +90,13 @@ import ps.wisal.app.ui.components.PlaceArtwork
 import ps.wisal.app.ui.components.RatingStars
 import ps.wisal.app.ui.components.RatingSummary
 import ps.wisal.app.ui.components.ScreenHeader
+import ps.wisal.app.ui.components.SectionHeading
 import ps.wisal.app.ui.components.SeatsTile
 import ps.wisal.app.ui.components.ServiceIcon
 import ps.wisal.app.ui.components.ServiceStatusTile
+import ps.wisal.app.ui.components.SkeletonCard
 import ps.wisal.app.ui.components.StatusPill
+import ps.wisal.app.ui.components.WisalCard
 import ps.wisal.app.ui.components.WisalDivider
 import ps.wisal.app.ui.theme.Spacing
 import ps.wisal.app.ui.theme.StatusTone
@@ -140,8 +146,14 @@ fun DetailScreen(
 
         when {
             place == null && state.detailLoading -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = Spacing.screenHorizontal, vertical = Spacing.md),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.md),
+                ) {
+                    SkeletonCard()
+                    SkeletonCard()
                 }
             }
 
@@ -168,7 +180,6 @@ fun DetailScreen(
                     onEditReview = { review -> editingReview = review },
                     onDeleteReview = { review -> reviewToDelete = review },
                     onOpenReport = { showReportSheet = true },
-                    onToggleFavorite = { onToggleFavorite(place.id) },
                     onDismissCachedBanner = onDismissCachedBanner,
                 )
 
@@ -265,7 +276,6 @@ private fun DetailContent(
     onEditReview: (Review) -> Unit,
     onDeleteReview: (Review) -> Unit,
     onOpenReport: () -> Unit,
-    onToggleFavorite: () -> Unit,
     onDismissCachedBanner: () -> Unit,
 ) {
     val stale = place.liveStatus.isEffectivelyStale()
@@ -283,6 +293,20 @@ private fun DetailContent(
                     actionLabel = "إعادة المحاولة",
                     onAction = onRetry,
                     onDismiss = onDismissCachedBanner,
+                    modifier = Modifier.padding(
+                        start = Spacing.screenHorizontal,
+                        end = Spacing.screenHorizontal,
+                        top = Spacing.md,
+                    ),
+                )
+            }
+        }
+
+        if (OfflineNotice.shouldShow(state, CachedDataBanner.forDetail(state))) {
+            item(key = "offline-notice") {
+                InfoBanner(
+                    title = OfflineNotice.TITLE,
+                    message = OfflineNotice.MESSAGE,
                     modifier = Modifier.padding(
                         start = Spacing.screenHorizontal,
                         end = Spacing.screenHorizontal,
@@ -335,53 +359,19 @@ private fun DetailContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(8.dp))
-                // The favorite button is measured first and the rating takes
-                // the remaining width, so large font scales cannot squeeze the
-                // short "احفظ" label into a broken two-line pill.
+                // The favorite state lives in the header heart, so the line
+                // under the name only carries the rating and the distance.
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RatingSummary(
-                            average = place.rating.average,
-                            count = place.rating.count,
-                        )
-                        Spacer(Modifier.width(12.dp))
-                        if (place.distanceLabel != null) {
-                            Text(
-                                text = "على بعد ${place.distanceLabel}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    OutlinedButton(
-                        onClick = onToggleFavorite,
-                        shape = CircleShape,
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                    ) {
-                        Icon(
-                            imageVector = if (place.isFavorite) {
-                                Icons.Filled.Favorite
-                            } else {
-                                Icons.Filled.FavoriteBorder
-                            },
-                            contentDescription = null,
-                            modifier = Modifier.size(15.dp),
-                            tint = if (place.isFavorite) {
-                                MaterialTheme.colorScheme.secondary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                        )
-                        Spacer(Modifier.width(4.dp))
+                    RatingSummary(
+                        average = place.rating.average,
+                        count = place.rating.count,
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    if (place.distanceLabel != null) {
                         Text(
-                            text = if (place.isFavorite) "محفوظ" else "احفظ",
+                            text = "على بعد ${place.distanceLabel}",
                             style = MaterialTheme.typography.labelSmall,
-                            maxLines = 1,
-                            softWrap = false,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -420,11 +410,7 @@ private fun DetailContent(
 
         item {
             Column(modifier = Modifier.padding(horizontal = Spacing.screenHorizontal)) {
-                Text(
-                    text = "الخدمات المتوفرة",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
+                SectionHeading(title = "الخدمات المتوفرة")
                 Spacer(Modifier.height(8.dp))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(Service.entries) { service ->
@@ -438,13 +424,9 @@ private fun DetailContent(
         }
 
         item {
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = Spacing.screenHorizontal),
-                shape = RoundedCornerShape(22.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            WisalCard(
+                modifier = Modifier.padding(horizontal = Spacing.screenHorizontal),
+                shape = RoundedCornerShape(20.dp),
             ) {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
                     InfoRow(
@@ -472,17 +454,11 @@ private fun DetailContent(
                     .padding(horizontal = Spacing.screenHorizontal),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "تقييمات الزوار",
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Text(
-                        text = ratingCountText(place.rating.count),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                SectionHeading(
+                    title = "تقييمات الزوار",
+                    subtitle = ratingCountText(place.rating.count),
+                    modifier = Modifier.weight(1f),
+                )
                 PendingReviewNotice.badge(pendingReviewCount)?.let { badge ->
                     Surface(
                         shape = CircleShape,
@@ -520,7 +496,9 @@ private fun DetailContent(
                     isMine = isMine,
                     onEdit = if (isMine) ({ onEditReview(review) }) else null,
                     onDelete = if (isMine) ({ onDeleteReview(review) }) else null,
-                    modifier = Modifier.padding(horizontal = Spacing.screenHorizontal),
+                    modifier = Modifier
+                        .padding(horizontal = Spacing.screenHorizontal)
+                        .animateItem(),
                 )
             }
         }
@@ -560,16 +538,11 @@ private fun StatusHistoryCard(
     entries: List<StatusHistoryEntry>,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
+    WisalCard(modifier = modifier, shape = RoundedCornerShape(20.dp)) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = "سجل تحديثات الحالة",
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
             )
             Spacer(Modifier.height(2.dp))
             Text(
@@ -752,20 +725,16 @@ private fun LiveStatusCard(
     onConfirmStatus: () -> Unit,
     onOpenStatusSheet: () -> Unit,
 ) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = Spacing.screenHorizontal),
+    WisalCard(
+        modifier = Modifier.padding(horizontal = Spacing.screenHorizontal),
         shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "الحالة الحالية (تحديث مجتمعي)",
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                     )
                     Text(
                         text = "آخر تحديث ${relativeTimeAr(place.liveStatus.reportedAt)}",
@@ -857,8 +826,8 @@ private fun LiveStatusCard(
                 enabled = !submitting,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp),
-                shape = RoundedCornerShape(14.dp),
+                    .height(52.dp),
+                shape = RoundedCornerShape(16.dp),
             ) {
                 Icon(
                     imageVector = Icons.Filled.Edit,
@@ -869,13 +838,17 @@ private fun LiveStatusCard(
                 Text("الإبلاغ عن الحالة")
             }
             Spacer(Modifier.height(8.dp))
-            OutlinedButton(
+            Button(
                 onClick = onConfirmStatus,
                 enabled = !submitting,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(46.dp),
-                shape = RoundedCornerShape(14.dp),
+                    .height(48.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                ),
             ) {
                 if (submitting) {
                     CircularProgressIndicator(
@@ -905,11 +878,11 @@ private fun ServiceChip(service: Service, available: Boolean) {
     }
     Surface(
         shape = CircleShape,
-        color = if (available) color.copy(alpha = 0.11f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (available) color.copy(alpha = 0.26f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
-        ),
+        color = if (available) {
+            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+        },
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
@@ -957,12 +930,7 @@ private fun ReviewCard(
             ReviewScoreTagData("هدوء", it, StatusTone.GREEN, null)
         },
     )
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.8f)),
-    ) {
+    WisalCard(modifier = modifier, shape = RoundedCornerShape(18.dp)) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
@@ -1061,7 +1029,6 @@ private fun ReviewScoreTag(tag: ReviewScoreTagData) {
     Surface(
         shape = CircleShape,
         color = color.copy(alpha = 0.10f),
-        border = BorderStroke(1.dp, color.copy(alpha = 0.24f)),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -1172,8 +1139,7 @@ private fun StatusSheet(
                 )
                 Surface(
                     shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
                 ) {
                     Row(
                         modifier = Modifier

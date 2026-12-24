@@ -1,7 +1,12 @@
 package ps.wisal.app.ui.screens
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,40 +21,50 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import ps.wisal.app.core.model.Contribution
 import ps.wisal.app.core.model.ContributionType
 import ps.wisal.app.core.model.PendingQueueItem
 import ps.wisal.app.core.model.User
+import ps.wisal.app.core.model.UserStats
 import ps.wisal.app.core.util.formatDateAr
 import ps.wisal.app.ui.PendingQueueNotice
 import ps.wisal.app.ui.WisalUiState
 import ps.wisal.app.ui.components.DemoBadge
-import ps.wisal.app.ui.components.InfoRow
-import ps.wisal.app.ui.components.MetricTile
+import ps.wisal.app.ui.components.InfoBanner
 import ps.wisal.app.ui.components.ScreenHeader
+import ps.wisal.app.ui.components.SectionHeading
+import ps.wisal.app.ui.components.WisalCard
 import ps.wisal.app.ui.components.WisalDivider
 import ps.wisal.app.ui.theme.Spacing
+import ps.wisal.app.ui.theme.StatusTone
+import ps.wisal.app.ui.theme.statusToneColor
 
 @Composable
 fun ProfileScreen(
@@ -61,13 +76,14 @@ fun ProfileScreen(
     onLogout: () -> Unit,
 ) {
     val user = state.session ?: return
+    val horizontal = Modifier.padding(horizontal = Spacing.screenHorizontal)
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = Spacing.xxl),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        item {
+        item(key = "header") {
             ScreenHeader(
                 title = "حسابي",
                 subtitle = "مساهماتك وإعدادات التطبيق",
@@ -83,88 +99,65 @@ fun ProfileScreen(
             )
         }
 
-        item {
-            UserCard(
+        item(key = "identity") {
+            IdentityCard(
                 user = user,
                 demoMode = state.demoMode,
-                modifier = Modifier.padding(horizontal = Spacing.screenHorizontal),
+                modifier = horizontal,
             )
         }
 
-        item {
-            Column(modifier = Modifier.padding(horizontal = Spacing.screenHorizontal)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MetricTile(
-                        value = user.stats.placesAdded.toString(),
-                        label = "أماكن مقترحة",
-                        modifier = Modifier.weight(1f),
-                    )
-                    MetricTile(
-                        value = user.stats.statusReportsCount.toString(),
-                        label = "تحديثات حالة",
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MetricTile(
-                        value = user.stats.reviewsCount.toString(),
-                        label = "تقييمات",
-                        modifier = Modifier.weight(1f),
-                    )
-                    MetricTile(
-                        value = user.stats.favoritesCount.toString(),
-                        label = "مفضلة",
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
+        item(key = "stats") {
+            StatsCard(
+                stats = user.stats,
+                modifier = horizontal,
+            )
         }
 
-        if (state.pendingItems.isNotEmpty()) {
-            item {
-                Column(modifier = Modifier.padding(horizontal = Spacing.screenHorizontal)) {
-                    Text(
-                        text = PendingQueueNotice.PENDING_TITLE,
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Text(
-                        text = PendingQueueNotice.PENDING_HINT,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        if (state.pendingItems.isNotEmpty() || state.offline) {
+            item(key = "pending-heading") {
+                SectionHeading(
+                    title = PendingQueueNotice.PENDING_TITLE,
+                    subtitle = PendingQueueNotice.PENDING_HINT,
+                    modifier = horizontal.padding(top = Spacing.xs),
+                )
+            }
+            if (state.offline) {
+                item(key = "offline-banner") {
+                    InfoBanner(
+                        title = "لا يوجد اتصال الآن",
+                        message = "ما تحفظه هنا يبقى على جهازك، ويُرسل تلقائياً عند عودة الاتصال.",
+                        icon = Icons.Filled.Info,
+                        modifier = horizontal,
                     )
                 }
             }
             items(state.pendingItems, key = { "pending-${it.id}" }) { item ->
                 PendingRow(
                     item = item,
-                    modifier = Modifier.padding(horizontal = Spacing.screenHorizontal),
+                    modifier = horizontal.animateItem(),
                 )
             }
         }
 
-        item {
+        item(key = "contributions-heading") {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = Spacing.screenHorizontal),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "مساهماتي",
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Text(
-                        text = "آخر ما شاركت به في وِصال",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                SectionHeading(
+                    title = "مساهماتي",
+                    subtitle = "آخر ما شاركت به في وِصال",
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(Modifier.width(Spacing.sm))
                 Button(
                     onClick = onContribute,
-                    shape = RoundedCornerShape(14.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                    modifier = Modifier.height(40.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Add,
@@ -172,119 +165,127 @@ fun ProfileScreen(
                         modifier = Modifier.size(16.dp),
                     )
                     Spacer(Modifier.width(4.dp))
-                    Text("اقترح", style = MaterialTheme.typography.labelSmall)
+                    Text("اقترح", style = MaterialTheme.typography.labelMedium)
                 }
             }
         }
 
-        if (state.contributions.isEmpty()) {
-            item {
-                Text(
-                    text = "لا مساهمات بعد. أول تحديث حالة أو اقتراح مكان سيظهر هنا.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = Spacing.screenHorizontal),
-                )
-            }
-        } else {
-            items(state.contributions, key = { it.id }) { contribution ->
-                ContributionRow(
-                    contribution = contribution,
-                    modifier = Modifier.padding(horizontal = Spacing.screenHorizontal),
-                )
+        item(key = "contributions") {
+            if (state.contributions.isEmpty()) {
+                WisalCard(modifier = horizontal) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = "لا مساهمات بعد",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = "أول تحديث حالة أو اقتراح مكان سيظهر هنا.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            } else {
+                WisalCard(modifier = horizontal) {
+                    state.contributions.forEachIndexed { index, contribution ->
+                        ContributionRow(contribution = contribution)
+                        if (index < state.contributions.lastIndex) {
+                            WisalDivider(Modifier.padding(horizontal = 16.dp))
+                        }
+                    }
+                }
             }
         }
 
-        item {
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = Spacing.screenHorizontal),
-                shape = RoundedCornerShape(22.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            ) {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "الوضع التجريبي",
-                                style = MaterialTheme.typography.titleSmall,
-                            )
-                            Text(
-                                text = "بيانات محلية للتجربة، والتبديل يعيدك لشاشة الدخول",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Switch(
-                            checked = state.demoMode,
-                            onCheckedChange = onDemoModeChange,
+        item(key = "settings") {
+            WisalCard(modifier = horizontal, shape = RoundedCornerShape(20.dp)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .toggleable(
+                            value = state.demoMode,
+                            role = Role.Switch,
+                            onValueChange = onDemoModeChange,
+                        )
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "الوضع التجريبي",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = "بيانات محلية، والتبديل يعيدك للدخول",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    WisalDivider()
-                    InfoRow(
-                        icon = Icons.Filled.Info,
-                        title = "عن وِصال",
-                        subtitle = "المنصة، الفريق، وحدود هذه النسخة",
-                        trailing = {
-                            androidx.compose.material3.TextButton(onClick = onOpenAbout) {
-                                Text("فتح")
-                            }
-                        },
+                    Spacer(Modifier.width(Spacing.sm))
+                    Switch(
+                        checked = state.demoMode,
+                        onCheckedChange = null,
                     )
-                    WisalDivider()
-                    Row(
+                }
+                WisalDivider(Modifier.padding(horizontal = 16.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onOpenAbout)
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)),
+                        contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Star,
+                            imageVector = Icons.Filled.Info,
                             contentDescription = null,
-                            modifier = Modifier.size(19.dp),
-                            tint = MaterialTheme.colorScheme.secondary,
-                        )
-                        Spacer(Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "سمعة المجتمع",
-                                style = MaterialTheme.typography.titleSmall,
-                            )
-                            Text(
-                                text = "تزيد بمساهماتك الموثوقة",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Text(
-                            text = user.reputationScore.toString(),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.secondary,
-                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.size(18.dp),
+                            tint = MaterialTheme.colorScheme.primary,
                         )
                     }
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "عن وِصال",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = "المنصة، الفريق، وحدود هذه النسخة",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                        modifier = Modifier.size(20.dp),
+                    )
                 }
             }
         }
 
-        item {
-            OutlinedButton(
+        item(key = "logout") {
+            TextButton(
                 onClick = onLogout,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp)
-                    .padding(horizontal = Spacing.screenHorizontal),
-                shape = RoundedCornerShape(16.dp),
+                    .padding(horizontal = Spacing.screenHorizontal)
+                    .height(48.dp),
             ) {
                 Text(
                     text = "تسجيل الخروج",
+                    style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.error,
                 )
             }
@@ -293,106 +294,45 @@ fun ProfileScreen(
 }
 
 @Composable
-private fun PendingRow(
-    item: PendingQueueItem,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.8f)),
-    ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = item.kind.label.take(1),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                )
-            }
-            Spacer(Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = item.kind.label,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Text(
-                    text = item.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                item.subtitle?.takeIf { it.isNotBlank() }?.let {
-                    Text(
-                        text = it,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.secondaryContainer,
-            ) {
-                Text(
-                    text = PendingQueueNotice.PENDING_BADGE,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun UserCard(
+private fun IdentityCard(
     user: User,
     demoMode: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
+    WisalCard(modifier = modifier, shape = RoundedCornerShape(24.dp)) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(18.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier = Modifier
                     .size(58.dp)
-                    .background(MaterialTheme.colorScheme.primary, CircleShape),
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = user.initial,
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MaterialTheme.typography.headlineSmall.copy(
+                        fontWeight = FontWeight.SemiBold,
+                    ),
                     color = MaterialTheme.colorScheme.onPrimary,
                 )
             }
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = user.displayName,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontSize = 18.sp,
+                            lineHeight = 26.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
                     )
                     if (demoMode) {
                         Spacer(Modifier.width(8.dp))
@@ -414,33 +354,109 @@ private fun UserCard(
                     )
                 }
             }
+            Spacer(Modifier.width(8.dp))
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Filled.Star,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier.size(15.dp),
+                    )
+                    Spacer(Modifier.width(3.dp))
+                    Text(
+                        text = user.reputationScore.toString(),
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            fontFeatureSettings = "tnum",
+                        ),
+                        color = MaterialTheme.colorScheme.secondary,
+                    )
+                }
+                Text(
+                    text = "السمعة",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun ContributionRow(
-    contribution: Contribution,
+private fun StatsCard(
+    stats: UserStats,
     modifier: Modifier = Modifier,
 ) {
-    val typeColor = when (contribution.type) {
-        ContributionType.PLACE -> MaterialTheme.colorScheme.secondary
-        ContributionType.STATUS -> MaterialTheme.colorScheme.primary
-        ContributionType.REVIEW -> MaterialTheme.colorScheme.tertiary
+    WisalCard(modifier = modifier) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            StatColumn(value = stats.placesAdded, label = "أماكن مقترحة", modifier = Modifier.weight(1f))
+            StatDivider()
+            StatColumn(value = stats.statusReportsCount, label = "تحديثات حالة", modifier = Modifier.weight(1f))
+            StatDivider()
+            StatColumn(value = stats.reviewsCount, label = "تقييمات", modifier = Modifier.weight(1f))
+            StatDivider()
+            StatColumn(value = stats.favoritesCount, label = "مفضلة", modifier = Modifier.weight(1f))
+        }
     }
-    val statusLabel = when (contribution.status) {
-        "pending" -> "قيد المراجعة"
-        "approved" -> "منشور"
-        "rejected" -> "مرفوض"
-        else -> null
-    }
+}
 
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.8f)),
+@Composable
+private fun StatColumn(
+    value: Int,
+    label: String,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
+        AnimatedContent(
+            targetState = value,
+            transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(120)) },
+            label = "stat-value",
+        ) { count ->
+            Text(
+                text = count.toString(),
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    fontFeatureSettings = "tnum",
+                ),
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun StatDivider() {
+    Box(
+        modifier = Modifier
+            .width(1.dp)
+            .height(26.dp)
+            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+    )
+}
+
+@Composable
+private fun PendingRow(
+    item: PendingQueueItem,
+    modifier: Modifier = Modifier,
+) {
+    WisalCard(modifier = modifier, shape = RoundedCornerShape(18.dp)) {
         Row(
             modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -448,24 +464,31 @@ private fun ContributionRow(
             Box(
                 modifier = Modifier
                     .size(36.dp)
-                    .background(typeColor.copy(alpha = 0.12f), CircleShape),
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.secondaryContainer),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = contribution.type.label.take(1),
+                    text = item.kind.label.take(1),
                     style = MaterialTheme.typography.labelLarge,
-                    color = typeColor,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
                 )
             }
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = contribution.title,
+                    text = item.kind.label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.secondary,
+                )
+                Text(
+                    text = item.title,
                     style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                contribution.subtitle?.takeIf { it.isNotBlank() }?.let {
+                item.subtitle?.takeIf { it.isNotBlank() }?.let {
                     Text(
                         text = it,
                         style = MaterialTheme.typography.bodySmall,
@@ -474,25 +497,96 @@ private fun ContributionRow(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ContributionRow(
+    contribution: Contribution,
+) {
+    val typeColor = when (contribution.type) {
+        ContributionType.PLACE -> MaterialTheme.colorScheme.secondary
+        ContributionType.STATUS -> MaterialTheme.colorScheme.primary
+        ContributionType.REVIEW -> MaterialTheme.colorScheme.tertiary
+    }
+    val typeIcon = when (contribution.type) {
+        ContributionType.PLACE -> Icons.Filled.LocationOn
+        ContributionType.STATUS -> Icons.Filled.Refresh
+        ContributionType.REVIEW -> Icons.Filled.Star
+    }
+    val statusLabel = when (contribution.status) {
+        "pending" -> "قيد المراجعة"
+        "approved" -> "منشور"
+        "rejected" -> "مرفوض"
+        else -> null
+    }
+    val statusColor = when (contribution.status) {
+        "pending" -> statusToneColor(StatusTone.AMBER)
+        "approved" -> statusToneColor(StatusTone.GREEN)
+        "rejected" -> statusToneColor(StatusTone.RED)
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(CircleShape)
+                .background(typeColor.copy(alpha = 0.12f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = typeIcon,
+                contentDescription = null,
+                tint = typeColor,
+                modifier = Modifier.size(16.dp),
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = contribution.title,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            contribution.subtitle?.takeIf { it.isNotBlank() }?.let {
                 Text(
-                    text = formatDateAr(contribution.createdAt),
-                    style = MaterialTheme.typography.labelSmall,
+                    text = it,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
-            if (statusLabel != null) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                ) {
-                    Text(
-                        text = statusLabel,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+            Text(
+                text = formatDateAr(contribution.createdAt),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (statusLabel != null) {
+            Spacer(Modifier.width(8.dp))
+            Box(
+                modifier = Modifier
+                    .size(6.dp)
+                    .clip(CircleShape)
+                    .background(statusColor),
+            )
+            Spacer(Modifier.width(5.dp))
+            Text(
+                text = statusLabel,
+                style = MaterialTheme.typography.labelSmall,
+                color = statusColor,
+            )
         }
     }
 }
