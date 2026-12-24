@@ -25,3 +25,14 @@ All images: emulator API 36, demo mode, light theme unless the name says dark.
 
 Round 1 started as the Home sample and, after approval, moved to every screen
 with the same rules (see `docs/DESIGN.md`, "UI polish round 1 — rollout").
+
+## round-2 — lean pass (2026-12-24, branch `feat/ui-polish-round-2`)
+
+All images: emulator API 36, demo mode, light theme.
+
+- Auth (`01-auth-before.png` = round 1, `01-auth-after.png`, `01-auth-before-after.png`):
+  feature strip and intro paragraphs removed, one card is the focal point.
+- Profile (`02-profile-before.png` = round 1, `02-profile-after.png`, `02-profile-before-after.png`):
+  demo-mode row is a full-row toggle with a spoken label, shorter description.
+- Filter sheet (`03-filters-before.png` = pre-round-1, `03-filters-after.png`, `03-filters-before-after.png`):
+  subtitle removed, «متاح الآن» row is a full-row toggle.
