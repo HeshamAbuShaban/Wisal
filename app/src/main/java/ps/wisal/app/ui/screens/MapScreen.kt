@@ -3,7 +3,14 @@ package ps.wisal.app.ui.screens
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -73,6 +80,8 @@ import ps.wisal.app.ui.WisalUiState
 import ps.wisal.app.ui.components.CompactPlaceCard
 import ps.wisal.app.ui.components.InfoBanner
 import ps.wisal.app.ui.components.ScreenHeader
+import ps.wisal.app.ui.components.softCardBorder
+import ps.wisal.app.ui.components.softCardShadow
 import ps.wisal.app.ui.map.WisalMapData
 import ps.wisal.app.ui.theme.Spacing
 
@@ -129,9 +138,10 @@ fun MapScreen(
         ) {
             Surface(
                 modifier = Modifier.fillMaxSize(),
-                shape = RoundedCornerShape(28.dp),
+                shape = RoundedCornerShape(24.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                shadowElevation = softCardShadow(),
+                border = softCardBorder(),
             ) {
                 if (mapFailed) {
                     SchematicGazaMap(
@@ -171,10 +181,18 @@ fun MapScreen(
             }
         }
 
-        if (mapFailed) {
+        AnimatedVisibility(
+            visible = mapFailed,
+            enter = fadeIn(tween(200)) + expandVertically(tween(200)),
+            exit = fadeOut(tween(150)) + shrinkVertically(tween(200)),
+        ) {
             InfoBanner(
                 title = "تعذّر تحميل الخريطة",
-                message = "قد يكون الاتصال بالإنترنت غير متاح. الأماكن ما زالت متاحة في القائمة، ويمكنك إعادة المحاولة.",
+                message = if (state.offline) {
+                    "أنت غير متصل بالإنترنت. نعرض الآن خريطة تخطيطية مبسطة، والأماكن ما زالت متاحة في قائمة الأماكن."
+                } else {
+                    "قد يكون الاتصال بطيئاً الآن. نعرض الآن خريطة تخطيطية مبسطة، ويمكنك إعادة المحاولة."
+                },
                 icon = Icons.Filled.Warning,
                 actionLabel = "إعادة المحاولة",
                 onAction = {
@@ -189,67 +207,72 @@ fun MapScreen(
             )
         }
 
-        if (selected != null) {
-            Spacer(Modifier.height(8.dp))
-            CompactPlaceCard(
-                place = selected,
-                onClick = { onOpenPlace(selected.id) },
-                modifier = Modifier.padding(horizontal = Spacing.screenHorizontal),
-            )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = Spacing.screenHorizontal, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Button(
-                    onClick = { onOpenPlace(selected.id) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(44.dp),
-                    shape = RoundedCornerShape(14.dp),
+        AnimatedContent(
+            targetState = selected,
+            transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(150)) },
+            label = "map-selection",
+        ) { place ->
+            if (place == null) {
+                Text(
+                    text = "اضغط على علامة في الخريطة لعرض بطاقة المكان.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(
+                        start = Spacing.screenHorizontal + 4.dp,
+                        end = Spacing.screenHorizontal + 4.dp,
+                        top = 8.dp,
+                        bottom = 12.dp,
+                    ),
+                )
+            } else {
+                Column(
+                    modifier = Modifier.padding(
+                        start = Spacing.screenHorizontal,
+                        end = Spacing.screenHorizontal,
+                        top = 8.dp,
+                        bottom = 8.dp,
+                    ),
                 ) {
-                    Text("التفاصيل")
-                }
-                OutlinedButton(
-                    onClick = { openDirections(context, selected) },
-                    enabled = selected.hasCoordinates,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(44.dp),
-                    shape = RoundedCornerShape(14.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.LocationOn,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
+                    CompactPlaceCard(place = place)
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Button(
+                            onClick = { onOpenPlace(place.id) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(44.dp),
+                            shape = RoundedCornerShape(14.dp),
+                        ) {
+                            Text("عرض التفاصيل")
+                        }
+                        OutlinedButton(
+                            onClick = { openDirections(context, place) },
+                            enabled = place.hasCoordinates,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(44.dp),
+                            shape = RoundedCornerShape(14.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.LocationOn,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Spacer(Modifier.width(5.dp))
+                            Text("الاتجاهات")
+                        }
+                    }
+                    Text(
+                        text = "آخر تحديث ${relativeTimeAr(place.liveStatus.reportedAt)} · الحالة مجتمعية وقد تتغير",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp),
                     )
-                    Spacer(Modifier.width(5.dp))
-                    Text("الاتجاهات")
                 }
             }
-            Text(
-                text = "آخر تحديث ${relativeTimeAr(selected.liveStatus.reportedAt)} · الحالة مجتمعية وقد تتغير",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(
-                    start = Spacing.screenHorizontal + 4.dp,
-                    end = Spacing.screenHorizontal + 4.dp,
-                    bottom = 8.dp,
-                ),
-            )
-        } else {
-            Text(
-                text = "اضغط على علامة في الخريطة لعرض بطاقة المكان.",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(
-                    start = Spacing.screenHorizontal + 4.dp,
-                    end = Spacing.screenHorizontal + 4.dp,
-                    top = 8.dp,
-                    bottom = 12.dp,
-                ),
-            )
         }
     }
 }

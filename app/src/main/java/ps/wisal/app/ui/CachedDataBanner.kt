@@ -17,3 +17,15 @@ object CachedDataBanner {
     fun forDetail(state: WisalUiState): Boolean =
         shouldShow(state.demoMode, state.placeDetailFromCache, state.cachedBannerDismissed)
 }
+
+/**
+ * Calm note for real mode when the device has no network and the screen still
+ * shows the last loaded data, so the cached-data banner does not repeat it.
+ */
+object OfflineNotice {
+    const val TITLE = "لا يوجد اتصال الآن"
+    const val MESSAGE = "تعرض آخر بيانات محفوظة على هذا الجهاز. تعود التحديثات تلقائياً عند عودة الاتصال."
+
+    fun shouldShow(state: WisalUiState, cachedBannerShown: Boolean): Boolean =
+        state.offline && !cachedBannerShown
+}

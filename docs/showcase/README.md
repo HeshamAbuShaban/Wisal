@@ -20,6 +20,8 @@ All images: emulator API 36, demo mode, light theme unless the name says dark.
 - Contribute and Auth (after only):
   - `05-contribute-draft-after.png` — draft strip «المسودة محفوظة على هذا الجهاز» with the «مسح المسودة» action.
   - `06-auth-after.png` — soft card without the hard border.
+- Map (after only; the map was blank earlier, tiles load now):
+  - `07-map-after.png`, `07-map-after-dark.png` — info-only selected place card, «عرض التفاصيل» + «الاتجاهات» buttons, soft card shell.
 
 Round 1 started as the Home sample and, after approval, moved to every screen
 with the same rules (see `docs/DESIGN.md`, "UI polish round 1 — rollout").

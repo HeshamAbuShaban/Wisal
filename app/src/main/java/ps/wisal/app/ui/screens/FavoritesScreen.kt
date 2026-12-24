@@ -28,6 +28,7 @@ import ps.wisal.app.core.util.placesCountText
 import ps.wisal.app.ui.WisalUiState
 import ps.wisal.app.ui.components.CategoryFilterRow
 import ps.wisal.app.ui.components.EmptyState
+import ps.wisal.app.ui.OfflineNotice
 import ps.wisal.app.ui.components.InfoBanner
 import ps.wisal.app.ui.components.PlaceCard
 import ps.wisal.app.ui.components.ScreenHeader
@@ -112,6 +113,15 @@ fun FavoritesScreen(
             }
 
             else -> {
+                if (OfflineNotice.shouldShow(state, cachedBannerShown = false)) {
+                    item(key = "offline-notice") {
+                        InfoBanner(
+                            title = OfflineNotice.TITLE,
+                            message = OfflineNotice.MESSAGE,
+                            modifier = Modifier.padding(horizontal = Spacing.screenHorizontal),
+                        )
+                    }
+                }
                 if (state.favorites.any { it.isUnavailable }) {
                     item {
                         InfoBanner(

@@ -78,6 +78,7 @@ import ps.wisal.app.core.util.relativeTimeAr
 import ps.wisal.app.core.util.ratingCountText
 import ps.wisal.app.core.util.seatsText
 import ps.wisal.app.ui.CachedDataBanner
+import ps.wisal.app.ui.OfflineNotice
 import ps.wisal.app.ui.PendingReviewNotice
 import ps.wisal.app.ui.PendingStatusNotice
 import ps.wisal.app.ui.WisalUiState
@@ -285,6 +286,20 @@ private fun DetailContent(
                     actionLabel = "إعادة المحاولة",
                     onAction = onRetry,
                     onDismiss = onDismissCachedBanner,
+                    modifier = Modifier.padding(
+                        start = Spacing.screenHorizontal,
+                        end = Spacing.screenHorizontal,
+                        top = Spacing.md,
+                    ),
+                )
+            }
+        }
+
+        if (OfflineNotice.shouldShow(state, CachedDataBanner.forDetail(state))) {
+            item(key = "offline-notice") {
+                InfoBanner(
+                    title = OfflineNotice.TITLE,
+                    message = OfflineNotice.MESSAGE,
                     modifier = Modifier.padding(
                         start = Spacing.screenHorizontal,
                         end = Spacing.screenHorizontal,

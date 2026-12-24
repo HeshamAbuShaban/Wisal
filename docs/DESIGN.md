@@ -188,3 +188,12 @@ Self-critique pass before committing: the first capture showed a duplicate favor
 Showcase (all in `docs/showcase/round-1/`): `02-profile-before-after.png` (+ raw `02-profile-before.png`, `02-profile-after.png`, `02-profile-after-bottom.png`, `02-profile-after-dark.png`), `03-favorites-before-after.png`, `04-detail-before-after.png`, `05-contribute-draft-after.png`, `06-auth-after.png`.
 
 Verified: `./gradlew testDebugUnitTest assembleDebug` green (164 tests) on all three builds; on emulator API 36 (demo mode): Profile light + dark, Favorites, Detail, Contribute with a saved draft (draft strip and restore after relaunch), Auth — all viewed, no crash. Not verified: offline banner / pending rows in real mode (needs a real account and no network), TalkBack, instrumented tests, Map (blank in the emulator WebView/GL check, unchanged).
+
+## UI polish round 1 — follow-up: Map and offline note (2026-12-24, same branch)
+
+- **Map.** The map card takes the soft card shell (24 dp radius, soft shadow in light, hairline in dark) instead of a 1 dp border. Self-critique: the selected place card was itself clickable and sat above a separate «التفاصيل» button, so the same action appeared twice. Now `CompactPlaceCard(onClick = null)` is info-only (no chevron) and the row below holds the two actions: «عرض التفاصيل» (primary) and «الاتجاهات» (outlined, disabled without coordinates). Selection swaps with `AnimatedContent` (200 ms fade); the map-failure banner enters/leaves with a 200 ms fade + expand and its copy tells the offline case («أنت غير متصل بالإنترنت…»).
+- **Offline note.** `OfflineNotice` in `CachedDataBanner.kt`: in real mode with no network, Home, Detail and Favorites show «لا يوجد اتصال الآن — تعرض آخر بيانات محفوظة على هذا الجهاز…». It stays hidden when the cached-data banner is already shown so the two never stack; demo mode is always online.
+
+Showcase: `docs/showcase/round-1/07-map-after.png`, `07-map-after-dark.png`.
+
+Verified: `./gradlew testDebugUnitTest assembleDebug` green (164 tests); Map in light and dark on emulator API 36 (demo mode, tiles loaded, a marker selected) viewed after the final build, no crash. Not verified: the offline note and the offline map-failure copy in real mode (no real account / no network), TalkBack.

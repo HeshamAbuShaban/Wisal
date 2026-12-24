@@ -64,6 +64,7 @@ import ps.wisal.app.core.util.placesCountText
 import ps.wisal.app.core.util.relativeTimeAr
 import ps.wisal.app.core.util.seatsText
 import ps.wisal.app.ui.CachedDataBanner
+import ps.wisal.app.ui.OfflineNotice
 import ps.wisal.app.ui.PlacePaging
 import ps.wisal.app.ui.WisalUiState
 import ps.wisal.app.ui.components.DemoBadge
@@ -152,6 +153,16 @@ fun HomeScreen(
                         actionLabel = "إعادة المحاولة",
                         onAction = onRefresh,
                         onDismiss = onDismissCachedBanner,
+                        modifier = Modifier.padding(horizontal = Spacing.screenHorizontal),
+                    )
+                }
+            }
+
+            if (OfflineNotice.shouldShow(state, CachedDataBanner.forPlaces(state))) {
+                item(key = "offline-notice") {
+                    InfoBanner(
+                        title = OfflineNotice.TITLE,
+                        message = OfflineNotice.MESSAGE,
                         modifier = Modifier.padding(horizontal = Spacing.screenHorizontal),
                     )
                 }
