@@ -57,7 +57,7 @@ Ordered by field-training value, not by technical novelty. Ship evidence first; 
 - [ ] Moderation status polling for the user's own contributions.
 - [x] Accessibility pass (2026-12-21): content-description audit, no clickable target under 44 dp on Home/Detail/Profile/Contribute/Map, 200% font scale checked on Home/Detail/Login (Detail favorite pill fixed to stay one line).
 - [x] Numeric contrast audit (2026-12-22): `ContrastTest` checks 36 light/dark pairs against WCAG AA (4.5:1); `Clay` darkened to `#A3541F`.
-- [ ] TalkBack spoken walkthrough on a device (not done).
+- [ ] TalkBack spoken walkthrough on a device (not done). 2026-12-24: a TalkBack check on emulator API 36 (the app runs and focus works, accessibility tree scanned) found two label gaps to fix: the demo switch and the filter-sheet «متاح الآن» switch, and form titles not attached to their fields. See `docs/DESIGN.md`.
 - [ ] Arabic copy review with a native speaker (Salwa/Marah).
 
 ## Before release (not required for field training)

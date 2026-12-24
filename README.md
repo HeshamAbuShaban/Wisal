@@ -67,7 +67,7 @@ Do not commit test accounts, tokens or `local.properties`.
 | Open-source map (MapLibre + OpenFreeMap) | yes; schematic fallback offline | works with returned coordinates |
 | RTL + dark theme (WCAG AA contrast test) | yes | yes |
 
-Known gaps: location permission / near-me sort, push/nearby alerts, image/avatar upload, profile editing, admin/moderation screens (deliberately left to the web dashboard), TalkBack spoken walkthrough, pagination `nextCursor` inside the app (only 7 live places; checked via API with `limit=2`), release APK signing (config ready, needs Hisham's keystore), a manual «discard queued item» action. Room cache (v6, demo and real rows in separate scopes, reviews and four offline queues), session-expiry handling, encrypted session, per-account drafts, pagination and pull-to-refresh are implemented. The design direction in `docs/DESIGN.md` is applied and the screenshots are refreshed (14 in `docs/screenshots/`). See `docs/ROADMAP.md`.
+Known gaps: location permission / near-me sort, push/nearby alerts, image/avatar upload, profile editing, admin/moderation screens (deliberately left to the web dashboard), TalkBack spoken walkthrough (audit done 2026-12-24; two label fixes pending, see `docs/DESIGN.md`), pagination `nextCursor` inside the app (only 7 live places; checked via API with `limit=2`), release APK signing (config ready, needs Hisham's keystore), a manual «discard queued item» action. Room cache (v6, demo and real rows in separate scopes, reviews and four offline queues), session-expiry handling, encrypted session, per-account drafts, pagination and pull-to-refresh are implemented. The design direction in `docs/DESIGN.md` is applied and the screenshots are refreshed (14 in `docs/screenshots/`). See `docs/ROADMAP.md`.
 
 ## App size
 
@@ -129,6 +129,7 @@ Read in this order:
 6. [`docs/FIELD_TRAINING_CONTEXT.md`](docs/FIELD_TRAINING_CONTEXT.md) — course constraints
 7. [`docs/ROADMAP.md`](docs/ROADMAP.md) — what to build next
 8. [`docs/HANDOFF_PROMPT.md`](docs/HANDOFF_PROMPT.md) — copy-paste prompt for a new agent
+9. [`docs/GITHUB.md`](docs/GITHUB.md) — branches, APK builds, signing, releases and CI
 
 ## Source material
 

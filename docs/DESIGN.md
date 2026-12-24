@@ -38,7 +38,8 @@ Method: `unslop` passes in order (spacing, color, icons, copy, type, layout, det
 
 Rollout status (2026-12-21): the approved direction is applied across Auth, Home, Map,
 Detail, Favorites, Profile, Contribute and About, including the status/review sheets. All
-`docs/screenshots/` were recaptured from emulator API 36 on 2026-12-22 (14 files, light and dark;
+`docs/screenshots/` were recaptured from emulator API 36 on 2026-12-22 and refreshed again on
+2026-12-24 with the round-1 look (14 files, light and dark, plus `home-before-after.png`;
 `13-register.png` covers registration and `14-status-history.png` the status-history card).
 Accessibility checks found no clickable target under 44 dp on Home, Detail, Profile, Contribute and
 Map, and 200% font scale holds on Home, Detail and Login after fixing the Detail favorite pill so
@@ -141,3 +142,20 @@ Calm and minimal: default Material transitions, Coil crossfade, bottom sheets, n
 - Content descriptions on meaningful icons; decorative icons `null`.
 - Status conveyed by label + dot, not color alone.
 - Font scaling: avoid fixed-height text containers; cards use padding, not hard heights, except media tiles.
+
+### TalkBack check (2026-12-24, emulator API 36)
+
+TalkBack was turned on and the app was started in demo mode: it runs, the focus boxes
+appear and the system does not report a crash. The accessibility tree of Auth, Home, Map,
+Detail, Favorites, Profile and Contribute was dumped with `uiautomator` and checked for
+unlabeled clickable nodes and targets under 48 dp:
+
+- Icon buttons (back, favorite, refresh, add) and the bottom tabs expose Arabic labels.
+- Two gaps were found:
+  1. The demo-mode switch in «حسابي» and the «متاح الآن» switch in the filter sheet have no
+     spoken label; TalkBack reads the switch without the row title.
+  2. Form fields show their title as separate text above the field (by design), so TalkBack
+     does not attach that title to the field itself (search box, suggestion form, auth forms).
+
+These two fixes are pending and belong on `feat/ui-polish-round-1` together with the screens
+that were rebuilt there. A full spoken walkthrough by ear on a physical phone is still not done.

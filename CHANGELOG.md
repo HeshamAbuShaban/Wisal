@@ -9,6 +9,7 @@
 - Map: camera is bounded to the Gaza Strip and the MapLibre ambient tile cache is capped at 16 MB.
 - Dark theme: raised dark background/surface steps and warmed text while keeping WCAG AA contrast (38 pairs in `ContrastTest`).
 - Tests: 164 unit tests in 33 files (new `RemotePendingQueueTest`).
+- Docs: new `docs/GITHUB.md` (branches, APK builds, signing, releases, CI) with `.github/workflows/android.yml`; `docs/screenshots/` refreshed on 2026-12-24 with the round-1 look; TalkBack check and its two findings recorded in `docs/DESIGN.md`.
 
 ## 1.0.0 — 2026-12-22 (field-training release, debug signed)
 
