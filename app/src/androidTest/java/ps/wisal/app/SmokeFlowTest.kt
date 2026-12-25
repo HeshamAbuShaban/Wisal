@@ -27,16 +27,25 @@ class SmokeFlowTest {
     val rule = createAndroidComposeRule<MainActivity>()
 
     private fun enterDemoHome() {
+        // Demo card (WISAL_DEMO_MODE=true) or the offline hint on the login card.
         val demoStart = "ابدأ التجربة"
-        val demoSwitch = "الدخول إلى الوضع التجريبي"
+        val demoHint = "تجربة محلية"
+        val offlineTry = "تجربة"
 
         rule.waitUntil(timeoutMillis = 15_000) {
-            existsText(demoStart) || existsText(demoSwitch)
+            existsText(demoStart) || existsText(demoHint) || existsText(offlineTry)
+        }
+        when {
+            existsText(demoStart) -> rule.onAllNodesWithText(demoStart).onFirst().performClick()
+            existsText(demoHint) -> rule.onAllNodesWithText(demoHint).onFirst().performClick()
+            else -> rule.onAllNodesWithText(offlineTry).onFirst().performClick()
+        }
+        if (existsText("الدخول إلى الخادم الحقيقي")) {
+            // switchToDemoMode lands on the login card when online; use the demo card.
+            rule.waitUntil(timeoutMillis = 10_000) { existsText(demoStart) }
         }
         if (existsText(demoStart)) {
             rule.onAllNodesWithText(demoStart).onFirst().performClick()
-        } else {
-            rule.onAllNodesWithText(demoSwitch).onFirst().performClick()
         }
         rule.waitUntil(timeoutMillis = 20_000) {
             rule.onAllNodesWithTag("place-card").fetchSemanticsNodes().isNotEmpty()

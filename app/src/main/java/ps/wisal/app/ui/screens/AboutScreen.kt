@@ -158,7 +158,7 @@ fun AboutScreen(onBack: () -> Unit) {
                 title = "البيانات والحالة",
                 message = "الحالة تُبنى على تقارير المجتمع وقد تكون قديمة أو متعارضة. تحقق دائماً قبل الاعتماد على أي معلومة.",
                 icon = Icons.Filled.Info,
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 

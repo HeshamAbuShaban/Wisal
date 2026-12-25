@@ -2,7 +2,7 @@
 
 The Android client for **Wisal**, a community platform for finding workspaces, internet, electricity and charging points in Gaza. This repository is Hisham's mobile track inside the Wisal team project and his field-training artifact. It is **not** a replacement for the Wisal web app or the admin dashboard.
 
-> **Status:** version 1.0.0, field-training build. The app runs end-to-end in **demo mode** with local data (the default), and the real backend (`https://wisal.midad.xyz/api/v1/`, `database: connected` on 2026-12-22) is wired and verified end-to-end on an emulator (2026-12-21/22): login/logout, registration, places, detail, favorites, status report, confirm, review add/edit/delete, status history, place report, contributions, suggest place and the offline status and review queues. New on 2026-12-23: place suggestions and place reports also queue offline, the suggestion form keeps a device draft, and «حسابي» shows everything waiting to be sent.
+> **Status:** version 1.0.0, field-training build. The app opens on the real login by default (and keeps a local **demo mode** as an offline fallback), and the real backend (`https://wisal.midad.xyz/api/v1/`, `database: connected` on 2026-12-22) is wired and verified end-to-end on an emulator (2026-12-21/22): login/logout, registration, places, detail, favorites, status report, confirm, review add/edit/delete, status history, place report, contributions, suggest place and the offline status and review queues. New on 2026-12-23: place suggestions and place reports also queue offline, the suggestion form keeps a device draft, and «حسابي» shows everything waiting to be sent.
 >
 > Verification: `./gradlew testDebugUnitTest` = 164 tests / 0 failures in 33 files; `./gradlew connectedDebugAndroidTest` = 5/5 on emulator API 36 (2026-12-22); `assembleDebug` and `assembleRelease` (R8, unsigned, per-ABI APKs) succeed. Session tokens are encrypted with Android Keystore (AES-256-GCM). See `CHANGELOG.md` and `START_HERE.md`.
 >
@@ -37,11 +37,12 @@ Open the project in any editor. The app has no IDE-specific files; Android Studi
 ```properties
 sdk.dir=/path/to/Android/Sdk
 WISAL_API_BASE_URL=https://wisal.midad.xyz/api/v1/
-WISAL_DEMO_MODE=true
+WISAL_DEMO_MODE=false
 ```
 
-- `WISAL_DEMO_MODE=true` is the default. The login screen offers **ابدأ التجربة** and never calls the network.
-- Set it to `false` to start in server mode. You can also switch at runtime from the login screen or **حسابي**.
+- `WISAL_DEMO_MODE=false` is the default: the app starts on the real login and never suggests demo mode while the connection works.
+- When the device or server is unreachable, the login card shows one offline hint with a **تجربة محلية** action that opens demo mode (local data, no network calls). You can still switch demo mode on or off from **حسابي**.
+- Set `WISAL_DEMO_MODE=true` only to start straight on the demo card (demos and instrumented smoke tests).
 - The real API is Arabic-first, JWT Bearer, envelope `{ success, data, error, meta }`.
 
 Do not commit test accounts, tokens or `local.properties`.

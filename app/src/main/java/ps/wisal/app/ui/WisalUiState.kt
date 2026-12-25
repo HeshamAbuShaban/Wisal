@@ -17,7 +17,7 @@ import ps.wisal.app.ui.navigation.tab
 
 data class WisalUiState(
     val bootstrapped: Boolean = false,
-    val demoMode: Boolean = true,
+    val demoMode: Boolean = false,
     val areas: List<GazaArea> = emptyList(),
     val session: User? = null,
     val screen: Screen = Screen.Auth,

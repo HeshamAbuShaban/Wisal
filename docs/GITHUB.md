@@ -99,7 +99,7 @@ was not). Do not put tool names or generated-by footers in commits.
 Requirements: JDK 17, Android SDK with platform 36, and
 `sdk.dir=/path/to/Android/Sdk` in `local.properties` (or `ANDROID_HOME`).
 
-### Debug APK (demo mode, debug signed, installs on any device)
+### Debug APK (debug signed, installs on any device)
 
 ```bash
 ./gradlew testDebugUnitTest assembleDebug
@@ -125,12 +125,11 @@ adb install -r app/build/outputs/apk/debug/app-x86_64-debug.apk      # emulator
 Check the phone CPU first when unsure:
 `adb shell getprop ro.product.cpu.abi`.
 
-Debug mode uses the built-in demo data by default. To build a debug APK that
-starts against the real server:
+Debug builds start on the real login by default. To build a debug APK that
+starts straight on the demo card (demos, smoke tests):
 
 ```bash
-./gradlew assembleDebug -PWISAL_DEMO_MODE=false \
-  -PWISAL_API_BASE_URL=https://wisal.midad.xyz/api/v1/
+./gradlew assembleDebug -PWISAL_DEMO_MODE=true
 ```
 
 ### Release APK (R8 minified, shrunk, per ABI)
@@ -203,24 +202,19 @@ Current baseline: 164 unit tests in 33 files, all passing.
 ## 5. GitHub Actions (continuous integration)
 
 `.github/workflows/android.yml` runs on every push (`main`, `feat/**`, `fix/**`),
-pull request to `main`, and `v*` tags: JDK 17, Android SDK, `testDebugUnitTest`,
-and `assembleDebug`. On `main` and on `v*` tags it also builds `assembleRelease`
-(per ABI, since `splits.abi` is enabled: arm64-v8a, armeabi-v7a, x86, x86_64).
-The debug and release APKs plus `SHA256SUMS.txt` are uploaded as the
-`wisal-apks` artifact (14 days).
+pull request to `main`, and `v*` tags, in two jobs:
 
-What to set in the repository (Settings → Secrets and variables → Actions):
+1. **build** — JDK 17, Android SDK, `testDebugUnitTest assembleDebug`. The build
+   splits APKs per CPU (`splits.abi`: arm64-v8a, armeabi-v7a, x86, x86_64), so
+   it produces one installable debug APK per CPU. The four APKs are uploaded as
+   the `wisal-debug-apks` artifact (14 days).
+2. **release** (only `main` and `v*` tags) — downloads those same four APKs,
+   writes `SHA256SUMS.txt`, and on a `v*` tag publishes the GitHub Release.
 
-| Secret | Value |
-|---|---|
-| `WISAL_RELEASE_STORE_BASE64` | `base64 -w0 ~/keys/wisal-release.jks` |
-| `WISAL_RELEASE_STORE_PASSWORD` | keystore password |
-| `WISAL_RELEASE_KEY_ALIAS` | key alias, for example `wisal` |
-| `WISAL_RELEASE_KEY_PASSWORD` | key password |
-
-The workflow decodes the keystore into `$RUNNER_TEMP`, exports the four
-`WISAL_RELEASE_*` variables, builds, and deletes the keystore file. Secrets
-never appear in logs.
+CI builds one variant only (debug). That is the APK that installs without a
+keystore, it needs no repository secrets, and it keeps the runner time short.
+A signed release build stays a local, optional step (`docs/GITHUB.md` §4) for
+when a keystore exists.
 
 Note: the workflow file was updated locally on 2026-12-25 and has not run on
 GitHub yet. The first push is a good moment to check the Actions tab and fix
@@ -260,13 +254,11 @@ Steps:
 
 6. Pushing a `v*` tag makes the CI "Publish GitHub Release" step create the
    release itself: title `Wisal <tag> — APKs per phone CPU`, a short table
-   that says which APK fits which phone, and every per-ABI debug and release
-   APK plus `SHA256SUMS.txt` as assets. Open Releases on GitHub to check that
-   all four debug APKs (`app-<abi>-debug.apk`) and the release APKs appear.
-7. The debug APKs install as-is (demo key) and are the ones to hand out while
-   the keystore is missing. Release APKs are signed only when the four
-   `WISAL_RELEASE_*` secrets are set; otherwise they end in `-unsigned.apk`
-   and will not install.
+   that says which APK fits which phone, and the four per-ABI debug APKs
+   (`app-<abi>-debug.apk`) plus `SHA256SUMS.txt` as assets. Open Releases on
+   GitHub to check that all four APKs appear.
+7. Those debug APKs install as-is (debug key) and are the ones to hand out.
+   An unsigned release APK will not install, so CI does not publish one.
 8. To edit the notes or set «Latest release», open the release on GitHub and
    edit it after the workflow finishes.
 
@@ -303,9 +295,9 @@ for which phone, and any known gap (for example: unsigned, or test version).
 | Task | Command |
 |---|---|
 | Unit tests + debug build | `./gradlew testDebugUnitTest assembleDebug` |
-| Instrumented tests | `./gradlew connectedDebugAndroidTest` |
+| Instrumented smoke tests (demo card) | `./gradlew connectedDebugAndroidTest -PWISAL_DEMO_MODE=true` |
 | Release build (unsigned or signed) | `./gradlew assembleRelease` |
-| Build against real server | `./gradlew assembleDebug -PWISAL_DEMO_MODE=false` |
+| Build starting on the demo card | `./gradlew assembleDebug -PWISAL_DEMO_MODE=true` |
 | Install on phone | `adb install -r app/build/outputs/apk/debug/app-arm64-v8a-debug.apk` |
 | Install on emulator | `adb install -r app/build/outputs/apk/debug/app-x86_64-debug.apk` |
 | Verify a signature | `apksigner verify --print-certs <apk>` |

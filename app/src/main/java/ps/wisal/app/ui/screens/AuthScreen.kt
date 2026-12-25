@@ -116,6 +116,7 @@ fun AuthScreen(
                     healthLabel = state.health?.label,
                     healthHealthy = state.health?.isHealthy,
                     healthUnreachable = state.health?.isUnreachable == true,
+                    offline = !state.online,
                     onIdentifierChange = {
                         identifier = it
                         if (state.error != null) onClearError()
@@ -126,7 +127,6 @@ fun AuthScreen(
                     },
                     onTogglePassword = { showPassword = !showPassword },
                     onLogin = { onLogin(identifier, password) },
-                    onDemoLogin = onDemoLogin,
                     onSwitchToDemo = onSwitchToDemo,
                     onSwitchToRegister = {
                         onClearError()
@@ -220,11 +220,11 @@ private fun LoginCard(
     healthLabel: String?,
     healthHealthy: Boolean?,
     healthUnreachable: Boolean = false,
+    offline: Boolean = false,
     onIdentifierChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
     onTogglePassword: () -> Unit,
     onLogin: () -> Unit,
-    onDemoLogin: () -> Unit,
     onSwitchToDemo: () -> Unit,
     onSwitchToRegister: () -> Unit,
 ) {
@@ -325,21 +325,21 @@ private fun LoginCard(
                 ErrorCard(message = error, onRetry = null)
             }
 
-            if (healthHealthy == false) {
+            val noConnection = healthUnreachable || offline
+            if (noConnection || healthHealthy == false) {
                 InfoBanner(
-                    title = if (healthUnreachable) {
-                        "تعذّر الاتصال بالخادم"
+                    title = if (noConnection) {
+                        "لا يوجد اتصال الآن"
                     } else {
                         "الخادم في وضع محدود"
                     },
-                    message = if (healthUnreachable) {
-                        "تحقق من اتصالك بالإنترنت ثم أعد المحاولة. يمكنك تجربة التطبيق محلياً."
+                    message = if (noConnection) {
+                        "جرّب وِصال ببيانات تجريبية على الجهاز. لا يُرسل شيء إلى الخادم."
                     } else {
-                        "قاعدة البيانات غير متصلة حالياً. يمكنك تجربة التطبيق محلياً."
+                        "قاعدة البيانات غير متصلة حالياً. أعد المحاولة بعد قليل."
                     },
-                    icon = Icons.Filled.Lock,
-                    actionLabel = "تجربة",
-                    onAction = onSwitchToDemo,
+                    actionLabel = if (noConnection) "تجربة محلية" else null,
+                    onAction = if (noConnection) onSwitchToDemo else null,
                 )
             }
 
@@ -366,12 +366,6 @@ private fun LoginCard(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text("إنشاء حساب جديد")
-            }
-            TextButton(
-                onClick = onSwitchToDemo,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text("الدخول إلى الوضع التجريبي")
             }
         }
     }
