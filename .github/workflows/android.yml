@@ -46,7 +46,7 @@ jobs:
         with:
           name: wisal-debug-apks
           path: app/build/outputs/apk/debug/*.apk
-          if-no-files-found: warning
+          if-no-files-found: warn
           retention-days: 14
 
       - name: Upload test reports
