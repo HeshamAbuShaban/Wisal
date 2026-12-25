@@ -250,8 +250,9 @@ fun StatusPill(
 }
 
 /**
- * Shared card surface for round 1: no border in light (a 1 dp shadow instead),
- * a quiet hairline in dark. Keeps every card on the same radius and elevation.
+ * Shared card surface: no border in either theme. Light lifts the card with a
+ * soft 1 dp shadow; dark lifts it with a tone step (background -> surface) and
+ * no shadow, so cards never rely on a stroke to be seen.
  */
 @Composable
 fun WisalCard(
@@ -261,20 +262,12 @@ fun WisalCard(
     contentPadding: PaddingValues = PaddingValues(0.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val dark = androidx.compose.foundation.isSystemInDarkTheme()
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = shape,
         color = color,
-        shadowElevation = if (dark) 0.dp else 1.dp,
-        border = if (dark) {
-            androidx.compose.foundation.BorderStroke(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
-            )
-        } else {
-            null
-        },
+        shadowElevation = softCardShadow(),
+        border = null,
     ) {
         Column(modifier = Modifier.padding(contentPadding), content = content)
     }
@@ -283,15 +276,29 @@ fun WisalCard(
 @Composable
 fun softCardShadow(): Dp = if (androidx.compose.foundation.isSystemInDarkTheme()) 0.dp else 1.dp
 
+/** Cards and fields never carry a stroke; dark separates layers by tone. */
 @Composable
-fun softCardBorder(): androidx.compose.foundation.BorderStroke? =
+fun softCardBorder(): androidx.compose.foundation.BorderStroke? = null
+
+/** Small controls (icon buttons, favorite, chips) sit one tone above the card in dark. */
+@Composable
+fun controlSurfaceColor(): Color =
     if (androidx.compose.foundation.isSystemInDarkTheme()) {
+        MaterialTheme.colorScheme.surfaceContainerHigh
+    } else {
+        MaterialTheme.colorScheme.surface
+    }
+
+/** Light keeps the faint control edge; dark uses the tone step instead. */
+@Composable
+fun controlBorder(): androidx.compose.foundation.BorderStroke? =
+    if (androidx.compose.foundation.isSystemInDarkTheme()) {
+        null
+    } else {
         androidx.compose.foundation.BorderStroke(
             width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
         )
-    } else {
-        null
     }
 
 /** Section title: 18 sp SemiBold, below the screen title and above card text. */
@@ -339,7 +346,7 @@ fun NeutralPill(
     Surface(
         modifier = modifier,
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceVariant,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Text(
             text = text,
@@ -381,7 +388,7 @@ fun ServiceStatusTile(
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column(
             modifier = Modifier.padding(12.dp),
@@ -417,7 +424,7 @@ fun SeatsTile(
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column(
             modifier = Modifier.padding(12.dp),
@@ -476,7 +483,7 @@ fun MetricTile(
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column(
             modifier = Modifier.padding(vertical = 12.dp, horizontal = 8.dp),
@@ -752,20 +759,12 @@ private fun EmptyArt() {
 
 @Composable
 fun SkeletonCard(modifier: Modifier = Modifier) {
-    val dark = androidx.compose.foundation.isSystemInDarkTheme()
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
-        shadowElevation = if (dark) 0.dp else 1.dp,
-        border = if (dark) {
-            androidx.compose.foundation.BorderStroke(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
-            )
-        } else {
-            null
-        },
+        shadowElevation = softCardShadow(),
+        border = null,
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
@@ -775,7 +774,7 @@ fun SkeletonCard(modifier: Modifier = Modifier) {
                 modifier = Modifier
                     .size(80.dp)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
             )
             Spacer(Modifier.width(12.dp))
             Column(
@@ -805,7 +804,7 @@ private fun SkeletonLine(
             .fillMaxWidth(widthFraction)
             .height(height)
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.75f)),
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
     )
 }
 
@@ -842,17 +841,14 @@ fun CircleIconButton(
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.surface,
+    containerColor: Color = controlSurfaceColor(),
     tint: Color = MaterialTheme.colorScheme.onSurface,
 ) {
     Surface(
         modifier = modifier.size(44.dp),
         shape = CircleShape,
         color = containerColor,
-        border = androidx.compose.foundation.BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
-        ),
+        border = controlBorder(),
     ) {
         IconButton(onClick = onClick) {
             Icon(
@@ -870,16 +866,13 @@ fun FavoriteButton(
     isFavorite: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.surface,
+    containerColor: Color = controlSurfaceColor(),
 ) {
     Surface(
         modifier = modifier.size(44.dp),
         shape = CircleShape,
         color = containerColor,
-        border = androidx.compose.foundation.BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
-        ),
+        border = controlBorder(),
     ) {
         IconToggleButton(
             checked = isFavorite,

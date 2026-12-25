@@ -76,6 +76,7 @@ import ps.wisal.app.ui.components.RatingSummary
 import ps.wisal.app.ui.components.SearchField
 import ps.wisal.app.ui.components.ServiceIcon
 import ps.wisal.app.ui.components.SkeletonCard
+import ps.wisal.app.ui.components.softCardShadow
 import ps.wisal.app.ui.components.WisalLogo
 import ps.wisal.app.ui.components.servicePillLabel
 import ps.wisal.app.ui.home.HomeStatusSummary
@@ -729,7 +730,6 @@ private fun HomePlaceCard(
     modifier: Modifier = Modifier,
 ) {
     val stale = place.liveStatus.isEffectivelyStale(now)
-    val dark = isSystemInDarkTheme()
 
     Surface(
         onClick = onClick,
@@ -738,12 +738,8 @@ private fun HomePlaceCard(
             .testTag("place-card"),
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
-        shadowElevation = if (dark) 0.dp else 1.dp,
-        border = if (dark) {
-            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
-        } else {
-            null
-        },
+        shadowElevation = softCardShadow(),
+        border = null,
     ) {
         Column(modifier = Modifier.padding(Spacing.md)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

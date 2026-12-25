@@ -508,7 +508,7 @@ private fun DetailContent(
                 title = "تذكير",
                 message = "لا تعتمد على الحالة وحدها في قرار عاجل؛ الظروف تتغير بسرعة. شارك تحديثك لمساعدة غيرك.",
                 icon = Icons.Filled.Info,
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = Spacing.screenHorizontal),
             )
@@ -580,7 +580,7 @@ private fun StatusHistoryCard(
                             if (entry.isExpired) {
                                 Surface(
                                     shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.surfaceVariant,
+                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
                                 ) {
                                     Text(
                                         text = "منتهي",
@@ -879,9 +879,9 @@ private fun ServiceChip(service: Service, available: Boolean) {
     Surface(
         shape = CircleShape,
         color = if (available) {
-            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+            MaterialTheme.colorScheme.surfaceContainerHigh
         } else {
-            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+            MaterialTheme.colorScheme.surfaceContainer
         },
     ) {
         Row(
@@ -1139,7 +1139,7 @@ private fun StatusSheet(
                 )
                 Surface(
                     shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 ) {
                     Row(
                         modifier = Modifier
@@ -1276,11 +1276,12 @@ private fun SeatsPresetChip(
     Surface(
         onClick = { onSelect(preset) },
         shape = CircleShape,
-        color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
-        border = BorderStroke(
-            1.dp,
-            if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-        ),
+        color = if (active) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        },
+        border = null,
     ) {
         Text(
             text = label,
@@ -1315,16 +1316,13 @@ private fun StatusChoiceSelector(
                     color = if (active) {
                         color.copy(alpha = 0.16f)
                     } else {
-                        MaterialTheme.colorScheme.surface
+                        MaterialTheme.colorScheme.surfaceContainerHigh
                     },
-                    border = BorderStroke(
-                        width = if (active) 1.5.dp else 1.dp,
-                        color = if (active) {
-                            color.copy(alpha = 0.7f)
-                        } else {
-                            MaterialTheme.colorScheme.outlineVariant
-                        },
-                    ),
+                    border = if (active) {
+                        BorderStroke(width = 1.5.dp, color = color.copy(alpha = 0.7f))
+                    } else {
+                        null
+                    },
                 ) {
                     Column(
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
@@ -1409,8 +1407,7 @@ private fun ReviewSheet(
 
             Surface(
                 shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                color = MaterialTheme.colorScheme.surfaceContainer,
             ) {
                 Row(
                     modifier = Modifier
@@ -1445,8 +1442,7 @@ private fun ReviewSheet(
 
             Surface(
                 shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                color = MaterialTheme.colorScheme.surfaceContainer,
             ) {
                 Column(
                     modifier = Modifier

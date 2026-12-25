@@ -26,7 +26,7 @@ fun String.asBuildConfigString(): String =
 
 val apiBaseUrl = configValue("WISAL_API_BASE_URL", "https://wisal.midad.xyz/api/v1/")
     .let { if (it.endsWith("/")) it else "$it/" }
-val demoMode = configValue("WISAL_DEMO_MODE", "true").toBooleanStrictOrNull() ?: true
+val demoMode = configValue("WISAL_DEMO_MODE", "false").toBooleanStrictOrNull() ?: false
 
 // Optional release signing: set these keys in local.properties or the
 // environment. When they are absent, assembleRelease still builds an unsigned

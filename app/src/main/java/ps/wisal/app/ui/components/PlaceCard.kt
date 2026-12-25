@@ -110,7 +110,6 @@ fun PlaceCard(
     modifier: Modifier = Modifier,
 ) {
     val stale = place.liveStatus.isEffectivelyStale()
-    val dark = isSystemInDarkTheme()
     val freshnessColor = statusToneColor(if (stale) StatusTone.AMBER else StatusTone.GREEN)
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
 
@@ -121,12 +120,8 @@ fun PlaceCard(
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
-        shadowElevation = if (dark) 0.dp else 1.dp,
-        border = if (dark) {
-            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
-        } else {
-            null
-        },
+        shadowElevation = softCardShadow(),
+        border = null,
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -276,19 +271,14 @@ fun CompactPlaceCard(
     modifier: Modifier = Modifier,
 ) {
     val stale = place.liveStatus.isEffectivelyStale()
-    val dark = isSystemInDarkTheme()
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
-        shadowElevation = if (dark) 0.dp else 1.dp,
-        border = if (dark) {
-            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
-        } else {
-            null
-        },
+        shadowElevation = softCardShadow(),
+        border = null,
     ) {
         Row(
             modifier = Modifier.padding(12.dp),

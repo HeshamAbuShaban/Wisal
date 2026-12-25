@@ -66,7 +66,22 @@ Light theme:
 | Amber | `#9A6A1C` | unknown/stale warning |
 | Danger | `#A64035` | errors |
 
-Dark theme uses the same hues lifted for contrast on `#161C19` (background) / `#1F2723` (cards), with surfaces clearly lifted from the background and warm text `#E9E4D9`; see `ContrastTest`.
+Color roles (round 4): both themes use the same roles, so a component never picks its own color and dark mode is a tonal step of light, not a separate style.
+
+| Role | Light | Dark | Use |
+|---|---|---|---|
+| `background` | `#F5F1E8` | `#111815` | page behind everything |
+| `surface` | `#FFFCF5` | `#1B2521` | cards, search field, filter button, nav bar |
+| `surfaceContainerLow` | `#FCF8F0` | `#202B26` | map fallback layer |
+| `surfaceContainer` | `#F7F3E9` | `#25312C` | cards inside a sheet |
+| `surfaceContainerHigh` | `#F0EBDF` | `#2B3A34` | chips, nested tiles, small controls, skeleton |
+| `primary` / `onPrimary` | `#0D5C4F` / white | `#8FD3C3` / `#00382F` | selected chip, main action, links |
+| `primaryContainer` / `onPrimaryContainer` | `#D2E8E0` / `#073B33` | `#0F5247` / `#D6F4EC` | Home status board (dark) |
+| `onSurface` | `#17201D` | `#EDE8DD` | main text |
+| `onSurfaceVariant` | `#56544C` | `#C3C7BC` | secondary text and chip labels |
+| `outlineVariant` | `#E2DCCF` | `#33423C` | dividers only, never card edges |
+
+Light raises a card with a soft 1 dp shadow; dark raises it one tone step above the background and uses no border and no shadow. See `ContrastTest` for every checked pair.
 
 Status semantics are centralized in `statusColor`:
 
@@ -241,3 +256,17 @@ Feedback after round 2: the Home banner repeated its wording, and single-line ch
 
 Screenshots: `docs/showcase/round-3/01-home-after.png`, `02-filter-after.png`, `03-filter-area-menu.png`, `04-favorites-after.png`.
 Verified: `./gradlew testDebugUnitTest assembleDebug` green (164 tests); emulator API 36 (demo mode): Home, Favorites, filter sheet and the area menu viewed after the final build, no crash.
+
+
+## UI polish round 4 — dark design system, compact chips, login priority (2026-12-25, branch `feat/ui-polish-round-4`)
+
+Feedback after round 3: dark mode had visible strokes and looked flat next to light mode; the wrapping chips took too much vertical space; the greeting screen pushed demo mode even when the internet worked; CI built two APK sets per CPU.
+
+- **Dark mode as a color system.** `Theme.kt` now sets the full Material surface ramp for both themes (`surfaceContainerLow/Container/High/Highest`), a warm green-charcoal dark ramp: `#111815` background, `#1B2521` cards, `#2B3A34` nested tiles/chips. Cards (`WisalCard`, `PlaceCard`, `CompactPlaceCard`, Home card, `SkeletonCard`, search field, filter button, auth/about/map cards) never draw a border: light keeps the 1 dp shadow, dark steps up in tone. Small controls (`CircleIconButton`, `FavoriteButton`) sit on `surfaceContainerHigh` in dark with no edge; light keeps its faint edge. Status choice buttons and seat presets are filled, with a border only when selected. All raw `surfaceVariant.copy(alpha)` fills were replaced by `surfaceContainerHigh` / `surfaceContainer`. `ContrastTest` now checks the new ramp (including nested tiles); every pair is ≥ 4.5:1.
+- **Compact chips, one row on Home.** `WisalFilterChip` is a 32 dp pill inside a 40 dp touch target (12 sp medium label, 12 dp horizontal padding, primary fill when selected, `surfaceContainerHigh` when not, no outline). `QuickFilterRow` is one horizontally scrollable row with 6 dp gaps: الكل، متاح الآن، إنترنت، كهرباء، شحن، مساحة عمل — all six fit on a 360 dp phone, about 70 dp shorter than the two wrapped rows. `FlowRow` stays only where the list is long (Favorites categories, filter sheet sections).
+- **Real login first.** `WISAL_DEMO_MODE` defaults to `false`: a fresh install opens the real login, and the «الدخول إلى الوضع التجريبي» link is gone from the login card. Demo is offered only when the device or server is unreachable: one banner «لا يوجد اتصال الآن» with the single action «تجربة محلية» (the local demo card; nothing is sent). A degraded server (online, database down) shows a note without the demo action. Demo mode is still reachable from «حسابي». `WISAL_DEMO_MODE=true` still starts on the demo card for demos and smoke tests.
+- **CI builds one APK set.** The workflow runs `testDebugUnitTest assembleDebug` only; the four per-CPU debug APKs (arm64-v8a, armeabi-v7a, x86_64, x86) are the artifact and the files published on a `v*` tag with `SHA256SUMS.txt`. No keystore secrets and no unsigned release APK in CI.
+
+Screenshots (`docs/showcase/round-4/`): `01-home-before-dark.png` (phone before), `02-home-after-dark-phone.png`, `03-home-after-light.png`, `04-home-after-dark.png`, `05-login-online-light.png`, `06-login-offline-hint-light.png`, `07-login-before-dark.png`, `08-demo-card-light.png`, `09-favorites-after-dark.png`, `10-profile-after-dark.png`, `11-filter-after-dark.png`.
+
+Verified: `./gradlew testDebugUnitTest assembleDebug` green; fresh install on emulator API 36 shows the login card online (badge «متصل», no demo link); with airplane mode on it shows «لا يوجد اتصال الآن» + «تجربة محلية», which opens the demo card and Home. Home (light + dark), Favorites, Profile and the filter sheet viewed in dark after the build, no crash. Phone `35d5637e` (dark): new APK installed, Home shows the single chip row and no card strokes. Not verified: TalkBack walkthrough, instrumented smoke tests re-run (labels updated), Detail/Contribute/Map in dark beyond shared components, real-server login on this build.

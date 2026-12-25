@@ -3,6 +3,7 @@ package ps.wisal.app.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,11 +37,13 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -60,6 +63,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ps.wisal.app.R
@@ -77,7 +81,6 @@ fun SearchField(
     activeFilterCount: Int,
     modifier: Modifier = Modifier,
 ) {
-    val dark = isSystemInDarkTheme()
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -90,12 +93,8 @@ fun SearchField(
                 .height(56.dp),
             shape = RoundedCornerShape(14.dp),
             color = MaterialTheme.colorScheme.surface,
-            shadowElevation = if (dark) 0.dp else 1.dp,
-            border = if (dark) {
-                BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
-            } else {
-                null
-            },
+            shadowElevation = softCardShadow(),
+            border = null,
         ) {
             TextField(
                 value = value,
@@ -150,7 +149,6 @@ fun SearchField(
         FilterButton(
             activeCount = activeFilterCount,
             onClick = onFilterClick,
-            dark = dark,
         )
     }
 }
@@ -159,19 +157,14 @@ fun SearchField(
 private fun FilterButton(
     activeCount: Int,
     onClick: () -> Unit,
-    dark: Boolean,
 ) {
     Box {
         Surface(
             modifier = Modifier.size(width = 56.dp, height = 56.dp),
             shape = RoundedCornerShape(14.dp),
             color = MaterialTheme.colorScheme.surface,
-            shadowElevation = if (dark) 0.dp else 1.dp,
-            border = if (dark) {
-                BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
-            } else {
-                null
-            },
+            shadowElevation = softCardShadow(),
+            border = null,
         ) {
             IconButton(onClick = onClick) {
                 Icon(
@@ -261,7 +254,6 @@ fun WisalTextField(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun QuickFilterRow(
     filters: PlaceFilters,
@@ -270,38 +262,30 @@ fun QuickFilterRow(
     onServiceToggle: (Service) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(
+    Row(
         modifier = modifier
             .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
             .padding(horizontal = Spacing.screenHorizontal),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        WisalFilterChip(
+            selected = filters.isEmpty,
+            label = "الكل",
+            onClick = onClear,
+        )
+        WisalFilterChip(
+            selected = filters.availableNow,
+            label = "متاح الآن",
+            onClick = onAvailableNow,
+        )
+        Service.entries.forEach { service ->
             WisalFilterChip(
-                selected = filters.isEmpty,
-                label = "الكل",
-                onClick = onClear,
+                selected = service in filters.services,
+                label = service.label,
+                onClick = { onServiceToggle(service) },
             )
-            WisalFilterChip(
-                selected = filters.availableNow,
-                label = "متاح الآن",
-                onClick = onAvailableNow,
-            )
-        }
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Service.entries.forEach { service ->
-                WisalFilterChip(
-                    selected = service in filters.services,
-                    label = service.label,
-                    onClick = { onServiceToggle(service) },
-                )
-            }
         }
     }
 }
@@ -335,30 +319,46 @@ fun CategoryFilterRow(
     }
 }
 
+/**
+ * Compact choice chip: 32 dp pill inside a 40 dp touch height, filled with the
+ * secondary surface tone (no outline), primary fill when selected. Same shape
+ * and tone in both themes.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun WisalFilterChip(
     selected: Boolean,
     label: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
-        label = {
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 40.dp) {
+        Surface(
+            onClick = onClick,
+            modifier = modifier,
+            shape = CircleShape,
+            color = if (selected) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.surfaceContainerHigh
+            },
+            border = null,
+        ) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                ),
+                color = if (selected) {
+                    MaterialTheme.colorScheme.onPrimary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                maxLines = 1,
             )
-        },
-        shape = CircleShape,
-        border = null,
-        colors = FilterChipDefaults.filterChipColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-            labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            selectedContainerColor = MaterialTheme.colorScheme.primary,
-            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-        ),
-    )
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -454,7 +454,7 @@ fun FilterSheet(
 
             Surface(
                 shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
             ) {
                 Row(
                     modifier = Modifier

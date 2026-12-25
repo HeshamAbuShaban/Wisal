@@ -184,7 +184,7 @@ fun ContributeScreen(
                 title = "الموقع على الخريطة",
                 message = "اختيار الموقع الدقيق غير متاح في هذه النسخة. سيُحدَّد الموقع من فريق الإدارة عند المراجعة.",
                 icon = Icons.Filled.Info,
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 

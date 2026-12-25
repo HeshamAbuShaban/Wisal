@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — 2026-12-25
+
+- UI round 4 (branch `feat/ui-polish-round-4`): dark theme rebuilt as a tonal color system — full surface ramp in `Theme.kt`, cards without strokes (tone step instead of hairline), nested tiles/chips/controls on `surfaceContainerHigh`, filled selection controls; `ContrastTest` checks the new ramp (all pairs ≥ 4.5:1).
+- Compact filter chip (32 dp pill in a 40 dp target) and one horizontally scrollable row on Home instead of two wrapped rows; Favorites and the filter sheet keep wrapping rows.
+- Real login first: `WISAL_DEMO_MODE` defaults to `false`; the demo link is removed from the login card; demo is offered only when offline or the server is unreachable (one banner + «تجربة محلية» action); demo mode stays available from «حسابي».
+- CI: builds one APK set per CPU (debug only), publishes those four APKs and `SHA256SUMS.txt` on `v*` tags; no release build or signing secrets in CI.
+- Showcase: `docs/showcase/round-4/` (dark Home phone/emulator before and after, light Home, login online/offline, demo card, dark Favorites/Profile/filter sheet).
+
 ## Unreleased — 2026-12-24
 
 - UI round 1 rollout (branch `feat/ui-polish-round-1`): the Home language now covers every screen — shared `WisalCard` soft surfaces (no border in light, hairline in dark), quiet `StatusPill`, neutral service tiles, flat artwork with the Wisal arc, 18 sp `SectionHeading`, filled borderless fields and matching area picker.

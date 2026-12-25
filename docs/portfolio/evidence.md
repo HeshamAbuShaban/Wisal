@@ -809,3 +809,25 @@ Branch: `feat/ui-polish-round-1` (same branch; later merged into `main`).
 
 - Offline banner and «بانتظار الإرسال» rows in real mode (needs a signed-in real account with no network); `online`/`offline` came from the connectivity callback and is untested live here.
 - TalkBack, `connectedDebugAndroidTest`, the Map tab (blank in the emulator GL check; MapScreen was not changed beyond the shared compact card), and the physical phone `35d5637e`.
+
+
+## 2026-12-25 — UI polish round 4 (dark design system, chips, login priority, CI)
+
+Branch: `feat/ui-polish-round-4`.
+
+### Build + unit tests
+
+- `./gradlew testDebugUnitTest assembleDebug` (with `WISAL_DEMO_MODE=false`, the new default): BUILD SUCCESSFUL, 164 tests in 33 files.
+- `ContrastTest`: dark pairs updated to the new tonal ramp (`#111815` background, `#1B2521` cards, `#25312C` sheet cards, `#2B3A34` nested tiles) plus light nested-tile pairs; all ≥ 4.5:1.
+- Changed: `Theme.kt`, `Common.kt` (no dark card border, `controlSurfaceColor`/`controlBorder`, tonal tiles), `Inputs.kt` (compact chip, single-row `QuickFilterRow`, borderless search/filter), `HomeScreen.kt`, `PlaceCard.kt`, `DetailScreen.kt`, `ContributeScreen.kt`, `AboutScreen.kt`, `MapScreen.kt`, `AuthScreen.kt`, `WisalUiState.kt` (demo default false), `app/build.gradle.kts` (`WISAL_DEMO_MODE` default false), `SmokeFlowTest.kt`, `.github/workflows/android.yml`, docs.
+
+### What was checked on the devices
+
+- Emulator API 36, fresh install (`pm clear`), network on: login card, badge «متصل», no demo link.
+- Same emulator with airplane mode on, relaunched: banner «لا يوجد اتصال الآن» + «تجربة محلية»; tapping it opens the demo card («ابدأ التجربة»), then Home.
+- Demo mode light + dark: Home with one compact chip row (all six chips visible), dark cards with no strokes; dark Favorites, Profile and filter sheet viewed; no crash in `logcat -b crash`.
+- Phone `35d5637e` (dark), arm64 debug APK from `main` + round 4 installed as update; Home shows the tonal dark design and the single chip row; screenshot saved to `docs/showcase/round-4/`.
+
+### Not verified
+
+- TalkBack walkthrough, instrumented `connectedDebugAndroidTest` re-run (label handling updated for «تجربة محلية»), Detail/Contribute/Map inspected in dark only through shared components, real-server login on this build, first GitHub Actions run (repo still local).

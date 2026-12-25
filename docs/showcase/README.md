@@ -44,3 +44,12 @@ All images: emulator API 36, demo mode, light theme.
 - `01-home-after.png` — banner with one sentence, plain metric numbers, rows of visible filter chips.
 - `02-filter-after.png` — filter sheet with the area dropdown; `03-filter-area-menu.png` — the open area menu with «كل المناطق».
 - `04-favorites-after.png` — category chips wrap and stay visible.
+
+
+## round-4 — dark design system, compact chips, login priority (2026-12-25, branch `feat/ui-polish-round-4`)
+
+The first three files are dark; the rest name their theme.
+
+- Dark Home: `01-home-before-dark.png` (phone before), `02-home-after-dark-phone.png` (phone after), `04-home-after-dark.png` (emulator demo, same data as the light shot), `03-home-after-light.png` (emulator demo light).
+- Login: `05-login-online-light.png` (fresh install, server reachable: no demo suggestion), `06-login-offline-hint-light.png` (airplane mode: one offline hint with «تجربة محلية»), `08-demo-card-light.png` (after tapping the hint), `07-login-before-dark.png` (phone dark before).
+- Dark after on other screens: `09-favorites-after-dark.png`, `10-profile-after-dark.png`, `11-filter-after-dark.png`.
