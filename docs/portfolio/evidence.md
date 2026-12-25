@@ -842,3 +842,20 @@ Branch: `feat/ui-polish-round-5`.
 - Phone `35d5637e` (dark): new APK installed; Home panel viewed with the gradient and arc; Profile in real mode showed «لا مساهمات بعد» because the phone could not resolve `wisal.midad.xyz` at that time (ping: unknown host) — the list is served from the API; the offline fallback cache was added after this run.
 - Emulator API 36 (demo mode): Profile pills and Contribute states checked and captured in `docs/showcase/round-5/`.
 - Not verified: real-mode contributions mapping against a live account (no account credentials in the workspace; phone offline), TalkBack.
+
+
+## 2026-12-25 — GitHub publish, CI fix, portfolio and bundle refresh
+
+- Token held only in `~/.config/gh_token.txt` (permissions fixed from 644 to 600); never printed or committed.
+- Public repo created: https://github.com/HeshamAbuShaban/Wisal; default branch set to `main` after the first push order (API PATCH). Pushed `main`, `legacy` and `feat/ui-polish-round-1` … `round-5`.
+- CI run 1 (feat/ui-polish-round-5, 57e9b9e) and run 2 (main, 9c973fa): failed at `Set up Android SDK` — `android-actions/setup-android@v3` requested the removed `tools` package (`Failed to find package 'tools'`).
+- CI run 3 (main, 04fb64c): SDK setup and build/tests passed (BUILD SUCCESSFUL in 3m 43s), but `Upload debug APKs` failed: `if-no-files-found: warning` is invalid for `actions/upload-artifact@v4` (valid: warn/error/ignore).
+- CI run 4 (main, f22712d, run 51702479241): SUCCESS. `testDebugUnitTest assembleDebug` passed, 4 debug APKs built and uploaded as artifact `wisal-debug-apks`; release job skipped (not a tag).
+- Not verified: `v*` tag release path (would publish a GitHub Release), and real-mode «مساهماتي» badges on a live account.
+
+
+## 2026-12-25 — portfolio refreshed for rounds 4–5 and repo link
+
+- `docs/portfolio/portfolio.html` updated: five UI rounds, dark tonal system, login-first/demo fallback, client-side contribution states, draft UX, 172 tests in 34 files, public repo link, 3 new evidence pages (`round-4/04`, `round-4/05`, `round-4/06`, `round-5/01`, `round-5/02`, `round-5/06`).
+- Rendered `Wisal-Portfolio-DRAFT-2026-12-25.pdf`: 26 pages, A4; TOC page numbers checked against pdftotext per page; cover / hosting / weekly fields still open.
+- College bundle refreshed: new 2026-12-25 debug APK from `main` (rounds 1–5), new PDF and updated `README.txt` / `SHA256SUMS.txt`.

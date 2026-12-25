@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — 2026-12-25 (published to GitHub)
+
+- Public repo created: https://github.com/HeshamAbuShaban/Wisal (default branch `main`); pushed `main`, `legacy` and `feat/ui-polish-round-1` … `round-5`.
+- CI fix: `android-actions/setup-android@v4` with `platform-tools` + `platforms;android-36` (v3 failed on the removed `tools` package); `actions/upload-artifact` value `warn` instead of `warning`. First green run on `main` (`f22712d`, run 51702479241): 172 tests, 4 debug APKs built and uploaded; release job skipped because it only runs on `main`/`v*` and the tag path is not tested yet.
+
 ## Unreleased — 2026-12-25 (round 5)
 
 - UI round 5 (branch `feat/ui-polish-round-5`): «مساهماتي» classifies moderation on the client (`contributionStatusOf`: pending/in_review/queued → قيد المراجعة، approved/published/live → منشور، rejected → مرفوض، hidden → مخفي; missing state defaults by type), shows rejection reasons, parses optional reviews from `users/me/contributions`, caches the list for real mode and falls back to it when offline; status badges are soft tinted pills.
