@@ -209,6 +209,7 @@ fun WisalTextField(
     singleLine: Boolean = true,
     minLines: Int = 1,
     maxLines: Int = if (singleLine) 1 else 6,
+    error: String? = null,
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -217,7 +218,11 @@ fun WisalTextField(
         Text(
             text = label,
             style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = if (error != null) {
+                MaterialTheme.colorScheme.error
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            },
         )
         TextField(
             value = value,
@@ -225,6 +230,7 @@ fun WisalTextField(
             modifier = Modifier
                 .fillMaxWidth()
                 .semantics { contentDescription = label },
+            isError = error != null,
             placeholder = if (placeholder != null) {
                 {
                     Text(
@@ -249,8 +255,16 @@ fun WisalTextField(
                 unfocusedIndicatorColor = Color.Transparent,
                 disabledIndicatorColor = Color.Transparent,
                 cursorColor = MaterialTheme.colorScheme.primary,
+                errorIndicatorColor = Color.Transparent,
             ),
         )
+        if (error != null) {
+            Text(
+                text = error,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
     }
 }
 

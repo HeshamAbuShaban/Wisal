@@ -10,6 +10,9 @@ import ps.wisal.app.core.network.dto.AddressDto
 import ps.wisal.app.core.network.dto.LiveStatusDto
 import ps.wisal.app.core.network.dto.LocationDto
 import ps.wisal.app.core.network.dto.PlaceDto
+import ps.wisal.app.core.network.dto.PlaceSummaryDto
+import ps.wisal.app.core.network.dto.ReviewDto
+import ps.wisal.app.core.network.dto.StatusReportDto
 import ps.wisal.app.core.network.dto.ServicesDto
 
 class MappersTest {
@@ -69,5 +72,52 @@ class MappersTest {
     fun `invalid timestamp does not crash mapping`() {
         val status = LiveStatusDto(reportedAt = "not-a-date").toDomain()
         assertNull(status.reportedAt)
+    }
+
+    @Test
+    fun `review contribution maps title from place and keeps moderation`() {
+        val item = ReviewDto(
+            id = "r1",
+            placeId = "p1",
+            rating = 4,
+            comment = "هادئ",
+            moderationStatus = "hidden",
+            place = PlaceSummaryDto(id = "p1", name = "مكتبة دار الكلمة"),
+        ).toContribution()
+
+        assertEquals("مكتبة دار الكلمة", item.title)
+        assertEquals("hidden", item.status)
+        assertTrue(item.subtitle.orEmpty().contains("4"))
+    }
+
+    @Test
+    fun `review contribution falls back to cached place name`() {
+        val item = ReviewDto(id = "r2", placeId = "p9", rating = 5, comment = null)
+            .toContribution("مكتبة الجامعة")
+
+        assertEquals("مكتبة الجامعة", item.title)
+    }
+
+    @Test
+    fun `status and place contributions keep rejection reason in subtitle`() {
+        val report = StatusReportDto(
+            id = "s1",
+            place = PlaceSummaryDto(name = "مكان"),
+            electricity = "available",
+            internet = "unavailable",
+            moderationStatus = "rejected",
+            rejectionReason = "خبر قديم",
+        ).toContribution()
+        val place = PlaceDto(
+            id = "p1",
+            name = "مكان مقترح",
+            category = "library",
+            moderationStatus = "rejected",
+            rejectionReason = "مكرر",
+        ).toContribution()
+
+        assertEquals("rejected", report.status)
+        assertTrue(report.subtitle.orEmpty().contains("سبب الرفض: خبر قديم"))
+        assertTrue(place.subtitle.orEmpty().contains("سبب الرفض: مكرر"))
     }
 }

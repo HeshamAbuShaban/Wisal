@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — 2026-12-25 (round 5)
+
+- UI round 5 (branch `feat/ui-polish-round-5`): «مساهماتي» classifies moderation on the client (`contributionStatusOf`: pending/in_review/queued → قيد المراجعة، approved/published/live → منشور، rejected → مرفوض، hidden → مخفي; missing state defaults by type), shows rejection reasons, parses optional reviews from `users/me/contributions`, caches the list for real mode and falls back to it when offline; status badges are soft tinted pills.
+- Contribute draft UX: inline field errors instead of a bottom card, «تم استرجاع المسودة» banner, confirm dialog before clearing the draft, «محفوظة تلقائياً» strip, clearer offline copy; `WisalTextField(error = …)`.
+- Home primary panel: two-step teal gradient plus a faint Wisal arc watermark (no motion) for depth; contrast unchanged or better.
+- Tests: 172 tests in 34 files (new `ContributionStatusTest`, mapper tests).
+
 ## Unreleased — 2026-12-25
 
 - UI round 4 (branch `feat/ui-polish-round-4`): dark theme rebuilt as a tonal color system — full surface ramp in `Theme.kt`, cards without strokes (tone step instead of hairline), nested tiles/chips/controls on `surfaceContainerHigh`, filled selection controls; `ContrastTest` checks the new ramp (all pairs ≥ 4.5:1).

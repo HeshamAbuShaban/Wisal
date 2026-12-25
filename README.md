@@ -4,7 +4,7 @@ The Android client for **Wisal**, a community platform for finding workspaces, i
 
 > **Status:** version 1.0.0, field-training build. The app opens on the real login by default (and keeps a local **demo mode** as an offline fallback), and the real backend (`https://wisal.midad.xyz/api/v1/`, `database: connected` on 2026-12-22) is wired and verified end-to-end on an emulator (2026-12-21/22): login/logout, registration, places, detail, favorites, status report, confirm, review add/edit/delete, status history, place report, contributions, suggest place and the offline status and review queues. New on 2026-12-23: place suggestions and place reports also queue offline, the suggestion form keeps a device draft, and «حسابي» shows everything waiting to be sent.
 >
-> Verification: `./gradlew testDebugUnitTest` = 164 tests / 0 failures in 33 files; `./gradlew connectedDebugAndroidTest` = 5/5 on emulator API 36 (2026-12-22); `assembleDebug` and `assembleRelease` (R8, unsigned, per-ABI APKs) succeed. Session tokens are encrypted with Android Keystore (AES-256-GCM). See `CHANGELOG.md` and `START_HERE.md`.
+> Verification: `./gradlew testDebugUnitTest` = 172 tests / 0 failures in 34 files; `./gradlew connectedDebugAndroidTest` = 5/5 on emulator API 36 (2026-12-22); `assembleDebug` and `assembleRelease` (R8, unsigned, per-ABI APKs) succeed. Session tokens are encrypted with Android Keystore (AES-256-GCM). See `CHANGELOG.md` and `START_HERE.md`.
 >
 > **Scope:** the admin/moderation dashboard stays on the web (Mohammed's area). This Android app is a community client only and has no admin screens by design.
 

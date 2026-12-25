@@ -29,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -73,12 +74,33 @@ fun ContributeScreen(
         category = PlaceCategory.COWORKING,
         area = state.areas.firstOrNull()?.name.orEmpty(),
     )
-    var localError by remember { mutableStateOf<String?>(null) }
+    var submitAttempted by remember { mutableStateOf(false) }
+    var showClearDialog by remember { mutableStateOf(false) }
+    var restoreNotice by remember {
+        mutableStateOf(
+            state.placeDraft != null && (
+                state.placeDraft.name.isNotBlank() ||
+                    !state.placeDraft.landmark.isNullOrBlank() ||
+                    !state.placeDraft.details.isNullOrBlank() ||
+                    state.placeDraft.services.enabled.isNotEmpty()
+                ),
+        )
+    }
     val offline = state.offline
     val hasDraft = draft.name.isNotBlank() ||
         !draft.landmark.isNullOrBlank() ||
         !draft.details.isNullOrBlank() ||
         draft.services.enabled.isNotEmpty()
+    val nameError = if (submitAttempted && draft.name.trim().length < 3) {
+        "اكتب اسم المكان (3 أحرف على الأقل)."
+    } else {
+        null
+    }
+    val areaError = if (submitAttempted && draft.area.isBlank()) {
+        "اختر المنطقة."
+    } else {
+        null
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         ScreenHeader(
@@ -90,7 +112,7 @@ fun ContributeScreen(
         DraftStatusStrip(
             hasDraft = hasDraft,
             offline = offline,
-            onClearDraft = onClearDraft,
+            onClearDraft = { showClearDialog = true },
         )
 
         Column(
@@ -103,6 +125,22 @@ fun ContributeScreen(
                 .padding(bottom = Spacing.xxl),
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
+            AnimatedVisibility(
+                visible = restoreNotice,
+                enter = fadeIn(tween(180)) + expandVertically(tween(200)),
+                exit = fadeOut(tween(120)) + shrinkVertically(tween(160)),
+            ) {
+                InfoBanner(
+                    title = "تم استرجاع المسودة",
+                    message = "وجدنا ما كتبته سابقاً على هذا الجهاز. أكمل من حيث توقفت.",
+                    icon = Icons.Filled.CheckCircle,
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    actionLabel = "إخفاء",
+                    onAction = { restoreNotice = false },
+                )
+            }
+
             InfoBanner(
                 title = "قبل الإرسال",
                 message = "أضف مكاناً حقيقياً تعرفه. سيراجع فريق وِصال الاقتراح قبل نشره، وقد يتواصل معك للتحقق.",
@@ -114,18 +152,31 @@ fun ContributeScreen(
                 onValueChange = { onDraftChange(draft.copy(name = it.take(80))) },
                 label = "اسم المكان *",
                 placeholder = "مثلاً: مكتبة النور",
+                error = nameError,
             )
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     text = "المنطقة *",
                     style = MaterialTheme.typography.titleSmall,
+                    color = if (areaError != null) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
                 )
                 AreaPicker(
                     selected = draft.area,
                     areas = state.areas,
                     onSelect = { onDraftChange(draft.copy(area = it)) },
                 )
+                if (areaError != null) {
+                    Text(
+                        text = areaError,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -189,14 +240,6 @@ fun ContributeScreen(
             )
 
             AnimatedVisibility(
-                visible = localError != null,
-                enter = fadeIn(tween(180)) + expandVertically(tween(200)),
-                exit = fadeOut(tween(120)) + shrinkVertically(tween(160)),
-            ) {
-                localError?.let { message -> ErrorCard(message = message) }
-            }
-
-            AnimatedVisibility(
                 visible = state.error != null,
                 enter = fadeIn(tween(180)) + expandVertically(tween(200)),
                 exit = fadeOut(tween(120)) + shrinkVertically(tween(160)),
@@ -218,12 +261,9 @@ fun ContributeScreen(
 
             Button(
                 onClick = {
-                    localError = when {
-                        draft.name.trim().length < 3 -> "اكتب اسم المكان (3 أحرف على الأقل)."
-                        draft.area.isBlank() -> "اختر المنطقة."
-                        else -> null
-                    }
-                    if (localError == null) {
+                    submitAttempted = true
+                    val valid = draft.name.trim().length >= 3 && draft.area.isNotBlank()
+                    if (valid) {
                         onSubmit(
                             PlaceDraft(
                                 name = draft.name.trim(),
@@ -265,6 +305,31 @@ fun ContributeScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+
+    if (showClearDialog) {
+        AlertDialog(
+            onDismissRequest = { showClearDialog = false },
+            title = { Text("مسح المسودة؟") },
+            text = { Text("ستفقد كل ما كتبته في هذا النموذج. لا يمكن التراجع عن المسح.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showClearDialog = false
+                        submitAttempted = false
+                        restoreNotice = false
+                        onClearDraft()
+                    },
+                ) {
+                    Text("مسح", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearDialog = false }) {
+                    Text("إلغاء")
+                }
+            },
+        )
     }
 }
 
@@ -309,7 +374,7 @@ private fun DraftStatusStrip(
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = "المسودة محفوظة على هذا الجهاز",
+                        text = "المسودة محفوظة تلقائياً على هذا الجهاز",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f),
@@ -339,7 +404,7 @@ private fun DraftStatusStrip(
                     Spacer(Modifier.width(6.dp))
                     Text(
                         text = if (hasDraft) {
-                            "بلا اتصال · المسودة محفوظة وتُرسل عند العودة"
+                            "بلا اتصال · مسودتك محفوظة وتُرسل عند العودة"
                         } else {
                             "بلا اتصال · يُرسل الاقتراح تلقائياً عند العودة"
                         },

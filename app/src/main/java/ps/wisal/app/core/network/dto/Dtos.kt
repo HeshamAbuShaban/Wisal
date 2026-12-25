@@ -103,6 +103,7 @@ data class PlaceDto(
     val primaryPhoto: String? = null,
     val disclaimer: String? = null,
     val moderationStatus: String? = null,
+    val rejectionReason: String? = null,
     val createdAt: String? = null,
 )
 
@@ -158,6 +159,8 @@ data class ReviewDto(
     val internetSpeed: Int? = null,
     val quietness: Int? = null,
     val electricityReliability: Int? = null,
+    val moderationStatus: String? = null,
+    val place: PlaceSummaryDto? = null,
 )
 
 data class ReviewsPageDto(
@@ -186,6 +189,8 @@ data class StatusReportDto(
     val note: String? = null,
     val createdAt: String? = null,
     val status: String? = null,
+    val moderationStatus: String? = null,
+    val rejectionReason: String? = null,
     val user: UserSummaryDto? = null,
     // Fields of the public status history (`GET places/{id}/status-reports`).
     val reportedAt: String? = null,
@@ -208,6 +213,7 @@ data class StatusReportDataDto(
 data class ContributionsDataDto(
     val places: List<PlaceDto>? = null,
     val statusReports: List<StatusReportDto>? = null,
+    val reviews: List<ReviewDto>? = null,
 )
 
 data class HealthDataDto(

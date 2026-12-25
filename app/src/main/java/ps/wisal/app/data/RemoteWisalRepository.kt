@@ -589,12 +589,35 @@ class RemoteWisalRepository(
             )
         }
 
-    override suspend fun contributions(): Result<List<Contribution>> = runApi {
-        val data = api.contributions()
-        buildList {
-            data.places.orEmpty().forEach { add(it.toContribution()) }
-            data.statusReports.orEmpty().forEach { add(it.toContribution()) }
-        }.sortedByDescending { it.createdAt ?: Instant.EPOCH }
+    override suspend fun contributions(): Result<List<Contribution>> {
+        val result = runApi {
+            val data = api.contributions()
+            val names = buildMap {
+                cache.places().forEach { put(it.id, it.name) }
+                data.places.orEmpty().forEach { place ->
+                    place.id?.let { id -> place.name?.let { name -> put(id, name) } }
+                }
+            }
+            buildList {
+                data.places.orEmpty().forEach { add(it.toContribution()) }
+                data.statusReports.orEmpty().forEach { add(it.toContribution()) }
+                data.reviews.orEmpty().forEach { review ->
+                    add(review.toContribution(review.placeId?.let(names::get)))
+                }
+            }.sortedByDescending { it.createdAt ?: Instant.EPOCH }
+        }
+        result.getOrNull()?.let { fresh ->
+            cache.replaceContributions(fresh)
+            return Result.success(fresh)
+        }
+        val error = result.exceptionOrNull()
+        if (error is SessionExpiredException) return Result.failure(error)
+        val cached = cache.contributions()
+        return if (cached.isNotEmpty()) {
+            Result.success(cached.sortedByDescending { it.createdAt ?: Instant.EPOCH })
+        } else {
+            Result.failure(error ?: ApiException("UNKNOWN", "تعذّر تحميل المساهمات."))
+        }
     }
 
     override suspend fun suggestPlace(draft: PlaceDraft): Result<SuggestionResult> {

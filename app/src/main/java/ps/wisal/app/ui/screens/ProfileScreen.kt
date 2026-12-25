@@ -35,6 +35,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,6 +51,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ps.wisal.app.core.model.Contribution
 import ps.wisal.app.core.model.ContributionType
+import ps.wisal.app.core.model.ContributionStatus
+import ps.wisal.app.core.model.contributionStatusOf
 import ps.wisal.app.core.model.PendingQueueItem
 import ps.wisal.app.core.model.User
 import ps.wisal.app.core.model.UserStats
@@ -516,17 +519,13 @@ private fun ContributionRow(
         ContributionType.STATUS -> Icons.Filled.Refresh
         ContributionType.REVIEW -> Icons.Filled.Star
     }
-    val statusLabel = when (contribution.status) {
-        "pending" -> "قيد المراجعة"
-        "approved" -> "منشور"
-        "rejected" -> "مرفوض"
-        else -> null
-    }
-    val statusColor = when (contribution.status) {
-        "pending" -> statusToneColor(StatusTone.AMBER)
-        "approved" -> statusToneColor(StatusTone.GREEN)
-        "rejected" -> statusToneColor(StatusTone.RED)
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    val status = contributionStatusOf(contribution.type, contribution.status)
+    val statusColor = when (status) {
+        ContributionStatus.PENDING -> statusToneColor(StatusTone.AMBER)
+        ContributionStatus.APPROVED -> statusToneColor(StatusTone.GREEN)
+        ContributionStatus.REJECTED -> statusToneColor(StatusTone.RED)
+        ContributionStatus.HIDDEN -> statusToneColor(StatusTone.RED)
+        null -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
     Row(
@@ -573,20 +572,30 @@ private fun ContributionRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (statusLabel != null) {
+        if (status != null) {
             Spacer(Modifier.width(8.dp))
-            Box(
-                modifier = Modifier
-                    .size(6.dp)
-                    .clip(CircleShape)
-                    .background(statusColor),
-            )
-            Spacer(Modifier.width(5.dp))
-            Text(
-                text = statusLabel,
-                style = MaterialTheme.typography.labelSmall,
-                color = statusColor,
-            )
+            Surface(
+                shape = CircleShape,
+                color = statusColor.copy(alpha = 0.14f),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(statusColor),
+                    )
+                    Spacer(Modifier.width(5.dp))
+                    Text(
+                        text = status.label,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = statusColor,
+                    )
+                }
+            }
         }
     }
 }

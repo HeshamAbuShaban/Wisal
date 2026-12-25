@@ -53,3 +53,13 @@ The first three files are dark; the rest name their theme.
 - Dark Home: `01-home-before-dark.png` (phone before), `02-home-after-dark-phone.png` (phone after), `04-home-after-dark.png` (emulator demo, same data as the light shot), `03-home-after-light.png` (emulator demo light).
 - Login: `05-login-online-light.png` (fresh install, server reachable: no demo suggestion), `06-login-offline-hint-light.png` (airplane mode: one offline hint with «تجربة محلية»), `08-demo-card-light.png` (after tapping the hint), `07-login-before-dark.png` (phone dark before).
 - Dark after on other screens: `09-favorites-after-dark.png`, `10-profile-after-dark.png`, `11-filter-after-dark.png`.
+
+
+## round-5 — contributions state, draft handling, primary depth (2026-12-25, branch `feat/ui-polish-round-5`)
+
+- `01-profile-pills-light.png` — demo Profile with the new tinted status pills (منشور / قيد المراجعة) and colored kind icons.
+- `02-contribute-inline-errors.png` — submitting an empty form shows the error under the name field (red label, tinted field).
+- `03-contribute-draft-saved.png` — saved strip «المسودة محفوظة تلقائياً على هذا الجهاز» + «مسح المسودة».
+- `04-contribute-draft-restored.png` — «تم استرجاع المسودة» banner after reopening the screen.
+- `05-contribute-clear-dialog.png` — confirmation dialog before wiping the draft.
+- `06-home-panel-dark-phone.png` — phone dark Home with the two-step teal panel and the faint arc watermark.

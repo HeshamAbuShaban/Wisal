@@ -203,6 +203,43 @@ data class Contribution(
     val createdAt: Instant? = null,
 )
 
+/** Moderation state of a contribution, as shown in «حسابي». */
+enum class ContributionStatus(val label: String) {
+    PENDING("قيد المراجعة"),
+    APPROVED("منشور"),
+    REJECTED("مرفوض"),
+    HIDDEN("مخفي"),
+}
+
+/**
+ * Maps the moderation string the server returns (places use `moderationStatus`,
+ * status reports use `status`, admins can set `hidden`) to one of four states.
+ * The live API leaves the field out for some rows, so the type decides the
+ * honest default: a place with no state is still under review; a status report
+ * or a review goes live the moment it is accepted. Returns null only for a
+ * value the client does not recognise.
+ */
+fun contributionStatusOf(type: ContributionType, raw: String?): ContributionStatus? {
+    val value = raw?.trim()?.lowercase().orEmpty()
+    if (value.isEmpty()) {
+        return when (type) {
+            ContributionType.PLACE -> ContributionStatus.PENDING
+            ContributionType.STATUS, ContributionType.REVIEW -> ContributionStatus.APPROVED
+        }
+    }
+    return when (value) {
+        "pending", "pending_review", "pendingreview", "in_review", "under_review", "review", "awaiting_review", "queued" ->
+            ContributionStatus.PENDING
+        "approved", "published", "active", "visible", "live", "ok" ->
+            ContributionStatus.APPROVED
+        "rejected", "refused", "declined", "denied" ->
+            ContributionStatus.REJECTED
+        "hidden", "removed", "deleted", "blocked" ->
+            ContributionStatus.HIDDEN
+        else -> null
+    }
+}
+
 data class Health(
     val status: String,
     val database: String,
