@@ -831,3 +831,14 @@ Branch: `feat/ui-polish-round-4`.
 ### Not verified
 
 - TalkBack walkthrough, instrumented `connectedDebugAndroidTest` re-run (label handling updated for «تجربة محلية»), Detail/Contribute/Map inspected in dark only through shared components, real-server login on this build, first GitHub Actions run (repo still local).
+
+
+## 2026-12-25 — UI polish round 5 (contributions state, draft handling, primary depth)
+
+Branch: `feat/ui-polish-round-5`.
+
+- Build + tests: `./gradlew testDebugUnitTest assembleDebug` — BUILD SUCCESSFUL, 172 tests in 34 files (new `ContributionStatusTest`: pending/approved/rejected/hidden synonyms, type-based defaults, unknown value; `MappersTest`: review/status/place contribution mapping, rejection reason).
+- Changed: `Models.kt` (`ContributionStatus`, `contributionStatusOf`), `Mappers.kt`, `dto/Dtos.kt`, `RemoteWisalRepository.kt` (contributions cache + fallback + optional reviews), `PlaceCache.kt` (`replaceContributions`), `ProfileScreen.kt` (tinted status pill), `ContributeScreen.kt` (inline validation, restore banner, clear dialog), `Inputs.kt` (`WisalTextField` error slot), `HomeScreen.kt` (panel gradient + arc watermark), docs.
+- Phone `35d5637e` (dark): new APK installed; Home panel viewed with the gradient and arc; Profile in real mode showed «لا مساهمات بعد» because the phone could not resolve `wisal.midad.xyz` at that time (ping: unknown host) — the list is served from the API; the offline fallback cache was added after this run.
+- Emulator API 36 (demo mode): Profile pills and Contribute states checked and captured in `docs/showcase/round-5/`.
+- Not verified: real-mode contributions mapping against a live account (no account credentials in the workspace; phone offline), TalkBack.

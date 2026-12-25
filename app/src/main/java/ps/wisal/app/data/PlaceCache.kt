@@ -41,6 +41,7 @@ interface PlaceCache {
 
     suspend fun contributions(): List<Contribution>
     suspend fun addContribution(contribution: Contribution)
+    suspend fun replaceContributions(contributions: List<Contribution>)
 
     suspend fun pendingStatusReports(ownerUserId: String): List<PendingStatusReport>
     suspend fun pendingStatusCounts(ownerUserId: String): Map<String, Int>
@@ -95,6 +96,11 @@ class RoomPlaceCache(
 
     override suspend fun addContribution(contribution: Contribution) {
         database.contributionDao().upsert(listOf(contribution.toEntity(origin)))
+    }
+
+    override suspend fun replaceContributions(contributions: List<Contribution>) {
+        database.contributionDao().clear(origin)
+        database.contributionDao().upsert(contributions.map { it.toEntity(origin) })
     }
 
     override suspend fun pendingStatusReports(ownerUserId: String): List<PendingStatusReport> =
@@ -232,6 +238,11 @@ class InMemoryPlaceCache private constructor(
 
     override suspend fun addContribution(contribution: Contribution) {
         store.contributions[contribution.id] = contribution to origin
+    }
+
+    override suspend fun replaceContributions(contributions: List<Contribution>) {
+        store.contributions.entries.removeAll { it.value.second == origin }
+        contributions.forEach { store.contributions[it.id] = it to origin }
     }
 
     override suspend fun pendingStatusReports(ownerUserId: String): List<PendingStatusReport> =

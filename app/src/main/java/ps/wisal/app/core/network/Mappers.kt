@@ -133,14 +133,18 @@ fun StatusReportDto.toHistoryEntry(): StatusHistoryEntry {
 fun StatusReportDto.toContribution(): Contribution {
     val electricityLabel = StatusValue.fromApi(electricity).label
     val internetLabel = StatusValue.fromApi(internet).label
+    val reason = rejectionReason?.takeIf { it.isNotBlank() }
     return Contribution(
         id = id.orEmpty(),
         type = ContributionType.STATUS,
         title = place?.name?.takeIf { it.isNotBlank() }
             ?: note?.take(60)?.takeIf { it.isNotBlank() }
             ?: "تحديث حالة مكان",
-        subtitle = "كهرباء: $electricityLabel · إنترنت: $internetLabel",
-        status = status,
+        subtitle = listOfNotNull(
+            "كهرباء: $electricityLabel · إنترنت: $internetLabel",
+            reason?.let { "سبب الرفض: $it" },
+        ).joinToString(" · "),
+        status = moderationStatus?.takeIf { it.isNotBlank() } ?: status,
         createdAt = parseInstantOrNull(createdAt),
     )
 }
@@ -152,7 +156,22 @@ fun PlaceDto.toContribution(): Contribution = Contribution(
     subtitle = listOfNotNull(
         address?.area?.takeIf { it.isNotBlank() },
         PlaceCategory.fromApi(category).label,
+        rejectionReason?.takeIf { it.isNotBlank() }?.let { "سبب الرفض: $it" },
     ).joinToString(" · "),
+    status = moderationStatus,
+    createdAt = parseInstantOrNull(createdAt),
+)
+
+fun ReviewDto.toContribution(placeName: String? = null): Contribution = Contribution(
+    id = id.orEmpty(),
+    type = ContributionType.REVIEW,
+    title = place?.name?.takeIf { it.isNotBlank() }
+        ?: placeName?.takeIf { it.isNotBlank() }
+        ?: "تقييم مكان",
+    subtitle = listOfNotNull(
+        rating?.let { "تقييم $it من 5" },
+        comment?.trim()?.takeIf { it.isNotBlank() }?.take(60),
+    ).joinToString(" · ").takeIf { it.isNotBlank() },
     status = moderationStatus,
     createdAt = parseInstantOrNull(createdAt),
 )

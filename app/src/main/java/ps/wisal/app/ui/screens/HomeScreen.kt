@@ -45,6 +45,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -388,13 +389,33 @@ private fun HomeStatusBoard(
     val accent = if (dark) Color(0xFF9EE3D2) else Color(0xFFA7E3D4)
     val staleColor = Color(0xFFFFD28A)
     val hairline = content.copy(alpha = 0.18f)
+    // Two close steps of the same teal, so the panel has depth without a
+    // decorative gradient; the arc is the brand mark at low opacity.
+    val panelBrush = if (dark) {
+        Brush.verticalGradient(listOf(Color(0xFF12594D), panel))
+    } else {
+        Brush.verticalGradient(listOf(panel, Color(0xFF0A4E43)))
+    }
 
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
         color = panel,
     ) {
-        Column(modifier = Modifier.padding(Spacing.lg)) {
+        Box(modifier = Modifier.background(panelBrush)) {
+            Canvas(modifier = Modifier.matchParentSize()) {
+                val stroke = size.height * 0.11f
+                drawArc(
+                    color = content.copy(alpha = 0.055f),
+                    startAngle = 30f,
+                    sweepAngle = 290f,
+                    useCenter = false,
+                    topLeft = Offset(size.width * 0.58f, -size.height * 0.28f),
+                    size = Size(size.height * 1.15f, size.height * 1.15f),
+                    style = Stroke(width = stroke, cap = StrokeCap.Round),
+                )
+            }
+            Column(modifier = Modifier.padding(Spacing.lg)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.weight(1f))
                 when {
@@ -543,6 +564,7 @@ private fun HomeStatusBoard(
                             .padding(start = Spacing.sm),
                     )
                 }
+            }
             }
         }
     }
