@@ -501,12 +501,12 @@ UI (Compose)  ──▶  WisalViewModel  ──▶  WisalRepository  ──▶  
   <table class="data">
     <tr><th>المستودع</th><td><span class="tag ok">مؤكد</span> <a href="https://github.com/HeshamAbuShaban/Wisal">github.com/HeshamAbuShaban/Wisal</a> — مستودع عام، والفرع الرئيسي <code>main</code> مع <code>legacy</code> وفروع الجولات الخمس</td></tr>
     <tr><th>مكان الاستضافة</th><td><span class="tag">⚠ غير مؤكد</span> يُحدَّد بعد قرار هشام: Drive أم استضافة أخرى</td></tr>
-    <tr><th>حزمة التطبيق (APK)</th><td><span class="tag">⚠ غير مؤكد</span> رابط تنزيل يُضاف بعد رفعه</td></tr>
-    <tr><th>تحقّق الرابط</th><td>المستودع فُتح بلا تسجيل دخول (HTTP 200) في 2026-12-25؛ رابط الحزمة لم يُختبر بعد في نافذة خاصة</td></tr>
+    <tr><th>حزمة التطبيق (APK)</th><td><span class="tag ok">مؤكد</span> <a href="https://github.com/HeshamAbuShaban/Wisal/releases/tag/v1.0.0">إصدار GitHub v1.0.0</a> — أربعة ملفات APK تجريبية (واحد لكل معمارية) مع <code>SHA256SUMS.txt</code></td></tr>
+    <tr><th>تحقّق الرابط</th><td>المستودع فُتح بلا تسجيل دخول (HTTP 200) والإصدار ظهر عاماً بملفاته في 2026-12-25</td></tr>
   </table>
   <div class="note">
-    المستودع العام جاهز ويحمل الكود والفروع والتوثيق. بقي مكان استضافة الحزمة ورابط
-    تنزيل APK (Google Drive أو غيره)، ويُكتبان هنا بعد رفعهما والتحقق منهما في نافذة خاصة.
+    المستودع العام والإصدار جاهزان ويحملان الكود والفروع والتوثيق والـ APK. بقي مكان
+    استضافة مستقل (Google Drive أو غيره) إن طلبه المشرف.
   </div>
   <div class="note warn">
     لا يُكتب رابط لم يُفتح فعلياً بصلاحية عامة. الرابط المكسور في ملف التسليم أسوأ من
@@ -626,7 +626,7 @@ app/build/outputs/apk/release/app-arm64-v8a-release-unsigned.apk (≈14 MB, R8/s
     <tr><th>اختبارات الوحدة</th><td><span class="tag ok">مؤكد</span> 172 اختباراً في 34 صنفاً، ناجحة بالكامل (2026-12-25)</td></tr>
     <tr><th>اختبارات الدخان الآلية</th><td><span class="tag ok">مؤكد</span> 5/5 على محاكي API 36 بتاريخ 2026-12-22 (<code>SmokeFlowTest</code>)</td></tr>
     <tr><th>بناء الـ APK</th><td><span class="tag ok">مؤكد</span> ملف لكل معمارية (debug ≈26 ميغابايت، release ≈14 ميغابايت بعد R8) بدل ملف واحد 44.6 ميغابايت</td></tr>
-    <tr><th>CI على GitHub</th><td><span class="tag ok">مؤكد</span> 2026-12-25: تشغيل ناجح على <code>main</code> (<code>f22712d</code>) — اختبارات وحدة وبناء أربعة ملفات APK تجريبية (واحد لكل معمارية) ورفعها كأثر. وظيفة النشر على الوسم <code>v*</code> جاهزة ولم تُجرَّب بوسم بعد</td></tr>
+    <tr><th>CI على GitHub</th><td><span class="tag ok">مؤكد</span> 2026-12-25: تشغيل ناجح على <code>main</code> وعلى الوسم <code>v1.0.0</code> — 172 اختباراً وبناء أربعة APKs تجريبية، ونُشر إصدار GitHub بملفات APK و<code>SHA256SUMS.txt</code></td></tr>
     <tr><th>قارئ الشاشة (TalkBack)</th><td><span class="tag ok">مؤكد جزئياً</span> 2026-12-24 على محاكي API 36: التطبيق يعمل والتركيز يظهر؛ فحص شجرة إمكانية الوصول لسبع شاشات كشف ملاحظتين أُصلحتا (صفوف التبديل والحقول). المشي الكامل بالسمع على هاتف: غير مؤكد</td></tr>
     <tr><th>التشغيل اليدوي</th><td><span class="tag ok">مؤكد</span> على محاكي API 36 وهاتف API 33 (2026-12-20)، تجريبي وحقيقي بلا انهيار</td></tr>
     <tr><th>الوضع الحقيقي</th><td><span class="tag ok">مؤكد</span> 2026-12-21/22: تسجيل، جلسة مشفّرة، أماكن حية، مفضلة، سجل حالة، تقييم (إضافة/تعديل/حذف)، فلاتر، طابور دون اتصال</td></tr>

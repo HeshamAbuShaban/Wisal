@@ -859,3 +859,12 @@ Branch: `feat/ui-polish-round-5`.
 - `docs/portfolio/portfolio.html` updated: five UI rounds, dark tonal system, login-first/demo fallback, client-side contribution states, draft UX, 172 tests in 34 files, public repo link, 3 new evidence pages (`round-4/04`, `round-4/05`, `round-4/06`, `round-5/01`, `round-5/02`, `round-5/06`).
 - Rendered `Wisal-Portfolio-DRAFT-2026-12-25.pdf`: 26 pages, A4; TOC page numbers checked against pdftotext per page; cover / hosting / weekly fields still open.
 - College bundle refreshed: new 2026-12-25 debug APK from `main` (rounds 1–5), new PDF and updated `README.txt` / `SHA256SUMS.txt`.
+
+
+## 2026-12-25 — release v1.0.0 and final portfolio/bundle
+
+- Tag `v1.0.0` run 1 (51706770623, 7c4817c): build success, release job failed at `Publish GitHub Release` with `failed to run git: fatal: not a git repository` (release job has no checkout). Fixed by `GH_REPO` and `--repo` in `.github/workflows/android.yml`; tag moved to `39bf13d`.
+- Tag `v1.0.0` run 2 (51707064643, 39bf13d): SUCCESS. Public release published: https://github.com/HeshamAbuShaban/Wisal/releases/tag/v1.0.0 with 4 debug APKs + `SHA256SUMS.txt`.
+- `main` run 51707061557 (39bf13d): SUCCESS.
+- Portfolio updated with the release link and CI status; PDF 26 pages, TOC matches pdftotext headings; pages 10/20/22 visually checked.
+- College bundle refreshed to 2026-12-25 APK (27,258,725 bytes) and PDF (4,453,418 bytes); `sha256sum -c SHA256SUMS.txt` → 6/6 OK.

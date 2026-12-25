@@ -3,7 +3,10 @@
 ## Unreleased — 2026-12-25 (published to GitHub)
 
 - Public repo created: https://github.com/HeshamAbuShaban/Wisal (default branch `main`); pushed `main`, `legacy` and `feat/ui-polish-round-1` … `round-5`.
-- CI fix: `android-actions/setup-android@v4` with `platform-tools` + `platforms;android-36` (v3 failed on the removed `tools` package); `actions/upload-artifact` value `warn` instead of `warning`. First green run on `main` (`f22712d`, run 51702479241): 172 tests, 4 debug APKs built and uploaded; release job skipped because it only runs on `main`/`v*` and the tag path is not tested yet.
+- CI fix: `android-actions/setup-android@v4` with `platform-tools` + `platforms;android-36` (v3 failed on the removed `tools` package); `actions/upload-artifact` value `warn` instead of `warning`. Green run on `main` (`f22712d`, run 51702479241): 172 tests, 4 debug APKs built and uploaded; release job skipped because it is not a tag.
+- Release fix: the release job has no checkout, so `gh release create` failed with `not a git repository`; set `GH_REPO: ${{ github.repository }}` and `--repo` in the workflow (`39bf13d`).
+- Release `v1.0.0` published from tag `v1.0.0` (run 51707064643, success): https://github.com/HeshamAbuShaban/Wisal/releases/tag/v1.0.0 — 4 debug APKs (one per CPU) + `SHA256SUMS.txt`.
+- Portfolio refreshed for rounds 1–5 and final links: 26-page PDF, TOC checked against the rendered pages; college bundle updated (APK, PDF, README, SHA256SUMS all OK).
 
 ## Unreleased — 2026-12-25 (round 5)
 
