@@ -142,10 +142,10 @@
     <li><span class="lbl">3.5 قرارات هندسية</span><span>10</span></li>
     <li><span class="lbl">4. رابط العمل (Work Link)</span><span>11</span></li>
     <li><span class="lbl">5. الأدلة المصوّرة</span><span>12</span></li>
-    <li><span class="lbl">6. الأدلة التقنية</span><span>22</span></li>
-    <li><span class="lbl">7. الحدود المعروفة وما لم يُنفَّذ</span><span>24</span></li>
-    <li><span class="lbl">8. السجل الأسبوعي (قسم ثانوي)</span><span>25</span></li>
-    <li><span class="lbl">9. الخاتمة وما بعد التدريب</span><span>26</span></li>
+    <li><span class="lbl">6. الأدلة التقنية</span><span>23</span></li>
+    <li><span class="lbl">7. الحدود المعروفة وما لم يُنفَّذ</span><span>25</span></li>
+    <li><span class="lbl">8. السجل الأسبوعي (قسم ثانوي)</span><span>26</span></li>
+    <li><span class="lbl">9. الخاتمة وما بعد التدريب</span><span>27</span></li>
   </ul>
 
   <h3>كيف يُقرأ هذا الملف</h3>
@@ -253,6 +253,10 @@
     أسطح هادئة، نظام داكن بطبقات لونية، شرائح مضغوطة، الدخول الحقيقي أولاً والوضع
     التجريبي عند انقطاع الاتصال، حالات المساهمات على العميل، وتجربة مسودة بتحقق فوري،
     مع توحيد اللغة وفحص قارئ الشاشة TalkBack.
+
+    وفي 2026-12-28 أُضيفت جولة تلميع ثانية: «عن وِصال» بترتيب الفريق والنص «صُنع
+    بعناية لغزة.»، و«مساهماتي» بأحدث 3 مع «عرض الكل»، وتلوين اختياري لمحافظات القطاع
+    على الخريطة، وأزرار ثانوية وحقول بلا حدود في الوضعين، مع 188 اختباراً في 37 صنفاً.
   </p>
 
   <table class="data">
@@ -379,7 +383,7 @@ UI (Compose)  ──▶  WisalViewModel  ──▶  WisalRepository  ──▶  
     <strong>مؤكد:</strong> مسار الوضع التجريبي جُرِّب كاملاً على محاكي API 36 دون أي
     انهيار، ثم على هاتف حقيقي (API 33) بتاريخ 2026-12-20: الرئيسية، الخريطة، تفاصيل
     المكان، وورقة التقييم بالدرجات الأربع، دون انهيار. والاختبارات اختبارات وحدة على
-    منطق نقي وشبكة وهمية (172 اختباراً في 34 صنفاً).
+    منطق نقي وشبكة وهمية (188 اختباراً في 37 صنفاً بتاريخ 2026-12-28).
     <strong>مؤكد أيضاً:</strong> الوضع الحقيقي جُرِّب على محاكي API 36 بتاريخ
     2026-12-21/22 بعد عودة الخادم: تسجيل حساب جديد ثم دخول، وبقاء الجلسة المشفّرة بعد
     إعادة التشغيل، وقائمة الأماكن الحية، والمفضلة، وسجل الحالة، وتقييم أُضيف ثم عُدِّل
@@ -387,6 +391,10 @@ UI (Compose)  ──▶  WisalViewModel  ──▶  WisalRepository  ──▶  
     دون اتصال (طيران ثم إرسال تلقائي). وترقية Room من 4 إلى 6 تمّت بلا فقد بيانات.
     <strong>مؤكد (2026-12-25):</strong> الدخول الحقيقي أظهر «متصل» بلا زر تجربة، ووضع
     الطيران أظهر «لا يوجد اتصال الآن» و«تجربة محلية».
+    <strong>مؤكد (2026-12-28):</strong> على محاكي API 36 في الوضعين الفاتح والداكن:
+    حقول الدخول والحساب بلا حدود، وزر «الاتجاهات» الثانوي على الخريطة بلا حدود،
+    وأزرار المقاعد +/− وحقل الملاحظة في ورقة تحديث الحالة بلا حدود، وتلوين المحافظات
+    واختيار محافظة من الخريطة.
     <strong>غير مؤكد:</strong> حالات المساهمات بحساب حقيقي؛ الترقيم ببيانات كثيرة (7
     أماكن؛ فُحص <code>limit=2</code> عبر API)؛ ولافتة «بيانات محفوظة» على جهاز.
   </div>
@@ -436,7 +444,7 @@ UI (Compose)  ──▶  WisalViewModel  ──▶  WisalRepository  ──▶  
 
   <h3>قيد صريح</h3>
   <p>
-    اختبارات الوحدة (JVM): 172 اختباراً في 34 صنفاً. اختبارات الدخان الخمسة نجحت 5/5
+    اختبارات الوحدة (JVM): 188 اختباراً في 37 صنفاً. اختبارات الدخان الخمسة نجحت 5/5
     على محاكي API 36 (2026-12-22) وعلى هاتف API 33 (12-20). TalkBack فُحص على المحاكي
     (12-24) وأُصلحت ملاحظتاه؛ المشي بالسمع على هاتف لم يُجرَّب.
   </p>
@@ -483,7 +491,9 @@ UI (Compose)  ──▶  WisalViewModel  ──▶  WisalRepository  ──▶  
       <p>خمس جولات دُمجت في <code>main</code> (2026-12-25): أسطح بلا حدود و«حسابي»
       جديد؛ حذف الزائد وصفوف تبديل وهيكل تحميل واحد؛ لافتة جملة واحدة وقائمة مناطق؛
       وضع داكن بطبقات لونية وشرائح مضغوطة ودخول حقيقي أولاً؛ حالات مساهمات وتجربة
-      مسودة. الأدلة في <code>docs/showcase/</code>.</p></div>
+      مسودة. وفي 2026-12-28: ترتيب الفريق ونص «صُنع بعناية لغزة.»، «مساهماتي»
+      القابلة للطيّ، تلوين المحافظات على الخريطة، وأزرار ثانوية وحقول بلا حدود.
+      الأدلة في <code>docs/showcase/</code> و<code>docs/screenshots/</code>.</p></div>
   </div>
 
   <div class="pfoot"><span>وِصال — ملف الإنجاز</span><span class="num"></span></div>
@@ -610,6 +620,22 @@ UI (Compose)  ──▶  WisalViewModel  ──▶  WisalRepository  ──▶  
   <div class="pfoot"><span>وِصال — ملف الإنجاز</span><span class="num"></span></div>
 </section>
 
+<section class="page">
+  <div class="phead"><img src="assets/college-header.png" alt="شعار الكلية الجامعية للعلوم التطبيقية"></div>
+  <h2>جولة 2026-12-28</h2>
+  <p>
+    آخر تحسينات على التطبيق: «عن وِصال» بترتيب الفريق (محمد الأغا، سلوة الشريحي،
+    مرح شليل) والنص الختامي «صُنع بعناية لغزة.»، و«مساهماتي» بأحدث 3 مساهمات مع زر
+    «عرض الكل»، وتلوين اختياري لمحافظات القطاع الخمس على الخريطة مع شريحة
+    «المحافظات»، وأزرار ثانوية وحقول بلا حدود في الوضعين.
+  </p>
+  <div class="shots small">
+    <figure><img src="../screenshots/15-about.png" alt="شاشة عن وِصال"><figcaption>«عن وِصال» — ترتيب الفريق والنص الختامي</figcaption></figure>
+    <figure><img src="../screenshots/16-map-region.png" alt="الخريطة مع تلوين المحافظات"><figcaption>الخريطة — تلوين المحافظات؛ اختيار محافظة يظهر اسمها على الشريحة</figcaption></figure>
+  </div>
+  <div class="pfoot"><span>وِصال — ملف الإنجاز</span><span class="num"></span></div>
+</section>
+
 <!-- ============ 6. TECHNICAL EVIDENCE ============ -->
 <section class="page">
   <div class="phead"><img src="assets/college-header.png" alt="شعار الكلية الجامعية للعلوم التطبيقية"></div>
@@ -618,24 +644,24 @@ UI (Compose)  ──▶  WisalViewModel  ──▶  WisalRepository  ──▶  
   <p>ما يمكن إعادة إنتاجه من المستودع مباشرة، بأمر واحد:</p>
   <pre>$ ./gradlew testDebugUnitTest assembleDebug
 BUILD SUCCESSFUL
-172 tests, 0 failures in 34 files (2026-12-25; UI rounds 1–5 merged into main)
+188 tests, 0 failures in 37 files (2026-12-28; UI rounds 1–5 and the 2026-12-28 pass merged into main)
 connectedDebugAndroidTest: 5/5 on emulator API 36 (2026-12-22)
 app/build/outputs/apk/debug/app-arm64-v8a-debug.apk            (≈26 MB, debug)
 app/build/outputs/apk/release/app-arm64-v8a-release-unsigned.apk (≈14 MB, R8/shrink, v1.0.0)</pre>
   <table class="data">
-    <tr><th>اختبارات الوحدة</th><td><span class="tag ok">مؤكد</span> 172 اختباراً في 34 صنفاً، ناجحة بالكامل (2026-12-25)</td></tr>
+    <tr><th>اختبارات الوحدة</th><td><span class="tag ok">مؤكد</span> 188 اختباراً في 37 صنفاً، ناجحة بالكامل (2026-12-28)</td></tr>
     <tr><th>اختبارات الدخان الآلية</th><td><span class="tag ok">مؤكد</span> 5/5 على محاكي API 36 بتاريخ 2026-12-22 (<code>SmokeFlowTest</code>)</td></tr>
     <tr><th>بناء الـ APK</th><td><span class="tag ok">مؤكد</span> ملف لكل معمارية (debug ≈26 ميغابايت، release ≈14 ميغابايت بعد R8) بدل ملف واحد 44.6 ميغابايت</td></tr>
-    <tr><th>CI على GitHub</th><td><span class="tag ok">مؤكد</span> 2026-12-25: تشغيل ناجح على <code>main</code> وعلى الوسم <code>v1.0.0</code> — 172 اختباراً وبناء أربعة APKs تجريبية، ونُشر إصدار GitHub بملفات APK و<code>SHA256SUMS.txt</code></td></tr>
+    <tr><th>CI على GitHub</th><td><span class="tag ok">مؤكد</span> 2026-12-25: تشغيل ناجح على <code>main</code> وعلى الوسم <code>v1.0.0</code> — بناء أربعة APKs تجريبية، ونُشر إصدار GitHub بملفات APK و<code>SHA256SUMS.txt</code>؛ رفع 2026-12-28 إلى <code>main</code></td></tr>
     <tr><th>قارئ الشاشة (TalkBack)</th><td><span class="tag ok">مؤكد جزئياً</span> 2026-12-24 على محاكي API 36: التطبيق يعمل والتركيز يظهر؛ فحص شجرة إمكانية الوصول لسبع شاشات كشف ملاحظتين أُصلحتا (صفوف التبديل والحقول). المشي الكامل بالسمع على هاتف: غير مؤكد</td></tr>
     <tr><th>التشغيل اليدوي</th><td><span class="tag ok">مؤكد</span> على محاكي API 36 وهاتف API 33 (2026-12-20)، تجريبي وحقيقي بلا انهيار</td></tr>
     <tr><th>الوضع الحقيقي</th><td><span class="tag ok">مؤكد</span> 2026-12-21/22: تسجيل، جلسة مشفّرة، أماكن حية، مفضلة، سجل حالة، تقييم (إضافة/تعديل/حذف)، فلاتر، طابور دون اتصال</td></tr>
     <tr><th>قاعدة البيانات المحلية</th><td><span class="tag ok">مؤكد</span> ترقية 4→6 فوق بيانات موجودة، الجداول والأعمدة الجديدة سليمة</td></tr>
-    <tr><th>مستودع GitHub</th><td><span class="tag ok">مؤكد</span> <a href="https://github.com/HeshamAbuShaban/Wisal">HeshamAbuShaban/Wisal</a> عام، والفرع الرئيسي <code>main</code>؛ رفع 2026-12-25</td></tr>
+    <tr><th>مستودع GitHub</th><td><span class="tag ok">مؤكد</span> <a href="https://github.com/HeshamAbuShaban/Wisal">HeshamAbuShaban/Wisal</a> عام، والفرع الرئيسي <code>main</code>؛ آخر رفع 2026-12-28</td></tr>
     <tr><th>توقيع الإصدار</th><td>إعداد التوقيع جاهز عبر متغيرات البيئة (<code>WISAL_RELEASE_*</code>)؛ التوقيع الفعلي ينتظر مفتاح هشام</td></tr>
   </table>
   <p style="font-size:10pt;color:var(--muted);margin-top:6mm">
-    الأرقام أعلاه من تشغيل فعلي بتاريخ 2026-12-25؛ سجل الأدلة الكامل في
+    الأرقام أعلاه من تشغيل فعلي بتاريخ 2026-12-28؛ سجل الأدلة الكامل في
     <code>docs/portfolio/evidence.md</code>، ويُعاد توليده بأمر واحد قبل التسليم.
   </p>
 
@@ -660,7 +686,8 @@ app/build/outputs/apk/release/app-arm64-v8a-release-unsigned.apk (≈14 MB, R8/s
     <li><strong>جولات تحسين الواجهة الخمس</strong>
         (<code>feat/ui-polish-round-1</code> … <code>round-5</code>) مدمجة في
         <code>main</code> بتاريخ 2026-12-25 وتبقى فروعها في التاريخ؛ ولقطة
-        <code>legacy</code> باقية قبل الجولات.</li>
+        <code>legacy</code> باقية قبل الجولات. جولة 2026-12-28 مدفوعة إلى
+        <code>main</code> بتاريخ 2026-12-28.</li>
     <li><strong>حالات المساهمات بحساب حقيقي:</strong> تصنيف الحالات وقواعد الغياب
         مغطاة باختبارات وحدة، لكن العرض في «مساهماتي» بحساب حقيقي مع إنترنت لم يُرَ
         بعد؛ يحتاج فحصاً من هاتف متصل.</li>

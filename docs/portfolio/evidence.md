@@ -7,6 +7,17 @@ Legend: ✅ verified · ⚠️ unverified · 🚧 internal goal
 
 ---
 
+## 2026-12-28 — polish round, borderless secondary actions, push to main
+
+- Commits on `main`: `31e5f0b` (location picker, map polish, docs), `42deb65` (About rows, interactive logo, optional map detail), `8b15f07` (About wording/team order, contributions collapse, governorate tint), `caf8993` (borderless secondary buttons and form fields). Pushed to `https://github.com/HeshamAbuShaban/Wisal` (`5ca4166..caf8993 main -> main`).
+- `./gradlew testDebugUnitTest assembleDebug --console=plain` from the repo root: BUILD SUCCESSFUL; 188 tests in 37 files, 0 failures (test XML count).
+- Emulator API 36, demo mode, light and dark: login/register fields are filled and borderless; map «الاتجاهات» secondary button has no outline; status sheet seat +/− buttons and note field have no outline; review suggestion chips keep a border only when selected; governorate tint and «المحافظات» chip work (tap selects/clears).
+- Not verified: physical phone `35d5637e` (not connected), TalkBack, live server flows.
+- Portfolio refreshed: `Wisal-Portfolio-DRAFT-2026-12-28.pdf` (27 pages, A4, TOC checked against rendered pages).
+- Signing key not created or used (Hisham's decision); release APKs remain unsigned.
+
+---
+
 ## 2026-12-15 — build, tests, backend
 
 ### Build + unit tests
