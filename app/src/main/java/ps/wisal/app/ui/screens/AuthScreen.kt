@@ -28,11 +28,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,6 +58,7 @@ import ps.wisal.app.ui.components.InfoBanner
 import ps.wisal.app.ui.components.PaperBackground
 import ps.wisal.app.ui.components.softCardBorder
 import ps.wisal.app.ui.components.softCardShadow
+import ps.wisal.app.ui.components.wisalFieldColors
 import ps.wisal.app.ui.theme.Spacing
 
 @Composable
@@ -267,7 +267,7 @@ private fun LoginCard(
                     }
                 }
             }
-            OutlinedTextField(
+            TextField(
                 value = identifier,
                 onValueChange = onIdentifierChange,
                 modifier = Modifier.fillMaxWidth(),
@@ -282,12 +282,9 @@ private fun LoginCard(
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                ),
+                colors = wisalFieldColors(),
             )
-            OutlinedTextField(
+            TextField(
                 value = password,
                 onValueChange = onPasswordChange,
                 modifier = Modifier.fillMaxWidth(),
@@ -315,10 +312,7 @@ private fun LoginCard(
                     PasswordVisualTransformation()
                 },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                ),
+                colors = wisalFieldColors(),
             )
 
             if (error != null) {
@@ -387,10 +381,7 @@ private fun RegisterCard(
     var showPassword by remember { mutableStateOf(false) }
     var localError by remember { mutableStateOf<String?>(null) }
 
-    val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = MaterialTheme.colorScheme.primary,
-        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-    )
+    val fieldColors = wisalFieldColors()
 
     fun clearErrors() {
         if (localError != null) localError = null
@@ -412,7 +403,7 @@ private fun RegisterCard(
                 text = "إنشاء حساب جديد",
                 style = MaterialTheme.typography.headlineSmall,
             )
-            OutlinedTextField(
+            TextField(
                 value = displayName,
                 onValueChange = {
                     displayName = it
@@ -432,7 +423,7 @@ private fun RegisterCard(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                 colors = fieldColors,
             )
-            OutlinedTextField(
+            TextField(
                 value = email,
                 onValueChange = {
                     email = it
@@ -452,7 +443,7 @@ private fun RegisterCard(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 colors = fieldColors,
             )
-            OutlinedTextField(
+            TextField(
                 value = phone,
                 onValueChange = {
                     phone = it
@@ -472,7 +463,7 @@ private fun RegisterCard(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                 colors = fieldColors,
             )
-            OutlinedTextField(
+            TextField(
                 value = password,
                 onValueChange = {
                     password = it
@@ -505,7 +496,7 @@ private fun RegisterCard(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 colors = fieldColors,
             )
-            OutlinedTextField(
+            TextField(
                 value = confirmPassword,
                 onValueChange = {
                     confirmPassword = it

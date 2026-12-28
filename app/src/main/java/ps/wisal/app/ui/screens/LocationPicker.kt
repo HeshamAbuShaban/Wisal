@@ -33,7 +33,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -93,6 +92,7 @@ import ps.wisal.app.core.util.AreaSuggestion
 import ps.wisal.app.core.util.GeoPoint
 import ps.wisal.app.core.util.LocationRules
 import ps.wisal.app.core.util.NearbyPlace
+import ps.wisal.app.ui.components.WisalSecondaryButton
 import ps.wisal.app.ui.components.softCardBorder
 import ps.wisal.app.ui.components.softCardShadow
 import ps.wisal.app.ui.map.WisalMapData
@@ -487,7 +487,7 @@ private fun PickerBottomCard(
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(
+                WisalSecondaryButton(
                     onClick = onLocate,
                     enabled = !locating,
                     modifier = Modifier
@@ -682,7 +682,7 @@ private fun LocationFallback(
             }
         }
         Spacer(Modifier.height(8.dp))
-        OutlinedButton(
+        WisalSecondaryButton(
             onClick = onUseAreaCenter,
             shape = RoundedCornerShape(16.dp),
         ) {

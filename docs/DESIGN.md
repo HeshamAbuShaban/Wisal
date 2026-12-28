@@ -284,3 +284,18 @@ Feedback: in real mode «مساهماتي» showed no moderation badges or color
 Tests: 172 tests in 34 files (new `ContributionStatusTest`, new mapper tests for review/status/place contributions).
 
 Verified: `./gradlew testDebugUnitTest assembleDebug` green; demo Profile shows the new status pills; Contribute: saved strip, inline errors, clear-draft dialog, restore banner after relaunch; Home panel viewed in dark on phone `35d5637e`. Real-mode contributions could not be loaded on the phone during this check (the phone had no working internet). Not verified: real contributions list with live account after the mapping change, TalkBack.
+
+
+## Polish pass — 2026-12-28 (6)
+
+Feedback after the test build: the map secondary button still showed an outline in both themes; the same was true for other quiet actions and for the auth fields.
+
+- **Secondary actions are filled, never outlined.** New `WisalSecondaryButton` in `Common.kt`: `surfaceContainerHigh` fill, `onSurface` content, no stroke in either theme (disabled: `surfaceContainer` with muted content). Used for the map «الاتجاهات» button, the location-picker actions and the seat +/− controls (local `SeatStepButton`, `surface` in light, `surfaceContainerHighest` in dark, no border). The map keeps one primary action («عرض التفاصيل») and one quiet action.
+- **Selection stays the only border on chips and tiles.** Review suggestion chips use `surfaceContainerHigh` with no stroke when unselected and `primaryContainer` with a 1 dp `primary` stroke when selected, like the status choice tiles.
+- **All fields are filled and borderless.** New shared `wisalFieldColors()`: `surfaceContainerHigh` fill, transparent indicators, primary cursor/label on focus. Login and register fields (`AuthScreen`), the status note, the report details and the review comment (`DetailScreen`) use it; the auth card keeps its icons, trailing «إظهار/إخفاء» actions and floating labels.
+- **About wording and team order:** the team row reads «محمد الأغا (الخادم)، سلوة الشريحي (الواجهة)، مرح شليل (التصميم)» and the footer reads «صُنع بعناية لغزة.».
+- **Profile «مساهماتي»:** newest 3 rows with «عرض الكل (N)» / «عرض أقل» (`ContributionPreview`).
+- **Map governorates (optional):** 5 Gaza governorates as OSM-simplified GeoJSON in `GazaRegions.kt`, subtle fill and outline, on by default, toggled by the «المحافظات» chip; tapping a governorate selects it and shows its name on the chip; turning the chip off clears the tint.
+
+Screenshots: `docs/screenshots/15-about.png`, `16-map-region.png`, refreshed `01-auth-demo.png`, `02-home.png`, `03-map.png`, `09-profile.png`.
+Verified: `./gradlew testDebugUnitTest assembleDebug` green (188 tests in 37 files); emulator API 36, demo mode, light and dark: map secondary button, status sheet seat +/− and note field, login fields borderless. Not verified on the physical phone (not connected).

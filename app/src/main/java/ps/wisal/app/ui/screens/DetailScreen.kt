@@ -1,6 +1,7 @@
 package ps.wisal.app.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -45,9 +46,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.TextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -98,6 +98,7 @@ import ps.wisal.app.ui.components.SkeletonCard
 import ps.wisal.app.ui.components.StatusPill
 import ps.wisal.app.ui.components.WisalCard
 import ps.wisal.app.ui.components.WisalDivider
+import ps.wisal.app.ui.components.wisalFieldColors
 import ps.wisal.app.ui.theme.Spacing
 import ps.wisal.app.ui.theme.StatusTone
 import ps.wisal.app.ui.theme.serviceStatusValueLabel
@@ -674,7 +675,7 @@ private fun ReportSheet(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            OutlinedTextField(
+            TextField(
                 value = details,
                 onValueChange = { details = it.take(300) },
                 modifier = Modifier.fillMaxWidth(),
@@ -690,6 +691,7 @@ private fun ReportSheet(
                 minLines = 2,
                 maxLines = 4,
                 shape = RoundedCornerShape(14.dp),
+                colors = wisalFieldColors(),
             )
             Button(
                 onClick = { onSubmit(details.takeIf { it.isNotBlank() }) },
@@ -1147,15 +1149,11 @@ private fun StatusSheet(
                             .padding(horizontal = 10.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        OutlinedButton(
-                            onClick = { seats = ((seats ?: 1) - 1).coerceAtLeast(0) },
+                        SeatStepButton(
+                            symbol = "−",
                             enabled = seats != null && seats!! > 0,
-                            modifier = Modifier.size(44.dp),
-                            shape = CircleShape,
-                            contentPadding = PaddingValues(0.dp),
-                        ) {
-                            Text("−", style = MaterialTheme.typography.titleLarge)
-                        }
+                            onClick = { seats = ((seats ?: 1) - 1).coerceAtLeast(0) },
+                        )
                         Column(
                             modifier = Modifier.weight(1f),
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -1179,15 +1177,11 @@ private fun StatusSheet(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        OutlinedButton(
-                            onClick = { seats = ((seats ?: 0) + 1).coerceAtMost(SEATS_MAX) },
+                        SeatStepButton(
+                            symbol = "+",
                             enabled = seats == null || seats!! < SEATS_MAX,
-                            modifier = Modifier.size(44.dp),
-                            shape = CircleShape,
-                            contentPadding = PaddingValues(0.dp),
-                        ) {
-                            Text("+", style = MaterialTheme.typography.titleLarge)
-                        }
+                            onClick = { seats = ((seats ?: 0) + 1).coerceAtMost(SEATS_MAX) },
+                        )
                     }
                 }
                 FlowRow(
@@ -1205,7 +1199,7 @@ private fun StatusSheet(
                 }
             }
 
-            OutlinedTextField(
+            TextField(
                 value = note,
                 onValueChange = { note = it.take(STATUS_NOTE_MAX_LENGTH) },
                 modifier = Modifier.fillMaxWidth(),
@@ -1221,6 +1215,7 @@ private fun StatusSheet(
                 minLines = 2,
                 maxLines = 4,
                 shape = RoundedCornerShape(14.dp),
+                colors = wisalFieldColors(),
             )
 
             Button(
@@ -1261,6 +1256,35 @@ private fun StatusSheet(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
             )
+        }
+    }
+}
+
+@Composable
+private fun SeatStepButton(
+    symbol: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.size(44.dp),
+        shape = CircleShape,
+        color = if (isSystemInDarkTheme()) {
+            MaterialTheme.colorScheme.surfaceContainerHighest
+        } else {
+            MaterialTheme.colorScheme.surface
+        },
+        contentColor = if (enabled) {
+            MaterialTheme.colorScheme.onSurface
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+        },
+        border = null,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(text = symbol, style = MaterialTheme.typography.titleLarge)
         }
     }
 }
@@ -1479,7 +1503,7 @@ private fun ReviewSheet(
                 }
             }
 
-            OutlinedTextField(
+            TextField(
                 value = comment,
                 onValueChange = { comment = it.take(REVIEW_COMMENT_MAX_LENGTH) },
                 modifier = Modifier.fillMaxWidth(),
@@ -1497,6 +1521,7 @@ private fun ReviewSheet(
                 minLines = 3,
                 maxLines = 5,
                 shape = RoundedCornerShape(14.dp),
+                colors = wisalFieldColors(),
             )
 
             FlowRow(
@@ -1513,16 +1538,13 @@ private fun ReviewSheet(
                         color = if (selected) {
                             MaterialTheme.colorScheme.primaryContainer
                         } else {
-                            MaterialTheme.colorScheme.surface
+                            MaterialTheme.colorScheme.surfaceContainerHigh
                         },
-                        border = BorderStroke(
-                            1.dp,
-                            if (selected) {
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
-                            } else {
-                                MaterialTheme.colorScheme.outlineVariant
-                            },
-                        ),
+                        border = if (selected) {
+                            BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
+                        } else {
+                            null
+                        },
                     ) {
                         Text(
                             text = suggestion,

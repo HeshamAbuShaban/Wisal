@@ -33,7 +33,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -87,6 +86,7 @@ import ps.wisal.app.ui.WisalUiState
 import ps.wisal.app.ui.components.CompactPlaceCard
 import ps.wisal.app.ui.components.InfoBanner
 import ps.wisal.app.ui.components.ScreenHeader
+import ps.wisal.app.ui.components.WisalSecondaryButton
 import ps.wisal.app.ui.components.softCardBorder
 import ps.wisal.app.ui.components.softCardShadow
 import ps.wisal.app.ui.map.GazaRegions
@@ -318,7 +318,7 @@ fun MapScreen(
                         ) {
                             Text("عرض التفاصيل")
                         }
-                        OutlinedButton(
+                        WisalSecondaryButton(
                             onClick = { openDirections(context, place) },
                             enabled = place.hasCoordinates,
                             modifier = Modifier

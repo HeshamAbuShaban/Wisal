@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — 2026-12-28 (UI consistency)
+
+- Secondary buttons are borderless in both themes; filled borderless fields in Auth and Detail sheets.
+
 ## Unreleased — 2026-12-28
 
 - **About:** the team members and Hisham's individual Android work now sit in two separate rows instead of one shared row.
@@ -8,6 +12,8 @@
 - **About wording and order:** team row now starts with Mohammed (backend), then Salwa (UI) and Marah (design); the footer reads «صُنع بعناية لغزة.».
 - **Profile «مساهماتي»:** shows the newest 3 contributions and adds «عرض الكل (N)» / «عرض أقل» so the profile does not grow without limit (`ContributionPreview` + tests).
 - **Optional governorate tint on the map:** the 5 Gaza governorates (OSM boundaries, simplified) get a subtle colour fill and outline, on by default and switchable from a «المحافظات» chip on the map; tapping a governorate highlights it and shows its name on the chip (`GazaRegions` + tests). Turning it off returns the plain map.
+- **Secondary buttons without outlines:** the secondary action is now a filled tonal button with no stroke in either theme (new `WisalSecondaryButton`): the map «الاتجاهات» button, the location-picker actions and the seat +/− controls. Review suggestion chips get a border only when selected; unselected chips use the tonal fill.
+- **Borderless filled fields everywhere:** login and register fields, the status note, the report details and the review comment switched from outlined fields to filled borderless fields (`wisalFieldColors()`), so no form field carries a line in light or dark.
 - **Tests:** 188 tests in 37 files (new `ContributionPreviewTest`, `GazaRegionsTest`).
 
 ## Unreleased — 2026-12-27
