@@ -8,6 +8,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,19 +36,28 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ps.wisal.app.core.model.PlaceCategory
 import ps.wisal.app.core.model.PlaceDraft
 import ps.wisal.app.core.model.Service
+import ps.wisal.app.core.util.GeoPoint
+import ps.wisal.app.core.util.LocationRules
+import ps.wisal.app.core.util.NearbyPlace
 import ps.wisal.app.ui.WisalUiState
 import ps.wisal.app.ui.components.AreaPicker
 import ps.wisal.app.ui.components.CategoryPicker
@@ -55,6 +66,8 @@ import ps.wisal.app.ui.components.InfoBanner
 import ps.wisal.app.ui.components.ScreenHeader
 import ps.wisal.app.ui.components.ServicePicker
 import ps.wisal.app.ui.components.WisalTextField
+import ps.wisal.app.ui.components.softCardBorder
+import ps.wisal.app.ui.components.softCardShadow
 import ps.wisal.app.ui.theme.Spacing
 
 private enum class DraftStatus { EMPTY, SAVED, OFFLINE }
@@ -76,6 +89,7 @@ fun ContributeScreen(
     )
     var submitAttempted by remember { mutableStateOf(false) }
     var showClearDialog by remember { mutableStateOf(false) }
+    var pickerOpen by rememberSaveable { mutableStateOf(false) }
     var restoreNotice by remember {
         mutableStateOf(
             state.placeDraft != null && (
@@ -87,10 +101,16 @@ fun ContributeScreen(
         )
     }
     val offline = state.offline
+    val hasLocation = draft.latitude != null && draft.longitude != null
+    val pickedPoint = if (hasLocation) GeoPoint(draft.latitude, draft.longitude) else null
+    val nearbyPlace = remember(pickedPoint, state.places) {
+        pickedPoint?.let { LocationRules.nearestPlace(it, state.places) }
+    }
     val hasDraft = draft.name.isNotBlank() ||
         !draft.landmark.isNullOrBlank() ||
         !draft.details.isNullOrBlank() ||
-        draft.services.enabled.isNotEmpty()
+        draft.services.enabled.isNotEmpty() ||
+        hasLocation
     val nameError = if (submitAttempted && draft.name.trim().length < 3) {
         "اكتب اسم المكان (3 أحرف على الأقل)."
     } else {
@@ -98,6 +118,11 @@ fun ContributeScreen(
     }
     val areaError = if (submitAttempted && draft.area.isBlank()) {
         "اختر المنطقة."
+    } else {
+        null
+    }
+    val locationError = if (submitAttempted && !hasLocation) {
+        "حدد الموقع الدقيق على الخريطة."
     } else {
         null
     }
@@ -168,7 +193,11 @@ fun ContributeScreen(
                 AreaPicker(
                     selected = draft.area,
                     areas = state.areas,
-                    onSelect = { onDraftChange(draft.copy(area = it)) },
+                    onSelect = { area ->
+                        if (area != draft.area) {
+                            onDraftChange(draft.copy(area = area, latitude = null, longitude = null))
+                        }
+                    },
                 )
                 if (areaError != null) {
                     Text(
@@ -178,6 +207,14 @@ fun ContributeScreen(
                     )
                 }
             }
+
+            LocationFieldCard(
+                point = pickedPoint,
+                areaName = draft.area,
+                nearby = nearbyPlace,
+                error = locationError,
+                onPick = { pickerOpen = true },
+            )
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
@@ -231,14 +268,6 @@ fun ContributeScreen(
                 )
             }
 
-            InfoBanner(
-                title = "الموقع على الخريطة",
-                message = "اختيار الموقع الدقيق غير متاح في هذه النسخة. سيُحدَّد الموقع من فريق الإدارة عند المراجعة.",
-                icon = Icons.Filled.Info,
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
             AnimatedVisibility(
                 visible = state.error != null,
                 enter = fadeIn(tween(180)) + expandVertically(tween(200)),
@@ -262,7 +291,7 @@ fun ContributeScreen(
             Button(
                 onClick = {
                     submitAttempted = true
-                    val valid = draft.name.trim().length >= 3 && draft.area.isNotBlank()
+                    val valid = draft.name.trim().length >= 3 && draft.area.isNotBlank() && hasLocation
                     if (valid) {
                         onSubmit(
                             PlaceDraft(
@@ -272,6 +301,8 @@ fun ContributeScreen(
                                 landmark = draft.landmark?.trim()?.takeIf { it.isNotBlank() },
                                 details = draft.details?.trim()?.takeIf { it.isNotBlank() },
                                 services = draft.services,
+                                latitude = draft.latitude,
+                                longitude = draft.longitude,
                             ),
                         )
                     }
@@ -307,6 +338,27 @@ fun ContributeScreen(
         }
     }
 
+    if (pickerOpen) {
+        val area = state.areas.firstOrNull { it.name == draft.area }
+        LocationPickerDialog(
+            initial = LocationRules.defaultPickerPoint(draft.latitude, draft.longitude, area),
+            areaName = draft.area,
+            areas = state.areas,
+            places = state.places,
+            onDismiss = { pickerOpen = false },
+            onConfirm = { point, areaName ->
+                onDraftChange(
+                    draft.copy(
+                        area = areaName.ifBlank { draft.area },
+                        latitude = point.latitude,
+                        longitude = point.longitude,
+                    ),
+                )
+                pickerOpen = false
+            },
+        )
+    }
+
     if (showClearDialog) {
         AlertDialog(
             onDismissRequest = { showClearDialog = false },
@@ -330,6 +382,145 @@ fun ContributeScreen(
                 }
             },
         )
+    }
+}
+
+@Composable
+private fun LocationFieldCard(
+    point: GeoPoint?,
+    areaName: String,
+    nearby: NearbyPlace?,
+    error: String?,
+    onPick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        onClick = onPick,
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = softCardShadow(),
+        border = softCardBorder(),
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(46.dp)
+                        .background(
+                            if (point != null) {
+                                MaterialTheme.colorScheme.primaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerHigh
+                            },
+                            RoundedCornerShape(15.dp),
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    LocationGlyph(
+                        pinColor = if (point != null) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        innerColor = if (point != null) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerHigh
+                        },
+                        modifier = Modifier.size(26.dp),
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = if (point != null) "الموقع الدقيق" else "الموقع الدقيق *",
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = if (error != null) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    if (point != null) {
+                        val label = buildString {
+                            if (areaName.isNotBlank()) {
+                                append(areaName)
+                                append(" · ")
+                            }
+                            append(LocationRules.formatCoordinates(point))
+                        }
+                        Text(
+                            text = "تم التحديد · $label",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else {
+                        Text(
+                            text = "افتح الخريطة وحرّك الدبوس على المكان بالضبط حتى يظهر للآخرين في مكانه الصحيح.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = if (point != null) "تعديل" else "تحديد",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            if (nearby != null) {
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Filled.Info,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier.size(15.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = "تنبيه: ${LocationRules.nearbyMessage(nearby)} — قد يكون المكان نفسه",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.secondary,
+                    )
+                }
+            }
+            if (error != null) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = error,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
+    }
+}
+
+/** A small hand-drawn pin: the same clay dot idea as the map pin. */
+@Composable
+private fun LocationGlyph(
+    pinColor: Color,
+    innerColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val cx = w / 2f
+        val radius = w * 0.27f
+        val cy = w * 0.36f
+        val tail = Path().apply {
+            moveTo(cx - radius * 0.66f, cy + radius * 0.66f)
+            lineTo(cx + radius * 0.66f, cy + radius * 0.66f)
+            lineTo(cx, w * 0.94f)
+            close()
+        }
+        drawPath(path = tail, color = pinColor)
+        drawCircle(color = pinColor, radius = radius, center = Offset(cx, cy))
+        drawCircle(color = innerColor, radius = radius * 0.44f, center = Offset(cx, cy))
     }
 }
 

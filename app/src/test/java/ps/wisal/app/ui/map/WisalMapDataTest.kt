@@ -79,6 +79,11 @@ class WisalMapDataTest {
     }
 
     @Test
+    fun `maplibre logo watermark is hidden in favour of the attribution chip`() {
+        assertEquals(false, WisalMapData.SHOW_MAPLIBRE_LOGO)
+    }
+
+    @Test
     fun `missing feature has no place id`() {
         assertNull(WisalMapData.placeIdFromFeature(null))
     }

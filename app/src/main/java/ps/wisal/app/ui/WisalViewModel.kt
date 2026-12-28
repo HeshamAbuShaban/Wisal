@@ -352,6 +352,12 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
                 error = null,
             )
         }
+        if (previous == Screen.Profile) {
+            loadContributions()
+            loadProfile()
+            loadFavorites()
+            loadPending()
+        }
     }
 
     fun toggleFavorite(placeId: String) {
@@ -423,6 +429,7 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
                     }
                     loadStatusHistory(placeId)
                     loadProfile()
+                    loadContributions()
                 }
                 .onFailure { error ->
                     if (expireIfNeeded(error)) return@onFailure
@@ -456,6 +463,7 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
                             }
                             loadStatusHistory(placeId)
                             loadProfile()
+                            loadContributions()
                         }
                         // The report is only stored locally: the place keeps
                         // its old status until the server accepts the report.
@@ -498,6 +506,7 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
                             }
                             loadReviews(placeId)
                             loadProfile()
+                            loadContributions()
                         }
                         // Stored locally only: the place rating and review list
                         // stay as they are until the server accepts the review.
@@ -537,6 +546,7 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
                         )
                     }
                     loadReviews(placeId)
+                    loadContributions()
                 }
                 .onFailure { error ->
                     if (expireIfNeeded(error)) return@onFailure
@@ -562,6 +572,8 @@ class WisalViewModel(application: Application) : AndroidViewModel(application) {
                         )
                     }
                     loadReviews(placeId)
+                    loadProfile()
+                    loadContributions()
                 }
                 .onFailure { error ->
                     if (expireIfNeeded(error)) return@onFailure

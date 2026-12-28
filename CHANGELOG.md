@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — 2026-12-27
+
+- **Location picker in «اقترح مكاناً»:** full-screen MapLibre picker with a fixed center pin, a 100 m duplicate-check ring, approved places as quiet dots, «موقعي الحالي» (location permission asked only on tap, platform `LocationManager`), and an offline fallback. Confirm is blocked outside Gaza and on a clear area mismatch with a one-tap area switch. The suggestion form now requires the picked point and forwards its coordinates to `POST places`.
+- **Soft map edge:** both the main map and the picker allow a 0.1° pan margin past Gaza, show a short hint, then ease back to the nearest inside point.
+- **Map details:** the MapLibre logo watermark is hidden (`WisalMapData.SHOW_MAPLIBRE_LOGO = false`) while the required OpenFreeMap/OSM attribution chip stays; map views now carry an Arabic TalkBack description; selected place survives configuration changes (`rememberSaveable`).
+- **Rules and tests:** `LocationRules` (bounds, clamp, distance in m/km, 100 m ring, nearby places, area suggestion) with `LocationRulesTest`; 184 tests in 35 files.
+- **CI:** workflow declares top-level `permissions: contents: read` (write only in the release job).
+
 ## Unreleased — 2026-12-25 (published to GitHub)
 
 - Public repo created: https://github.com/HeshamAbuShaban/Wisal (default branch `main`); pushed `main`, `legacy` and `feat/ui-polish-round-1` … `round-5`.

@@ -5,6 +5,7 @@ import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.Point
 import ps.wisal.app.core.model.Place
+import ps.wisal.app.core.util.LocationRules
 
 /**
  * Pure map data for the open-source MapLibre map: style URLs, layer ids and
@@ -21,6 +22,10 @@ object WisalMapData {
     const val ATTRIBUTION_TEXT =
         "\u2066OpenFreeMap © OpenMapTiles\u2069\n\u2066Data from OpenStreetMap\u2069"
 
+    // Hide MapLibre's logo watermark; our own chip shows the required
+    // OpenFreeMap/OpenStreetMap attribution.
+    const val SHOW_MAPLIBRE_LOGO = false
+
     const val SOURCE_ID = "wisal-places"
     const val LAYER_HALO = "wisal-places-halo"
     const val LAYER_BASE = "wisal-places-dots"
@@ -32,18 +37,18 @@ object WisalMapData {
     const val PROPERTY_TINT = "tint"
 
     // Initial camera framing the Gaza Strip (same rough bounds as the old schematic map).
-    const val GAZA_CENTER_LAT = 31.41
-    const val GAZA_CENTER_LON = 34.37
+    const val GAZA_CENTER_LAT = LocationRules.GAZA_CENTER_LAT
+    const val GAZA_CENTER_LON = LocationRules.GAZA_CENTER_LONG
     const val GAZA_ZOOM = 9.7
     const val MIN_ZOOM = 8.0
     const val MAX_ZOOM = 16.0
 
     // Camera target bounds: the Gaza Strip plus a small margin. Panning stays
     // on Gaza, which also keeps the ambient tile cache limited to this area.
-    const val GAZA_BOUNDS_NORTH = 31.63
-    const val GAZA_BOUNDS_EAST = 34.62
-    const val GAZA_BOUNDS_SOUTH = 31.18
-    const val GAZA_BOUNDS_WEST = 34.16
+    const val GAZA_BOUNDS_NORTH = LocationRules.GAZA_NORTH
+    const val GAZA_BOUNDS_EAST = LocationRules.GAZA_EAST
+    const val GAZA_BOUNDS_SOUTH = LocationRules.GAZA_SOUTH
+    const val GAZA_BOUNDS_WEST = LocationRules.GAZA_WEST
 
     fun styleUrl(dark: Boolean): String = if (dark) STYLE_DARK_URL else STYLE_LIGHT_URL
 

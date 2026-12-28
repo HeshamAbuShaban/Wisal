@@ -129,7 +129,7 @@ Shapes: 14–16 dp for fields and controls, 20–26 dp for cards, 26–28 dp for
 
 1. **Auth** — brand, three promises, demo entry card or login card; server health pill in real mode.
 2. **Home** — greeting, hero with live counts, search, quick filters, place list, contribute card, disclaimer.
-3. **Map** — open-source MapLibre vector map (OpenFreeMap/OSM, light/dark styles), category-tinted markers, selected halo, place-count chip, required attribution chip, selected place card with freshness caption; schematic fallback with error banner and retry when tiles cannot load.
+3. **Map** — open-source MapLibre vector map (OpenFreeMap/OSM, light/dark styles), category-tinted markers, selected halo, place-count chip, required attribution chip (MapLibre logo watermark hidden), selected place card with freshness caption; schematic fallback with error banner and retry when tiles cannot load.
 4. **Detail** — artwork, title/rating, live-status panel with freshness and confirmations, services, address, reviews, disclaimers.
 5. **Favorites** — saved places, empty state with explore action.
 6. **Profile** — compact header + refresh; identity card (avatar, name + demo badge, role, email, reputation); one four-column stats card; «بانتظار الإرسال» with offline banner and queued items when present; «مساهماتي» heading with a small «اقترح» button and a grouped contributions card (icon per kind, moderation status as dot + label); settings card (demo switch, «عن وِصال» row with chevron); quiet text logout.

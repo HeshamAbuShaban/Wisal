@@ -5,6 +5,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import ps.wisal.app.core.model.PlaceCategory
+import ps.wisal.app.core.model.PlaceDraft
 import ps.wisal.app.core.model.StatusValue
 import ps.wisal.app.core.network.dto.AddressDto
 import ps.wisal.app.core.network.dto.LiveStatusDto
@@ -16,6 +17,31 @@ import ps.wisal.app.core.network.dto.StatusReportDto
 import ps.wisal.app.core.network.dto.ServicesDto
 
 class MappersTest {
+    @Test
+    fun `suggest place request keeps the chosen coordinates`() {
+        val draft = PlaceDraft(
+            name = "مكتبة",
+            category = PlaceCategory.LIBRARY,
+            area = "الزيتون",
+            latitude = 31.5012,
+            longitude = 34.4567,
+        )
+        val request = draft.toRequest()
+        assertEquals(listOf(34.4567, 31.5012), request.location.coordinates)
+        assertEquals("الزيتون", request.address.area)
+    }
+
+    @Test
+    fun `suggest place request falls back to gaza centre without a point`() {
+        val draft = PlaceDraft(
+            name = "مكتبة",
+            category = PlaceCategory.LIBRARY,
+            area = "الرمال",
+        )
+        val request = draft.toRequest()
+        assertEquals(listOf(34.45, 31.50), request.location.coordinates)
+    }
+
     @Test
     fun `place mapper reads longitude then latitude`() {
         val place = PlaceDto(

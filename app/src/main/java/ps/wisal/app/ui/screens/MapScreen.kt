@@ -44,6 +44,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,6 +75,8 @@ import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.android.style.sources.GeoJsonSource
 import ps.wisal.app.core.model.Place
+import ps.wisal.app.core.util.GeoPoint
+import ps.wisal.app.core.util.LocationRules
 import ps.wisal.app.core.util.placesCountText
 import ps.wisal.app.core.util.relativeTimeAr
 import ps.wisal.app.ui.WisalUiState
@@ -93,7 +96,7 @@ private const val STYLE_LOAD_TIMEOUT_MS = 12_000L
 private const val MAP_AMBIENT_CACHE_BYTES = 16L * 1024 * 1024
 private val ambientCacheLimitApplied = AtomicBoolean(false)
 
-private fun applyAmbientCacheLimit(context: Context) {
+internal fun applyAmbientCacheLimit(context: Context) {
     if (!ambientCacheLimitApplied.compareAndSet(false, true)) return
     runCatching {
         OfflineManager.getInstance(context).setMaximumAmbientCacheSize(
@@ -113,7 +116,7 @@ fun MapScreen(
 ) {
     val context = LocalContext.current
     val places = state.places.filter { it.hasCoordinates }
-    var selectedId by remember { mutableStateOf<String?>(null) }
+    var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     var mapFailed by remember { mutableStateOf(false) }
     var retryToken by remember { mutableStateOf(0) }
 
@@ -295,7 +298,7 @@ private fun openDirections(context: Context, place: Place) {
 }
 
 @Composable
-private fun MapAttribution(modifier: Modifier = Modifier) {
+internal fun MapAttribution(modifier: Modifier = Modifier) {
     val uriHandler = LocalUriHandler.current
     Text(
         text = WisalMapData.ATTRIBUTION_TEXT,
@@ -341,6 +344,7 @@ private fun OpenSourceMap(
     var styleReady by remember { mutableStateOf(false) }
     var mapInstance by remember { mutableStateOf<MapLibreMap?>(null) }
     var styleInstance by remember { mutableStateOf<Style?>(null) }
+    var outsideTarget by remember { mutableStateOf<GeoPoint?>(null) }
 
     DisposableEffect(lifecycleOwner, mapView) {
         val observer = LifecycleEventObserver { _, event ->
@@ -386,6 +390,21 @@ private fun OpenSourceMap(
         }
     }
 
+    // When the camera settles outside Gaza (in the small allowed margin), tell
+    // the user and ease back to the nearest point inside the strip.
+    LaunchedEffect(outsideTarget) {
+        val point = outsideTarget ?: return@LaunchedEffect
+        delay(700)
+        val clamped = LocationRules.clampToGaza(point)
+        runCatching {
+            mapInstance?.animateCamera(
+                CameraUpdateFactory.newLatLng(LatLng(clamped.latitude, clamped.longitude)),
+                500,
+            )
+        }
+        outsideTarget = null
+    }
+
     LaunchedEffect(styleReady, places) {
         if (!styleReady) return@LaunchedEffect
         val style = styleInstance ?: return@LaunchedEffect
@@ -402,30 +421,39 @@ private fun OpenSourceMap(
     Box(modifier = modifier.fillMaxSize()) {
         AndroidView(
             factory = {
+                mapView.contentDescription =
+                    "خريطة أماكن وِصال في قطاع غزة. اسحب بإصبعين للتحريك، وقرّب بإصبعين للتكبير."
                 mapView.getMapAsync { map ->
                     if (destroyed.get()) return@getMapAsync
                     map.uiSettings.apply {
                         setCompassEnabled(false)
                         setRotateGesturesEnabled(false)
                         setTiltGesturesEnabled(false)
-                        // Our own chip shows the required OpenFreeMap/OSM attribution.
+                        // Our own chip shows the required OpenFreeMap/OSM attribution;
+                        // the MapLibre logo watermark stays hidden.
                         setAttributionEnabled(false)
-                        setLogoEnabled(true)
+                        setLogoEnabled(WisalMapData.SHOW_MAPLIBRE_LOGO)
                     }
                     map.setMinZoomPreference(WisalMapData.MIN_ZOOM)
                     map.setMaxZoomPreference(WisalMapData.MAX_ZOOM)
+                    val margin = LocationRules.PAN_MARGIN_DEGREES
                     map.setLatLngBoundsForCameraTarget(
                         LatLngBounds.from(
-                            WisalMapData.GAZA_BOUNDS_NORTH,
-                            WisalMapData.GAZA_BOUNDS_EAST,
-                            WisalMapData.GAZA_BOUNDS_SOUTH,
-                            WisalMapData.GAZA_BOUNDS_WEST,
+                            WisalMapData.GAZA_BOUNDS_NORTH + margin,
+                            WisalMapData.GAZA_BOUNDS_EAST + margin,
+                            WisalMapData.GAZA_BOUNDS_SOUTH - margin,
+                            WisalMapData.GAZA_BOUNDS_WEST - margin,
                         ),
                     )
                     map.cameraPosition = CameraPosition.Builder()
                         .target(LatLng(WisalMapData.GAZA_CENTER_LAT, WisalMapData.GAZA_CENTER_LON))
                         .zoom(WisalMapData.GAZA_ZOOM)
                         .build()
+                    map.addOnCameraIdleListener {
+                        val target = map.cameraPosition.target ?: return@addOnCameraIdleListener
+                        val point = GeoPoint(target.latitude, target.longitude)
+                        outsideTarget = if (LocationRules.isInsideGaza(point)) null else point
+                    }
                     map.addOnMapClickListener { latLng ->
                         val screenPoint = map.projection.toScreenLocation(latLng)
                         val feature = map.queryRenderedFeatures(
@@ -474,6 +502,27 @@ private fun OpenSourceMap(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+            }
+        }
+        AnimatedVisibility(
+            visible = outsideTarget != null,
+            enter = fadeIn(tween(150)),
+            exit = fadeOut(tween(150)),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(horizontal = 14.dp)
+                .padding(bottom = 66.dp),
+        ) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.primaryContainer,
+            ) {
+                Text(
+                    text = "نطاق الخريطة: قطاع غزة فقط — نعيد التمركز",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                )
             }
         }
     }
