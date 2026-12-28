@@ -117,6 +117,7 @@ fun MapScreen(
     val context = LocalContext.current
     val places = state.places.filter { it.hasCoordinates }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
+    var detailed by rememberSaveable { mutableStateOf(false) }
     var mapFailed by remember { mutableStateOf(false) }
     var retryToken by remember { mutableStateOf(0) }
 
@@ -157,6 +158,7 @@ fun MapScreen(
                         OpenSourceMap(
                             places = places,
                             selectedId = selectedId,
+                            detailed = detailed,
                             onSelect = { selectedId = it },
                             onLoadFailed = { mapFailed = true },
                         )
@@ -176,6 +178,29 @@ fun MapScreen(
                         .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f))
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                 )
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(14.dp)
+                        .clickable(role = Role.Button) { detailed = !detailed },
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (detailed) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)
+                    },
+                ) {
+                    Text(
+                        text = if (detailed) "خريطة مبسطة" else "تفاصيل الخريطة",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (detailed) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    )
+                }
                 MapAttribution(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
@@ -319,6 +344,7 @@ internal fun MapAttribution(modifier: Modifier = Modifier) {
 private fun OpenSourceMap(
     places: List<Place>,
     selectedId: String?,
+    detailed: Boolean,
     onSelect: (String) -> Unit,
     onLoadFailed: () -> Unit,
     modifier: Modifier = Modifier,
@@ -369,14 +395,14 @@ private fun OpenSourceMap(
         }
     }
 
-    LaunchedEffect(mapReady, darkTheme) {
+    LaunchedEffect(mapReady, darkTheme, detailed) {
         val map = mapInstance ?: return@LaunchedEffect
         if (destroyed.get()) return@LaunchedEffect
         val requestId = styleRequest.incrementAndGet()
         var loaded = false
         styleReady = false
         styleInstance = null
-        map.setStyle(Style.Builder().fromUri(WisalMapData.styleUrl(darkTheme))) { style ->
+        map.setStyle(Style.Builder().fromUri(WisalMapData.styleUrl(darkTheme, detailed))) { style ->
             if (destroyed.get() || styleRequest.get() != requestId) return@setStyle
             loaded = true
             installMapLayers(style, latestPlaces.value, latestSelected.value)

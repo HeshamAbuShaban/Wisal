@@ -17,6 +17,9 @@ import ps.wisal.app.core.util.LocationRules
 object WisalMapData {
     const val STYLE_LIGHT_URL = "https://tiles.openfreemap.org/styles/positron"
     const val STYLE_DARK_URL = "https://tiles.openfreemap.org/styles/dark"
+    // Optional richer base map (buildings, roads, key places). Not the default.
+    const val STYLE_DETAIL_LIGHT_URL = "https://tiles.openfreemap.org/styles/liberty"
+    const val STYLE_DETAIL_DARK_URL = "https://tiles.openfreemap.org/styles/dark"
     const val ATTRIBUTION_URL = "https://www.openstreetmap.org/copyright"
     // Required by OpenFreeMap/OpenMapTiles/OpenStreetMap; shown as two lines on the map.
     const val ATTRIBUTION_TEXT =
@@ -50,7 +53,12 @@ object WisalMapData {
     const val GAZA_BOUNDS_SOUTH = LocationRules.GAZA_SOUTH
     const val GAZA_BOUNDS_WEST = LocationRules.GAZA_WEST
 
-    fun styleUrl(dark: Boolean): String = if (dark) STYLE_DARK_URL else STYLE_LIGHT_URL
+    fun styleUrl(dark: Boolean, detailed: Boolean = false): String =
+        if (detailed) {
+            if (dark) STYLE_DETAIL_DARK_URL else STYLE_DETAIL_LIGHT_URL
+        } else {
+            if (dark) STYLE_DARK_URL else STYLE_LIGHT_URL
+        }
 
     fun tintHex(place: Place): String =
         String.format(Locale.US, "#%06X", place.category.tint and 0xFFFFFF)

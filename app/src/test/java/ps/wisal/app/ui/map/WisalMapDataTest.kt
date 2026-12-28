@@ -58,6 +58,10 @@ class WisalMapDataTest {
     fun `style switches with dark theme and uses keyless openfreemap`() {
         assertEquals(WisalMapData.STYLE_LIGHT_URL, WisalMapData.styleUrl(dark = false))
         assertEquals(WisalMapData.STYLE_DARK_URL, WisalMapData.styleUrl(dark = true))
+        assertEquals(WisalMapData.STYLE_DETAIL_LIGHT_URL, WisalMapData.styleUrl(dark = false, detailed = true))
+        assertEquals(WisalMapData.STYLE_DETAIL_DARK_URL, WisalMapData.styleUrl(dark = true, detailed = true))
+        assertTrue(WisalMapData.STYLE_DETAIL_LIGHT_URL.startsWith("https://tiles.openfreemap.org/"))
+        assertTrue(WisalMapData.STYLE_DETAIL_LIGHT_URL != WisalMapData.STYLE_LIGHT_URL)
         assertTrue(WisalMapData.STYLE_LIGHT_URL.startsWith("https://tiles.openfreemap.org/"))
         assertTrue(WisalMapData.STYLE_DARK_URL.startsWith("https://tiles.openfreemap.org/"))
         assertTrue(WisalMapData.ATTRIBUTION_TEXT.contains("OpenStreetMap"))

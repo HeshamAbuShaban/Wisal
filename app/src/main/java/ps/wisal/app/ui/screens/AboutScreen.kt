@@ -140,8 +140,14 @@ fun AboutScreen(onBack: () -> Unit) {
                     WisalDivider()
                     InfoRow(
                         icon = Icons.Filled.Person,
-                        title = "الفريق",
-                        subtitle = "سلوة الشريحي (الواجهة)، مرح شليل (التصميم)، محمد الأغا (الخادم)، هشام (تطبيق أندرويد).",
+                        title = "فريق منصة وِصال",
+                        subtitle = "سلوة الشريحي (الواجهة)، مرح شليل (التصميم)، محمد الأغا (الخادم).",
+                    )
+                    WisalDivider()
+                    InfoRow(
+                        icon = Icons.Filled.Person,
+                        title = "تطبيق أندرويد",
+                        subtitle = "هشام أبو شعبان — عمل فردي ضمن التدريب الميداني، مكمّل لمنصة الفريق.",
                     )
                 }
             }

@@ -1,5 +1,8 @@
 package ps.wisal.app.ui.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -40,6 +43,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,12 +62,16 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 import ps.wisal.app.R
 import ps.wisal.app.core.model.Service
 import ps.wisal.app.core.model.StatusValue
@@ -117,22 +129,45 @@ fun WisalLogo(
     tint: Color = MaterialTheme.colorScheme.primary,
 ) {
     val dotColor = MaterialTheme.colorScheme.secondary
-    Canvas(modifier = Modifier.size(logoSize)) {
+    // Hidden touch: the open ring and the dot are the idea of Wisal (a place
+    // and the people reaching it). A tap closes the ring around the dot, then
+    // a second tap opens it again.
+    var joined by remember { mutableStateOf(false) }
+    val progress = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    Canvas(
+        modifier = Modifier
+            .size(logoSize)
+            .clip(CircleShape)
+            .clickable(role = Role.Button) {
+                joined = !joined
+                scope.launch {
+                    progress.animateTo(
+                        targetValue = if (joined) 1f else 0f,
+                        animationSpec = tween(durationMillis = 650, easing = FastOutSlowInEasing),
+                    )
+                }
+            }
+            .semantics { contentDescription = "شعار وِصال — اضغط لرؤية الوصلة" },
+    ) {
         val canvas = size
+        val p = progress.value
         val stroke = canvas.minDimension * 0.11f
         drawArc(
             color = tint,
             startAngle = 35f,
-            sweepAngle = 285f,
+            sweepAngle = 285f + 75f * p,
             useCenter = false,
             topLeft = Offset(stroke / 2f, stroke / 2f),
             size = Size(canvas.width - stroke, canvas.height - stroke),
             style = Stroke(width = stroke, cap = StrokeCap.Round),
         )
+        val dotX = canvas.width * (0.72f + (0.5f - 0.72f) * p)
+        val dotY = canvas.height * (0.72f + (0.5f - 0.72f) * p)
         drawCircle(
             color = dotColor,
-            radius = canvas.minDimension * 0.095f,
-            center = Offset(canvas.width * 0.72f, canvas.height * 0.72f),
+            radius = canvas.minDimension * (0.095f + 0.035f * p),
+            center = Offset(dotX, dotY),
         )
     }
 }

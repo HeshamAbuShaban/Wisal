@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — 2026-12-28
+
+- **About:** the team members and Hisham's individual Android work now sit in two separate rows instead of one shared row.
+- **Interactive logo:** tap the Wisal logo anywhere (home, login, splash, about) to close the open ring around the dot; tap again to open it.
+- **Optional map detail:** a small «تفاصيل الخريطة» chip on the map switches the base map to OpenFreeMap `liberty` (more roads, buildings and place labels). The minimal map stays the default, and the choice is remembered while the screen is open.
+- **Tests:** 184 tests in 35 files (existing map style test extended).
+
 ## Unreleased — 2026-12-27
 
 - **Location picker in «اقترح مكاناً»:** full-screen MapLibre picker with a fixed center pin, a 100 m duplicate-check ring, approved places as quiet dots, «موقعي الحالي» (location permission asked only on tap, platform `LocationManager`), and an offline fallback. Confirm is blocked outside Gaza and on a clear area mismatch with a one-tap area switch. The suggestion form now requires the picked point and forwards its coordinates to `POST places`.
