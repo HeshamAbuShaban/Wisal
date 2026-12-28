@@ -3,6 +3,7 @@
 ## Unreleased — 2026-12-28 (UI consistency)
 
 - Secondary buttons are borderless in both themes; filled borderless fields in Auth and Detail sheets.
+- Map: the «تفاصيل الخريطة» chip is hidden in dark theme, because OpenFreeMap has no detailed dark style and the chip changed nothing there; the «المحافظات» chip moves up to fill its place.
 
 ## Unreleased — 2026-12-28
 

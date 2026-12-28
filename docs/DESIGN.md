@@ -299,3 +299,4 @@ Feedback after the test build: the map secondary button still showed an outline 
 
 Screenshots: `docs/screenshots/15-about.png`, `16-map-region.png`, refreshed `01-auth-demo.png`, `02-home.png`, `03-map.png`, `09-profile.png`.
 Verified: `./gradlew testDebugUnitTest assembleDebug` green (188 tests in 37 files); emulator API 36, demo mode, light and dark: map secondary button, status sheet seat +/− and note field, login fields borderless. Not verified on the physical phone (not connected).
+- **Map detail chip in dark:** OpenFreeMap has no detailed dark style (`STYLE_DETAIL_DARK_URL == STYLE_DARK_URL`), so the «تفاصيل الخريطة» chip did nothing in dark. It is now hidden in dark theme, and the «المحافظات» chip moves to the top-end corner in its place. Light theme keeps the chip.

@@ -120,6 +120,7 @@ fun MapScreen(
     onOpenPlace: (String) -> Unit,
 ) {
     val context = LocalContext.current
+    val darkTheme = isSystemInDarkTheme()
     val places = state.places.filter { it.hasCoordinates }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     var detailed by rememberSaveable { mutableStateOf(false) }
@@ -193,33 +194,37 @@ fun MapScreen(
                         .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f))
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                 )
-                Surface(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(14.dp)
-                        .clickable(role = Role.Button) { detailed = !detailed },
-                    shape = RoundedCornerShape(10.dp),
-                    color = if (detailed) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)
-                    },
-                ) {
-                    Text(
-                        text = if (detailed) "خريطة مبسطة" else "تفاصيل الخريطة",
-                        style = MaterialTheme.typography.labelSmall,
+                // OpenFreeMap has no detailed dark style; hide the toggle in dark
+                // instead of showing a chip that changes nothing.
+                if (!darkTheme) {
+                    Surface(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(14.dp)
+                            .clickable(role = Role.Button) { detailed = !detailed },
+                        shape = RoundedCornerShape(10.dp),
                         color = if (detailed) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
+                            MaterialTheme.colorScheme.primaryContainer
                         } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
+                            MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)
                         },
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    )
+                    ) {
+                        Text(
+                            text = if (detailed) "خريطة مبسطة" else "تفاصيل الخريطة",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (detailed) {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        )
+                    }
                 }
                 Surface(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(top = 46.dp, end = 14.dp)
+                        .padding(top = if (darkTheme) 14.dp else 46.dp, end = 14.dp)
                         .clickable(role = Role.Button) { regionsVisible = !regionsVisible },
                     shape = RoundedCornerShape(10.dp),
                     color = if (regionsVisible) {

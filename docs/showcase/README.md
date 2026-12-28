@@ -63,3 +63,12 @@ The first three files are dark; the rest name their theme.
 - `04-contribute-draft-restored.png` — «تم استرجاع المسودة» banner after reopening the screen.
 - `05-contribute-clear-dialog.png` — confirmation dialog before wiping the draft.
 - `06-home-panel-dark-phone.png` — phone dark Home with the two-step teal panel and the faint arc watermark.
+
+## round-6 — borderless secondary actions and fields (2026-12-28)
+
+Current-state captures on emulator API 36, demo mode, after the fix:
+
+- `01-login-dark.png`, `02-login-light.png` — login fields are filled and borderless in both themes.
+- `03-map-secondary-light.png` — map selected card: primary «عرض التفاصيل» and borderless tonal «الاتجاهات».
+- `04-map-dark.png` — dark map: no «تفاصيل الخريطة» chip (no detailed dark style), «المحافظات» at the top-end corner, governorate tints on.
+- `05-status-sheet-light.png` — borderless seat +/− controls and note field; status tiles keep a border only when selected.
