@@ -5,7 +5,10 @@
 - **About:** the team members and Hisham's individual Android work now sit in two separate rows instead of one shared row.
 - **Interactive logo:** tap the Wisal logo anywhere (home, login, splash, about) to close the open ring around the dot; tap again to open it.
 - **Optional map detail:** a small «تفاصيل الخريطة» chip on the map switches the base map to OpenFreeMap `liberty` (more roads, buildings and place labels). The minimal map stays the default, and the choice is remembered while the screen is open.
-- **Tests:** 184 tests in 35 files (existing map style test extended).
+- **About wording and order:** team row now starts with Mohammed (backend), then Salwa (UI) and Marah (design); the footer reads «صُنع بعناية لغزة.».
+- **Profile «مساهماتي»:** shows the newest 3 contributions and adds «عرض الكل (N)» / «عرض أقل» so the profile does not grow without limit (`ContributionPreview` + tests).
+- **Optional governorate tint on the map:** the 5 Gaza governorates (OSM boundaries, simplified) get a subtle colour fill and outline, on by default and switchable from a «المحافظات» chip on the map; tapping a governorate highlights it and shows its name on the chip (`GazaRegions` + tests). Turning it off returns the plain map.
+- **Tests:** 188 tests in 37 files (new `ContributionPreviewTest`, `GazaRegionsTest`).
 
 ## Unreleased — 2026-12-27
 

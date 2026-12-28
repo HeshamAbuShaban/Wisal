@@ -141,7 +141,7 @@ fun AboutScreen(onBack: () -> Unit) {
                     InfoRow(
                         icon = Icons.Filled.Person,
                         title = "فريق منصة وِصال",
-                        subtitle = "سلوة الشريحي (الواجهة)، مرح شليل (التصميم)، محمد الأغا (الخادم).",
+                        subtitle = "محمد الأغا (الخادم)، سلوة الشريحي (الواجهة)، مرح شليل (التصميم).",
                     )
                     WisalDivider()
                     InfoRow(
@@ -218,7 +218,7 @@ fun AboutScreen(onBack: () -> Unit) {
             }
 
             Text(
-                text = "صُنع بعناية في غزة.",
+                text = "صُنع بعناية لغزة.",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,

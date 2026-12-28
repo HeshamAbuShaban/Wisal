@@ -72,8 +72,12 @@ import org.maplibre.android.maps.Style
 import org.maplibre.android.offline.OfflineManager
 import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.CircleLayer
+import org.maplibre.android.style.layers.FillLayer
+import org.maplibre.android.style.layers.LineLayer
+import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.android.style.sources.GeoJsonSource
+import org.maplibre.geojson.FeatureCollection
 import ps.wisal.app.core.model.Place
 import ps.wisal.app.core.util.GeoPoint
 import ps.wisal.app.core.util.LocationRules
@@ -85,6 +89,7 @@ import ps.wisal.app.ui.components.InfoBanner
 import ps.wisal.app.ui.components.ScreenHeader
 import ps.wisal.app.ui.components.softCardBorder
 import ps.wisal.app.ui.components.softCardShadow
+import ps.wisal.app.ui.map.GazaRegions
 import ps.wisal.app.ui.map.WisalMapData
 import ps.wisal.app.ui.theme.Spacing
 
@@ -118,8 +123,15 @@ fun MapScreen(
     val places = state.places.filter { it.hasCoordinates }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     var detailed by rememberSaveable { mutableStateOf(false) }
+    var regionsVisible by rememberSaveable { mutableStateOf(true) }
+    var selectedRegionId by rememberSaveable { mutableStateOf<String?>(null) }
     var mapFailed by remember { mutableStateOf(false) }
     var retryToken by remember { mutableStateOf(0) }
+    val selectedRegion = GazaRegions.region(selectedRegionId)
+
+    LaunchedEffect(regionsVisible) {
+        if (!regionsVisible) selectedRegionId = null
+    }
 
     LaunchedEffect(places) {
         if (selectedId != null && places.none { it.id == selectedId }) {
@@ -159,7 +171,10 @@ fun MapScreen(
                             places = places,
                             selectedId = selectedId,
                             detailed = detailed,
+                            regionsVisible = regionsVisible,
+                            selectedRegionId = selectedRegionId,
                             onSelect = { selectedId = it },
+                            onRegionSelected = { selectedRegionId = it },
                             onLoadFailed = { mapFailed = true },
                         )
                     }
@@ -194,6 +209,33 @@ fun MapScreen(
                         text = if (detailed) "خريطة مبسطة" else "تفاصيل الخريطة",
                         style = MaterialTheme.typography.labelSmall,
                         color = if (detailed) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    )
+                }
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 46.dp, end = 14.dp)
+                        .clickable(role = Role.Button) { regionsVisible = !regionsVisible },
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (regionsVisible) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)
+                    },
+                ) {
+                    Text(
+                        text = if (regionsVisible && selectedRegion != null) {
+                            "محافظة ${selectedRegion.name}"
+                        } else {
+                            "المحافظات"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (regionsVisible) {
                             MaterialTheme.colorScheme.onPrimaryContainer
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
@@ -345,7 +387,10 @@ private fun OpenSourceMap(
     places: List<Place>,
     selectedId: String?,
     detailed: Boolean,
+    regionsVisible: Boolean,
+    selectedRegionId: String?,
     onSelect: (String) -> Unit,
+    onRegionSelected: (String?) -> Unit,
     onLoadFailed: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -357,6 +402,9 @@ private fun OpenSourceMap(
     val latestSelected = rememberUpdatedState(selectedId)
     val latestOnSelect = rememberUpdatedState(onSelect)
     val latestOnLoadFailed = rememberUpdatedState(onLoadFailed)
+    val latestRegionsVisible = rememberUpdatedState(regionsVisible)
+    val latestSelectedRegion = rememberUpdatedState(selectedRegionId)
+    val latestOnRegionSelected = rememberUpdatedState(onRegionSelected)
 
     val mapView = remember {
         MapLibre.getInstance(context.applicationContext)
@@ -405,7 +453,14 @@ private fun OpenSourceMap(
         map.setStyle(Style.Builder().fromUri(WisalMapData.styleUrl(darkTheme, detailed))) { style ->
             if (destroyed.get() || styleRequest.get() != requestId) return@setStyle
             loaded = true
-            installMapLayers(style, latestPlaces.value, latestSelected.value)
+            installMapLayers(
+                style = style,
+                places = latestPlaces.value,
+                selectedId = latestSelected.value,
+                regionsVisible = latestRegionsVisible.value,
+                selectedRegionId = latestSelectedRegion.value,
+                dark = darkTheme,
+            )
             styleInstance = style
             styleReady = true
         }
@@ -442,6 +497,18 @@ private fun OpenSourceMap(
         if (!styleReady) return@LaunchedEffect
         val style = styleInstance ?: return@LaunchedEffect
         applyMapSelection(style, selectedId)
+    }
+
+    LaunchedEffect(styleReady, regionsVisible, selectedRegionId) {
+        if (!styleReady) return@LaunchedEffect
+        val style = styleInstance ?: return@LaunchedEffect
+        val visibility = if (regionsVisible) Property.VISIBLE else Property.NONE
+        style.getLayer(GazaRegions.LAYER_FILL)?.setProperties(PropertyFactory.visibility(visibility))
+        style.getLayer(GazaRegions.LAYER_LINE)?.setProperties(PropertyFactory.visibility(visibility))
+        style.getLayerAs<FillLayer>(GazaRegions.LAYER_SELECTED)?.apply {
+            setProperties(PropertyFactory.visibility(visibility))
+            setFilter(regionFilter(regionsVisible, selectedRegionId))
+        }
     }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -489,6 +556,19 @@ private fun OpenSourceMap(
                         ).firstOrNull { WisalMapData.placeIdFromFeature(it) != null }
                         val placeId = WisalMapData.placeIdFromFeature(feature)
                         if (placeId == null) {
+                            if (latestRegionsVisible.value) {
+                                val regionId = map
+                                    .queryRenderedFeatures(screenPoint, GazaRegions.LAYER_FILL)
+                                    .firstOrNull()
+                                    ?.getStringProperty(GazaRegions.PROPERTY_ID)
+                                if (regionId != null) {
+                                    latestOnRegionSelected.value(
+                                        if (latestSelectedRegion.value == regionId) null else regionId,
+                                    )
+                                    return@addOnMapClickListener true
+                                }
+                            }
+                            latestOnRegionSelected.value(null)
                             false
                         } else {
                             latestPlaces.value.firstOrNull { it.id == placeId }?.let { place ->
@@ -554,7 +634,56 @@ private fun OpenSourceMap(
     }
 }
 
-private fun installMapLayers(style: Style, places: List<Place>, selectedId: String?) {
+private fun regionFilter(regionsVisible: Boolean, selectedRegionId: String?): Expression =
+    if (regionsVisible && selectedRegionId != null) {
+        Expression.eq(Expression.get(GazaRegions.PROPERTY_ID), selectedRegionId)
+    } else {
+        Expression.eq(Expression.get(GazaRegions.PROPERTY_ID), "")
+    }
+
+private fun installRegionLayers(
+    style: Style,
+    regionsVisible: Boolean,
+    selectedRegionId: String?,
+    dark: Boolean,
+) {
+    val regions = runCatching { FeatureCollection.fromJson(GazaRegions.geojson) }.getOrNull() ?: return
+    style.addSource(GeoJsonSource(GazaRegions.SOURCE_ID, regions))
+    val fill = Expression.get(GazaRegions.PROPERTY_FILL)
+    val visibility = if (regionsVisible) Property.VISIBLE else Property.NONE
+
+    val fillLayer = FillLayer(GazaRegions.LAYER_FILL, GazaRegions.SOURCE_ID).withProperties(
+        PropertyFactory.fillColor(fill),
+        PropertyFactory.fillOpacity(if (dark) 0.20f else 0.12f),
+        PropertyFactory.fillOutlineColor(fill),
+        PropertyFactory.visibility(visibility),
+    )
+    val lineLayer = LineLayer(GazaRegions.LAYER_LINE, GazaRegions.SOURCE_ID).withProperties(
+        PropertyFactory.lineColor(fill),
+        PropertyFactory.lineOpacity(if (dark) 0.55f else 0.42f),
+        PropertyFactory.lineWidth(1.2f),
+        PropertyFactory.visibility(visibility),
+    )
+    val selectedLayer = FillLayer(GazaRegions.LAYER_SELECTED, GazaRegions.SOURCE_ID).withProperties(
+        PropertyFactory.fillColor(fill),
+        PropertyFactory.fillOpacity(if (dark) 0.42f else 0.30f),
+        PropertyFactory.visibility(visibility),
+    ).withFilter(regionFilter(regionsVisible, selectedRegionId))
+
+    style.addLayer(fillLayer)
+    style.addLayer(lineLayer)
+    style.addLayer(selectedLayer)
+}
+
+private fun installMapLayers(
+    style: Style,
+    places: List<Place>,
+    selectedId: String?,
+    regionsVisible: Boolean,
+    selectedRegionId: String?,
+    dark: Boolean,
+) {
+    installRegionLayers(style, regionsVisible, selectedRegionId, dark)
     style.addSource(GeoJsonSource(WisalMapData.SOURCE_ID, WisalMapData.featureCollection(places)))
 
     val noSelection = Expression.eq(Expression.get(WisalMapData.PROPERTY_ID), "")

@@ -40,6 +40,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,6 +60,7 @@ import ps.wisal.app.core.model.contributionStatusOf
 import ps.wisal.app.core.model.PendingQueueItem
 import ps.wisal.app.core.model.User
 import ps.wisal.app.core.model.UserStats
+import ps.wisal.app.core.util.ContributionPreview
 import ps.wisal.app.core.util.formatDateAr
 import ps.wisal.app.ui.PendingQueueNotice
 import ps.wisal.app.ui.WisalUiState
@@ -80,6 +85,8 @@ fun ProfileScreen(
 ) {
     val user = state.session ?: return
     val horizontal = Modifier.padding(horizontal = Spacing.screenHorizontal)
+    var contributionsExpanded by rememberSaveable { mutableStateOf(false) }
+    val visibleContributions = ContributionPreview.visible(state.contributions, contributionsExpanded)
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -192,10 +199,26 @@ fun ProfileScreen(
                 }
             } else {
                 WisalCard(modifier = horizontal) {
-                    state.contributions.forEachIndexed { index, contribution ->
+                    visibleContributions.forEachIndexed { index, contribution ->
                         ContributionRow(contribution = contribution)
-                        if (index < state.contributions.lastIndex) {
+                        if (index < visibleContributions.lastIndex) {
                             WisalDivider(Modifier.padding(horizontal = 16.dp))
+                        }
+                    }
+                    if (ContributionPreview.canExpand(state.contributions)) {
+                        WisalDivider(Modifier.padding(horizontal = 16.dp))
+                        TextButton(
+                            onClick = { contributionsExpanded = !contributionsExpanded },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                text = if (contributionsExpanded) {
+                                    "عرض أقل"
+                                } else {
+                                    "عرض الكل (${state.contributions.size})"
+                                },
+                                style = MaterialTheme.typography.labelMedium,
+                            )
                         }
                     }
                 }
