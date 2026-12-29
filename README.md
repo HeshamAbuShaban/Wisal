@@ -2,9 +2,9 @@
 
 The Android client for **Wisal**, a community platform for finding workspaces, internet, electricity and charging points in Gaza. This repository is Hisham's mobile track inside the Wisal team project and his field-training artifact. It is **not** a replacement for the Wisal web app or the admin dashboard.
 
-> **Status:** version 1.0.0, field-training build. The app opens on the real login by default (and keeps a local **demo mode** as an offline fallback), and the real backend (`https://wisal.midad.xyz/api/v1/`, `database: connected` on 2026-12-22) is wired and verified end-to-end on an emulator (2026-12-21/22): login/logout, registration, places, detail, favorites, status report, confirm, review add/edit/delete, status history, place report, contributions, suggest place and the offline status and review queues. New on 2026-12-23: place suggestions and place reports also queue offline, the suggestion form keeps a device draft, and «حسابي» shows everything waiting to be sent.
+> **Status:** version 1.0.0, field-training build (latest change 2026-12-29). The app opens on the real login by default and keeps a local **demo mode** as an offline fallback. The real backend (`https://wisal.midad.xyz/api/v1/`) is wired and verified on an emulator (2026-12-21/22): login/logout, registration, places, detail, favorites, status report, confirm, review add/edit/delete, status history, place report, contributions, suggest place, and the four offline queues (status, review, suggestion, report) with per-account drafts. In the 2026-12-28/29 pass: «عن وِصال» copy, collapsible «مساهماتي», optional governorate tint on the map, borderless secondary buttons and fields in both themes, and the map detail chip hidden in dark theme where it had no effect. The latest debug APK was installed and opened on a physical Android 13 phone on 2026-12-29. The companion moderation app lives in https://github.com/HeshamAbuShaban/WisalAdmin.
 >
-> Verification: `./gradlew testDebugUnitTest` = 184 tests / 0 failures in 35 files; `./gradlew connectedDebugAndroidTest` = 5/5 on emulator API 36 (2026-12-22); `assembleDebug` and `assembleRelease` (R8, unsigned, per-ABI APKs) succeed. Session tokens are encrypted with Android Keystore (AES-256-GCM). See `CHANGELOG.md` and `START_HERE.md`.
+> Verification: `./gradlew testDebugUnitTest` = 188 tests / 0 failures in 37 files (2026-12-28); `./gradlew connectedDebugAndroidTest` = 5/5 on emulator API 36 (2026-12-22); `assembleDebug` and `assembleRelease` (R8, unsigned, per-ABI APKs) succeed. Session tokens are encrypted with Android Keystore (AES-256-GCM). See `CHANGELOG.md`, `START_HERE.md`, `docs/DESIGN.md` and `docs/portfolio/evidence.md`.
 >
 > **Scope:** the admin/moderation dashboard stays on the web (Mohammed's area). This Android app is a community client only and has no admin screens by design.
 
@@ -68,7 +68,43 @@ Do not commit test accounts, tokens or `local.properties`.
 | Open-source map (MapLibre + OpenFreeMap) | yes; schematic fallback offline | works with returned coordinates |
 | RTL + dark theme (WCAG AA contrast test) | yes | yes |
 
-Known gaps: near-me sort (the location permission is used only inside the place-location picker), push/nearby alerts, image/avatar upload, profile editing, admin/moderation screens (deliberately left to the web dashboard), a full TalkBack spoken walkthrough by ear on a physical phone (audit on emulator API 36 done 2026-12-24; the two label fixes are in round 2), pagination `nextCursor` inside the app (only 7 live places; checked via API with `limit=2`), release APK signing (config ready, needs Hisham's keystore), a manual «discard queued item» action. Room cache (v6, demo and real rows in separate scopes, reviews and four offline queues), session-expiry handling, encrypted session, per-account drafts, pagination and pull-to-refresh are implemented. The design direction in `docs/DESIGN.md` is applied and the screenshots are refreshed (14 in `docs/screenshots/`). UI polish rounds 1–5 are merged into `main`, with before/after images in `docs/showcase/round-1/` … `round-5/`. The repo is public at https://github.com/HeshamAbuShaban/Wisal (default branch `main`, GitHub Actions green on 2026-12-25), and release `v1.0.0` carries 4 debug APKs and `SHA256SUMS.txt`: https://github.com/HeshamAbuShaban/Wisal/releases/tag/v1.0.0. See `docs/ROADMAP.md`.
+Known gaps: near-me sort (the location permission is used only inside the place-location picker), push/nearby alerts, image/avatar upload, profile editing, admin/moderation screens (deliberately left to the web dashboard), a full TalkBack spoken walkthrough by ear on a physical phone (audit on emulator API 36 done 2026-12-24; the two label fixes are in round 2), pagination `nextCursor` inside the app (only 7 live places; checked via API with `limit=2`), release APK signing (config ready, needs Hisham's keystore), a manual «discard queued item» action. Room cache (v6, demo and real rows in separate scopes, reviews and four offline queues), session-expiry handling, encrypted session, per-account drafts, pagination and pull-to-refresh are implemented. The design direction in `docs/DESIGN.md` is applied and the curated gallery `docs/screenshots/` is numbered 01–16 (see **Screenshots** below). UI polish rounds 1–6 are merged into `main`, with before/after images in `docs/showcase/round-1/` … `round-6/`. The repo is public at https://github.com/HeshamAbuShaban/Wisal (default branch `main`, GitHub Actions green on 2026-12-28/29), and release `v1.0.0` carries 4 debug APKs and `SHA256SUMS.txt`: https://github.com/HeshamAbuShaban/Wisal/releases/tag/v1.0.0. See `docs/ROADMAP.md`.
+
+## Screenshots
+
+Curated captures live in `docs/screenshots/` and are numbered in reading order.
+Latest refresh: 2026-12-28 (emulator API 36, demo and real modes, light and dark).
+The before/after history of each UI round is in `docs/showcase/` (round links below).
+
+| # | File | Screen |
+|---|---|---|
+| 01 | [`01-auth-demo.png`](docs/screenshots/01-auth-demo.png) | Login and demo entry |
+| 02 | [`02-home.png`](docs/screenshots/02-home.png) | Home: places, freshness and filters |
+| 03 | [`03-map.png`](docs/screenshots/03-map.png) | Map: places, selection card and attribution |
+| 04 | [`04-detail.png`](docs/screenshots/04-detail.png) | Place details, services and reviews |
+| 05 | [`05-status-sheet.png`](docs/screenshots/05-status-sheet.png) | Status update sheet (borderless seat controls and note field) |
+| 06 | [`06-review.png`](docs/screenshots/06-review.png) | Review form (sub-scores) |
+| 07 | [`07-favorites.png`](docs/screenshots/07-favorites.png) | Favorites |
+| 08 | [`08-contribute.png`](docs/screenshots/08-contribute.png) | Suggest a place (validated form) |
+| 09 | [`09-profile.png`](docs/screenshots/09-profile.png) | Profile: stats, contributions and settings |
+| 10 | [`10-filters.png`](docs/screenshots/10-filters.png) | Filters sheet |
+| 11 | [`11-dark-home.png`](docs/screenshots/11-dark-home.png) | Dark theme — Home |
+| 12 | [`12-real-login.png`](docs/screenshots/12-real-login.png) | Real mode — online login |
+| 13 | [`13-register.png`](docs/screenshots/13-register.png) | Register account |
+| 14 | [`14-status-history.png`](docs/screenshots/14-status-history.png) | Status history |
+| 15 | [`15-about.png`](docs/screenshots/15-about.png) | About Wisal: team order and closing line |
+| 16 | [`16-map-region.png`](docs/screenshots/16-map-region.png) | Map: governorate tint and «المحافظات» chip |
+
+UI polish history (each folder has a `README.md` and its own numbered captures):
+
+- [`docs/showcase/round-1/`](docs/showcase/round-1) — calm surfaces, Profile rebuild, draft and offline feedback.
+- [`docs/showcase/round-2/`](docs/showcase/round-2) — lean pass on Auth, Profile and filters.
+- [`docs/showcase/round-3/`](docs/showcase/round-3) — Home banner and wrapping chip rows.
+- [`docs/showcase/round-4/`](docs/showcase/round-4) — dark tonal system, login-first, per-ABI APKs.
+- [`docs/showcase/round-5/`](docs/showcase/round-5) — contribution states, inline errors, draft recovery.
+- [`docs/showcase/round-6/`](docs/showcase/round-6) — borderless secondary actions and fields, dark map chips.
+
+The portfolio document is in `docs/portfolio/` (source `portfolio.html` and the latest rendered PDF).
 
 ## App size
 
