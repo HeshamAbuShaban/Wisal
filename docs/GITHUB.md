@@ -3,7 +3,7 @@ guide — branches, APKs, releases and changes
 
 Public repo: https://github.com/HeshamAbuShaban/Wisal (default branch `main`). Remote uses HTTPS; the token is never committed or put in the remote URL.
 
-Release: https://github.com/HeshamAbuShaban/Wisal/releases/tag/v1.0.0 (4 debug APKs + `SHA256SUMS.txt`, published 2026-12-25).
+Release: https://github.com/HeshamAbuShaban/Wisal/releases/tag/v1.0.1 (latest, 4 debug APKs + `SHA256SUMS.txt`, published 2026-12-29 from the latest `main` code). Older: https://github.com/HeshamAbuShaban/Wisal/releases/tag/v1.0.0 (2026-12-25).
 
 This file explains how the Wisal Android repository is kept on GitHub: which
 branches exist, how an APK is built and signed, how a release is published, and

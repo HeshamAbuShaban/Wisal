@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1 — 2026-12-29
+
+- Rebuilt and published the downloadable release from the latest `main` so it includes the 2026-12-28 UI round: location picker, map polish and dark map chip fix, About copy and interactive logo, collapsible «مساهماتي», optional governorate tint, and borderless secondary buttons and fields in both themes. `versionCode = 3`.
+- Release `v1.0.1`: https://github.com/HeshamAbuShaban/Wisal/releases/tag/v1.0.1 — 4 debug APKs (one per CPU) + `SHA256SUMS.txt`. `v1.0.0` (2026-12-25) is kept for history.
+
 ## Unreleased — 2026-12-28 (UI consistency)
 
 - Secondary buttons are borderless in both themes; filled borderless fields in Auth and Detail sheets.
