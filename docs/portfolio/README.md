@@ -31,7 +31,8 @@ and is filled only after Hisham confirms. Never invent:
 |---|---|
 | `portfolio.html` | the portfolio document source (single file, print-ready) |
 | `Wisal-Portfolio-DRAFT-2026-12-25.pdf` | prior draft (26 pages, A4): UI rounds 1–5 merged into `main` |
-| `Wisal-Portfolio-DRAFT-2026-12-28.pdf` | current draft (27 pages, A4) from `portfolio.html`: adds the 2026-12-28 round, 188 tests, current `main`; cover / hosting / weekly fields still open |
+| `Wisal-Portfolio-DRAFT-2026-12-28.pdf` | prior draft (27 pages, A4) |
+| `Wisal-Portfolio-DRAFT-2026-12-29.pdf` | current draft (28 pages, A4) from `portfolio.html`: fills Webura / field supervisor / submission date, GitHub as the work link (no Drive placeholder), adds the WisalAdmin section (p. 26) and a weekly log from the real git history (p. 27); exact training dates and signed documents still open |
 | `assets/` | screenshots and evidence referenced by the document |
 | `evidence.md` | raw evidence log: build output, test output, API checks |
 

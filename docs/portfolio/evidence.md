@@ -879,3 +879,13 @@ Branch: `feat/ui-polish-round-5`.
 - `main` run 51707061557 (39bf13d): SUCCESS.
 - Portfolio updated with the release link and CI status; PDF 26 pages, TOC matches pdftotext headings; pages 10/20/22 visually checked.
 - College bundle refreshed to 2026-12-25 APK (27,258,725 bytes) and PDF (4,453,418 bytes); `sha256sum -c SHA256SUMS.txt` → 6/6 OK.
+
+
+## 2026-12-29 — portfolio filled, WisalAdmin section, weekly log from git, release v0.2.0
+
+- Cover filled with user-provided data: training entity `Webura`, field supervisor `صهيب البسيوني`, academic supervisor `م. فراس فؤاد محمد العجلة`, training period line and submission date `31 ديسمبر 2026` (from Hisham; still to confirm on Classroom). Exact start/end dates and hours are still not given and were not invented.
+- Work Link: Google Drive placeholder removed; GitHub repo + public APK release are the work link. `wisal.midad.xyz` noted as the team live service (HTTP 200 checked on 2026-12-29).
+- New independent section 8 for WisalAdmin with Introduction / Problem Statement / Work Description / Work Link and two screenshots; links: repo and release `v0.2.0` (anonymous asset download returns HTTP 200).
+- Weekly log (secondary) now built from the real git history: 65 commits in Wisal and 4 in WisalAdmin until 2026-12-29, grouped into 4 periods; hours left to the signed attendance sheet.
+- Rendered `Wisal-Portfolio-DRAFT-2026-12-29.pdf`: 28 pages, A4; TOC entries checked against pdftotext per page (8 → p26, 9 → p27, 10 → p28); pages 1, 11, 26, 27 visually checked.
+- WisalAdmin: public repo created, CI green for `96fe9d2`, `6062739`, `91a91dc` and tag `v0.2.0`; release published with 4 debug APKs + `SHA256SUMS.txt`; latest Wisal and WisalAdmin APKs installed and opened on phone `35d5637e` (Android 13).
